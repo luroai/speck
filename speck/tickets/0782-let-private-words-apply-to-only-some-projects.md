@@ -1,0 +1,57 @@
+---
+id: "0782"
+title: "Let private words apply to only some projects"                # one outcome, no "and"
+status: draft            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
+size: S                  # S | M  (L is never ready; split it)
+risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
+kind: code               # code | task (what the build does: changes the project's code, or does a task and leaves its result in outputs/)
+type: ""                 # blank | bug (a ticket that fixes a defect) | fix (fixes a broken base branch, at priority 0)
+level: ""                # blank: no level, so the settings decide. Otherwise one of the levels in speck/config.yml, such as quick, balanced or deep
+builder: ""              # blank: the builder your settings give when the build starts
+builder_model: ""        # blank: your settings' builder_model, given only to the builder they name
+builder_effort: ""       # blank: your settings' builder_effort. Otherwise low | medium | high | xhigh | max
+reviewer: ""             # blank: the reviewer your settings give when each review round starts
+reviewer_model: ""       # blank: your settings' reviewer_model (blank there too: the reviewer's default)
+reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low | medium | high | xhigh | max
+source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
+after: []                # ticket ids that must be done first
+created: 2026-11-28
+
+---
+# 0782 · Let private words apply to only some projects
+
+**Status:** 📝 draft
+
+## Problem
+Every word in `~/.config/speck/private-words` applies to every project on the machine. A word kept out of one project, such as another project's name, is all over that other project's own files, so its commits are refused. A project worked round this with a local edit to its `.speck/scripts/private-words.mjs`, which the 1.8.0 update overwrote on 2026-11-26 and broke its main branch's tests.
+
+## Outcome
+A private word can be limited to the projects it's private in, so no project needs a local edit to speck to work.
+
+## Acceptance criteria
+1. In `~/.config/speck/private-words`, words under a line `[<project>]` apply only in the project of that name (its folder's name), until the next such line; words before any such line apply in every project, as today.
+2. In a project a scoped word doesn't apply to, the ready check, the commit check, ships and review-round redaction all ignore it.
+3. Saved test logins (`speck logins`) still count as private words in their own project, whatever the list says.
+4. The brief's section on private words describes the `[<project>]` lines.
+5. No test that passed before this change fails.
+
+## Out of scope
+- Moving the list out of the home folder.
+
+## Notes
+- Found 2026-11-28: another project had a local edit to `privateWordList` with the comment "Re-apply after each speck update"; the 1.8.0 update overwrote it and its own fix ticket put it back.
+- `privateWordList(repo)` in `scripts/private-words.mjs` reads the file; `test/luro-0082.test.mjs` reads it for speck's own repo, which keeps every word that applies to speck.
+- Once shipped, the user can put that project's name under `[speck]` and the other project can drop its local edit.
+
+## In plain words
+<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+
+## Blocked question
+<!-- Filled in by speck only when status is blocked. -->
+
+## Review log
+<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+
+## Delivery log
+<!-- Filled in by speck: attempts, review rounds, wall time, cost. -->

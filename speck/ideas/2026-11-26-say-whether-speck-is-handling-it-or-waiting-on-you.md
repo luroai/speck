@@ -16,3 +16,4 @@ The user can't tell when they're genuinely needed. In one case a build's blocked
 - Related, both dropped: `2026-10-18-answer-or-dismiss-the-foreman-s-question.md`, `2026-10-18-foreman-will-take-it-while-speck-run-is-off.md`.
 - A task ticket's run summary lives in its gitignored output folder, so the review pack never shows it; the pack should show the task's run summary, since that's what the user is asked to accept.
 - Open: should a "waiting on you" item send a notification, so the user isn't watching the board?
+- 2026-11-28: the narrowest part, `speck status` saying a handed-back ticket waits for you, is ticketed as 0781. The rest stays here as an idea.
