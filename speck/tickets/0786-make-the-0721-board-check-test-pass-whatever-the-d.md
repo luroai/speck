@@ -44,6 +44,7 @@ The test passes on main whatever the date, so tickets can ship again.
 - `speck ship` told 0783 that main's tests pass, though this one fails there when run: it reused the pass recorded for the same code on 27 November 2026, when the date still fitted. Changing that reuse isn't part of this ticket.
 - 0783 also carries an inbox note about this test, which this ticket covers.
 - Failing before this build: none (the recorded result is the full suite's pass on 27 November 2026; run today, 0721 AC1 fails, as this ticket says).
+- Self-check: the copy of the code the AC2 tests break on purpose was missing `skills/`, so they failed for the wrong reason; each now checks for its own failure message.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
