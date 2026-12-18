@@ -43,6 +43,9 @@ The panel has a full-screen board view that fills a wide or tablet screen, shows
 ## Notes
 - Requested 17 December 2026 for a dedicated tablet beside a desk.
 - Failing before this build: none
+- Every ticket in play means every status but done and cancelled: those have no column. A shipping ticket stays under Approved until its ship ends.
+- The link to the board is in the panel's Settings, under General, as the header has no room for another button on a phone.
+- Self-check: added a test that a stream which dies without an error is started again.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->

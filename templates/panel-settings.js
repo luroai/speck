@@ -267,8 +267,15 @@ function toggleGroup() {
     explain: 'System follows your computer\'s setting; Light and Dark stay as they are. It\'s kept in this browser, not in speck/config.yml.' }, settingTips.size);
   const [runInfo, runTip] = settingInfo({ key: 'Auto-build', label: 'Auto-build', summary: 'Build each ready ticket, and ship what auto-ship covers.',
     explain: 'On: speck run builds each ready ticket and ships each approved one auto_ship covers. Off: ready tickets wait.' }, settingTips.size);
+  // 0783: the full-screen board, a page beside this one: /board, or /project/board at speck serve's address.
+  const [boardInfo, boardTip] = settingInfo({ key: 'Full-screen board', label: 'Full-screen board', summary: 'Every ticket in play, for a wall display or a tablet.',
+    explain: 'It fills the screen with a column for each status, keeps itself up to date and keeps the screen awake where the browser allows it.' }, settingTips.size);
+  const open = el('a', 'board-open', 'Open');
+  open.id = 'board-open';
+  open.href = 'board';
+  open.setAttribute('aria-label', 'Open the full-screen board');
   const row = (info, sw, ...after) => el('div', 'switch-row', null, el('div', 'row', null, info, el('div', 'control', null, sw)), ...after);
-  return settingGroup('switches', 'General', el('div', 'block', null, row(lookInfo, lookGroup, lookTip), row(runInfo, runSwitchButton, runSwitchSaid, runTip)));
+  return settingGroup('switches', 'General', el('div', 'block', null, row(lookInfo, lookGroup, lookTip), row(boardInfo, open, boardTip), row(runInfo, runSwitchButton, runSwitchSaid, runTip)));
 }
 // 0381: each agent's model, drawn in the agent's row: key → the agent's key.
 const SETTING_PAIRS = { builder_model: 'builder', reviewer_model: 'reviewer', watch_model: 'watch_agent', qa_model: 'qa_agent' }; // 0652: and QA's

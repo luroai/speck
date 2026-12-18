@@ -16,6 +16,7 @@
   #settings .looks [role="radio"]:hover { color: var(--text); }
   #settings .looks [role="radio"][aria-checked="true"] { color: var(--panel); background: var(--text); border-color: var(--text); }
   @media (max-resolution: 1.99dppx), (-webkit-max-device-pixel-ratio: 1.99) { #settings .looks [role="radio"] { border-width: 1px; } }
+  #settings .board-open { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; font-size: 14px; } /* 0783 */
   #settings .switch-row p.bad { margin: 4px 0 0; color: var(--bad); white-space: pre-wrap; overflow-wrap: anywhere; }
   #settings .switch-row p.bad[hidden] { display: none; }
   /* 0257: the Settings view, a side pane like the full ticket's, over its own backdrop */

@@ -453,6 +453,11 @@ export async function panelServer() {
       try { return send(res, 200, 'text/html', page()); }
       catch (e) { return send(res, 500, 'text/plain', `Couldn't read the panel page, ${pageFile}: ${e.message}\nPut the file back, then reload.\n`); }
     }
+    if (where === '/board') { // 0783: the full-screen board, which only shows, so it's given no key
+      const file = path.join(TEMPLATES, 'board.html');
+      try { return send(res, 200, 'text/html', fs.readFileSync(file, 'utf8').replaceAll('{{repo}}', () => repoName).replace('{{panel}}', () => panelId)); }
+      catch (e) { return send(res, 500, 'text/plain', `Couldn't read the board page, ${file}: ${e.message}\nPut the file back, then reload.\n`); }
+    }
     if (panelFile(where, res, stopping ? { Connection: 'close' } : {})) return; // its styles, scripts, typefaces and icons (0757: shared with speck serve's address)
     if (where === '/api/events') return feed.open(res, latest !== null, stopping);
     if (where === '/api/state') {
