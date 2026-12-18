@@ -1,6 +1,6 @@
 # Stop the 0721 board check test failing as time passes
 
-Captured: 2026-12-18 19:21 · Status: inbox
+Captured: 2026-12-18 19:21 · Status: ticketed (0786)
 From ticket: 0783
 Raised by: agent
 
