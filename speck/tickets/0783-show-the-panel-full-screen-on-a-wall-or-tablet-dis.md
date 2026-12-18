@@ -1,7 +1,7 @@
 ---
 id: "0783"
 title: "Show the panel full screen on a wall or tablet display"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: blocked            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2
 size: M
 risk: low
@@ -19,11 +19,12 @@ after: []
 created: 2026-12-17
 started: "2026-12-18T19:01:25.440Z"
 approved: "2026-12-18T19:20:39.687Z"
+blocked_at: "2026-12-18T22:38:52.222Z"
 
 ---
 # 0783 · Show the panel full screen on a wall or tablet display
 
-**Status:** 👍 approved
+**Status:** ⛔ blocked
 
 ## Problem
 People running speck all day want the board on a dedicated screen, such as a wall display or a landscape tablet beside their desk, to see where everything is at a glance. The panel is laid out for a browser window beside other work: its chrome takes space, it needs scrolling on a wide screen, and it doesn't keep itself current without interaction.
@@ -58,7 +59,12 @@ To see it, open the panel's Settings and press Full-screen board at the very end
 It updates by itself, says so if it loses touch with the panel, and asks the browser to keep the screen awake. Browsers only allow that on the same computer or over a secure (https) address, so it's worth checking that your tablet stays on the first time you use it.
 
 ## Blocked question
-<!-- Filled in by speck only when status is blocked. -->
+This ticket is finished and approved, but it has been stopped from shipping three times by the same failing test: "0721 AC1: a second board check with nothing changed reads no done or cancelled ticket's build log and starts no git for them". This ticket didn't break it. The test relies on a date in November that is now too old, so it fails on main by itself as well, and speck missed that because it reused main's pass from 27 November. Ticket 0786 fixes the test, and was being shipped when this was written. Should this ticket wait for 0786 to ship and then ship as it is, or should it change that test itself? I recommend waiting: the fix is already on its way, and nothing in this ticket needs to change.
+
+Recommended: Wait for 0786 to ship, then ship this ticket as it is
+Other options: Change the failing test in this ticket as well, which repeats 0786's work and needs another review; Cancel this ticket
+Changes what you'd notice: no
+Clear winner: yes
 
 ## Review log
 Round 1 (codex): approve.
