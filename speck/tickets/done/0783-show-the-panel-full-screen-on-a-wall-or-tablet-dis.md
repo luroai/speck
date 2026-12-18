@@ -1,7 +1,7 @@
 ---
 id: "0783"
 title: "Show the panel full screen on a wall or tablet display"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2
 size: M
 risk: low
@@ -21,11 +21,12 @@ started: "2026-12-18T19:01:25.440Z"
 approved: "2026-12-18T22:42:13.719Z"
 blocked_at: ""
 waited_seconds: 23
+finished: "2026-12-18T22:49:16.604Z"
 
 ---
 # 0783 · Show the panel full screen on a wall or tablet display
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 People running speck all day want the board on a dedicated screen, such as a wall display or a landscape tablet beside their desk, to see where everything is at a glance. The panel is laid out for a browser window beside other work: its chrome takes space, it needs scrolling on a wide screen, and it doesn't keep itself current without interaction.
