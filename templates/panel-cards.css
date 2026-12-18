@@ -518,3 +518,14 @@
   @media (max-resolution: 1.99dppx), (-webkit-max-device-pixel-ratio: 1.99) { /* 0453: below a pixel ratio of 2 */
     .prio-menu button, .set-ready, .q .stop-build, .q .back-to-plan, .q .go-with, .resume .copy, .foreman-ask .ask-reply, .full-open { border-width: 1px; }
   }
+
+  /* 0784: Build's table of work streams, a row of its own between the lane's counts and its list */
+  #build-section { grid-template-rows: auto auto minmax(0, 1fr); }
+  #build-section > #queue { grid-row: 3; }
+  #streams { grid-row: 2; grid-column: 1; min-width: 0; max-height: 40vh; padding: 8px 16px; overflow-x: hidden; overflow-y: auto; }
+  #streams[hidden] { display: none; }
+  .streams th, .streams td { padding: 4px 0 4px 4px; border-bottom: 1px solid var(--line-soft); font-size: 12px; line-height: 16px; font-weight: 400; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+  .streams tbody tr:last-child > * { border-bottom: 0; }
+  .streams thead th, .streams .zero { color: var(--muted); }
+  .streams .stream-name { padding-left: 0; text-align: left; overflow-wrap: anywhere; }
+  .streams tbody .stream-name { padding-left: 8px; font-weight: 600; border-left: 3px solid var(--stream, var(--line)); }

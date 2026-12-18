@@ -15,6 +15,19 @@ levels:
   deep:
     builder_effort: max
 
+# Work streams: the board shows each one as its own row, in this order, and a ticket's stream: names one by its id.
+# colour is optional: blue, green, yellow, cyan or purple. None are set until you add some, for example:
+# streams:
+#   product:
+#     name: Product
+#     colour: blue
+#   data:
+#     name: Data runs
+#     colour: green
+#   tests:
+#     name: Test runs
+#     colour: purple
+
 reviewer: codex                  # codex | claude | claude-subagent
 allow_same_model_review: false   # must be true for a builder and reviewer of the same family unless builder_model and reviewer_model are both set and differ
 reviewer_model: ""               # blank: the reviewer's own default. Otherwise a model name in the reviewer's own format

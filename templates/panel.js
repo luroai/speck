@@ -1439,6 +1439,23 @@ function keptItems(box, list, keyOf, viewOf, make, { own = x => x, derived = () 
 }
 
 let state = null;
+// 0784: with work streams set, a table over Build's list: a row for each stream with how many tickets it has in each
+// status, drafts included. The tickets themselves stay in their lanes, and the full-screen board shows them by stream.
+let streamsDrawn = null;
+function drawStreams(m) {
+  const rows = streamRows(state, [...m.drafts, ...m.queue]).map(r => ({ name: r.name, colour: r.colour, counts: PLAY_COLUMNS.map(([s]) => r.tickets.filter(t => columnOf(t) === s).length) }));
+  const drawn = JSON.stringify(rows), box = $('streams');
+  if (drawn === streamsDrawn) return;
+  streamsDrawn = drawn;
+  box.hidden = !rows.length;
+  if (!rows.length) return void box.replaceChildren();
+  const cell = (tag, cls, text, scope) => { const n = el(tag, cls, text); if (scope) n.setAttribute('scope', scope); return n; };
+  const table = el('table', 'streams', null,
+    el('thead', null, null, el('tr', null, null, cell('th', 'stream-name', 'Stream', 'col'), ...PLAY_COLUMNS.map(([, label]) => cell('th', null, label, 'col')))),
+    el('tbody', null, null, ...rows.map(r => el('tr', null, null, cell('th', `stream-name${r.colour ? ` stream-${r.colour}` : ''}`, r.name, 'row'), ...r.counts.map(n => cell('td', n ? null : 'zero', n))))));
+  table.setAttribute('aria-label', 'Tickets by work stream');
+  box.replaceChildren(table);
+}
 function render() {
   if (!state || slideHolds(render)) return; // 0517: made once a slide has come to rest
   const m = panelModel(state);
@@ -1499,6 +1516,7 @@ function render() {
   // 0449: an empty lane says so in its message alone
   $('queue-n').textContent = m.queue.length ? `${flying} in flight · ${m.queue.length - flying} queued` : '';
   $('queue-n').hidden = !m.queue.length;
+  drawStreams(m);
 
   // 0587: each shipped ticket is one row: its id and title, with a bug or fix tag after the title, then one line of when
   // it shipped, its rounds and how long it took. Pressing it opens the full view. The shipped time turns from the time

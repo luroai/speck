@@ -153,3 +153,8 @@
     .tag:not(.pick) { position: relative; }
     .tag:not(.pick)::after { content: ''; position: absolute; inset: min(0px, calc((100% - 44px) / 2)); }
   }
+
+  /* 0784: a work stream's colour, from its name in speck/config.yml (STREAM_COLOURS in scripts/streams.mjs): one of the
+     panel's own, as a bar beside the stream's name. A stream with none has the line's grey. */
+  .stream-blue { --stream: var(--blue); } .stream-green { --stream: var(--green); } .stream-yellow { --stream: var(--yellow); }
+  .stream-cyan { --stream: var(--inbox); } .stream-purple { --stream: var(--idea); }

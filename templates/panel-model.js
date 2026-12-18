@@ -794,6 +794,20 @@ function runLogDetails(line) {
   const agent = said.match(/\b(?:I'm looking into it|QA is checking it in the app) on (.+?)\.(?: Log: |$)/), log = said.match(/\bLog: (\S+?)\.?$/);
   return [agent && agent[1], log && log[1]].filter(Boolean);
 }
+// 0784: the project's work streams as rows of the board, in their order, then Other for the tickets with no stream, or one
+// the project no longer lists: { id, name, colour, tickets } each, `tickets` being those of `tickets` in it, in the same
+// order. Other's id is ''. Empty when the project has no streams, so the board isn't split into rows.
+const PLAY_COLUMNS = [['draft', 'Draft'], ['ready', 'Ready'], ['building', 'Building'], ['reviewing', 'Reviewing'], ['blocked', 'Blocked'], ['approved', 'Approved']];
+// The column a ticket in play is under. One being shipped is already marked done, and stays in Approved until its ship ends.
+const columnOf = t => (t.status === 'done' ? 'approved' : t.status);
+function streamRows(state, tickets) {
+  const streams = (state && Array.isArray(state.streams) ? state.streams : []).filter(s => s && typeof s.id === 'string' && s.id);
+  if (!streams.length) return [];
+  const rows = streams.map(s => ({ id: s.id, name: String(s.name || s.id), colour: /^[a-z]+$/.test(s.colour) ? s.colour : '', tickets: [] }));
+  const other = { id: '', name: 'Other', colour: '', tickets: [] }, byId = new Map(rows.map(r => [r.id, r]));
+  for (const t of tickets) (byId.get(t.stream) || other).tickets.push(t);
+  return [...rows, other];
+}
 // 0188: board `old`, which the panel named `have`, with the update `d` applied (boardDelta's, scripts/board-feed.mjs), or
 // null when it can't be, such as an update to another board. 0783: here, as the full-screen board applies them too.
 function applyDelta(old, d, have) {

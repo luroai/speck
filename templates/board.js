@@ -8,7 +8,7 @@
   const LOST_MS = 10000, WAIT_MS = 15000, RETRY_MS = 1000; // as the panel's page has them
   const QUIET_MS = 30000; // a stream with nothing on it for this long, not even a keep-alive, has died unnoticed
   const CHECK_MS = 5000, TOOLS_MS = 4000;
-  const COLUMNS = [['draft', 'Draft'], ['ready', 'Ready'], ['building', 'Building'], ['reviewing', 'Reviewing'], ['blocked', 'Blocked'], ['approved', 'Approved']];
+  const COLUMNS = PLAY_COLUMNS;
   const $ = id => document.getElementById(id);
   const list = v => (Array.isArray(v) ? v : []);
   const time = v => { const n = typeof v === 'string' ? Date.parse(v) : NaN; return Number.isFinite(n) ? n : null; };
@@ -35,15 +35,14 @@
     const at = Object.hasOwn(times, String(t.id)) ? times[String(t.id)] : null;
     return at && at.status === t.status ? time(at.since) : null;
   }
-  // Each column's cards, by status: what needs you first, then in the panel's order. A ticket being shipped is already
-  // marked done, and stays in Approved until its ship ends.
-  function cardsOf(state) {
-    const m = panelModel(state), f = state.foreman && typeof state.foreman === 'object' ? state.foreman : {};
+  // The cards of `tickets`, by status: what needs you first, then in the panel's order.
+  function cardsOf(state, tickets) {
+    const f = state.foreman && typeof state.foreman === 'object' ? state.foreman : {};
     const name = typeof f.name === 'string' && f.name.trim() ? f.name.trim() : 'speck';
     const asks = new Set(list(f.agent && f.agent.asks).filter(a => a && typeof a.question === 'string' && a.question).map(a => String(a.id)));
     const out = Object.fromEntries(COLUMNS.map(([status]) => [status, []]));
-    for (const t of [...m.drafts, ...m.queue]) {
-      const status = t.status === 'done' ? 'approved' : t.status, d = t.inFlight ? doing(t, t.shipping === true, name) : null, asked = asks.has(String(t.id));
+    for (const t of tickets) {
+      const status = columnOf(t), d = t.inFlight ? doing(t, t.shipping === true, name) : null, asked = asks.has(String(t.id));
       const needs = t.status !== 'draft' && buildGroup(t, d, asked) === 'needs', word = COLUMNS.find(([s]) => s === status)[1];
       const waits = list(t.waiting_on).map(String);
       const says = asked ? `${name} has a question` : d ? String(d.short || d.sentence).replace(/^(Approved|Blocked) · /, '') : waits.length ? `After ${waits.join(', ')}` : '';
@@ -65,7 +64,11 @@
   let state = null, columns = null;
   function draw() {
     if (!state) return;
-    const cards = cardsOf(state), box = $('board');
+    const m = panelModel(state), tickets = [...m.drafts, ...m.queue], rows = streamRows(state, tickets), box = $('board');
+    box.className = rows.length ? 'by-stream' : '';
+    if (rows.length) { columns = null; return drawRows(rows, box); }
+    grid = null;
+    const cards = cardsOf(state, tickets);
     if (!Object.values(cards).some(c => c.length)) { columns = null; return void box.replaceChildren(el('p', 'none', 'Nothing in play')); }
     if (!columns) {
       columns = COLUMNS.map(([status, label]) => {
@@ -85,6 +88,42 @@
       c.n.textContent = String(own.length);
       c.items.replaceChildren(...own.map(cardOf));
     }
+  }
+  // 0784: with work streams, the columns' names are across the top and each stream is a row under them, with its name, how
+  // many tickets it has and a cell for each status. Its parts are made again only when the streams themselves change, so
+  // a scrolled cell stays put too. A column with no tickets in any stream narrows in every row, so the columns line up.
+  let grid = null;
+  function drawRows(rows, box) {
+    const key = JSON.stringify(rows.map(r => [r.id, r.name, r.colour]));
+    if (!grid || grid.key !== key) {
+      const heads = COLUMNS.map(([, label]) => el('div', 'stream-col', label));
+      grid = { key, heads, rows: rows.map(r => {
+        const n = el('span', 'col-n'), cells = COLUMNS.map(([status, label]) => {
+          const count = el('span', 'cell-n'), items = el('ol', 'col-list');
+          items.tabIndex = 0;
+          items.setAttribute('aria-label', `${r.name}, ${label}`);
+          return { status, count, items, drawn: null, node: el('div', 'cell', null, count, items) };
+        });
+        return { n, cells, node: el('section', 'stream', null, el('div', `stream-head${r.colour ? ` stream-${r.colour}` : ''}`, null, el('h2', null, r.name), n), ...cells.map(c => c.node)) };
+      }) };
+      box.replaceChildren(el('div', 'stream-cols', null, el('div', 'stream-corner'), ...heads), ...grid.rows.map(r => r.node));
+    }
+    const empty = COLUMNS.map(([status]) => !rows.some(r => r.tickets.some(t => columnOf(t) === status)));
+    grid.heads.forEach((h, i) => { h.className = empty[i] ? 'stream-col empty' : 'stream-col'; });
+    rows.forEach((r, i) => {
+      const own = cardsOf(state, r.tickets), g = grid.rows[i];
+      g.node.className = r.tickets.length ? 'stream' : 'stream empty';
+      g.node.setAttribute('aria-label', `${r.name}, ${r.tickets.length}`);
+      g.n.textContent = String(r.tickets.length);
+      g.cells.forEach((c, j) => {
+        const cards = own[c.status], drawn = JSON.stringify(cards);
+        c.node.className = empty[j] ? 'cell empty' : cards.length ? 'cell' : 'cell none-here';
+        if (c.drawn === drawn) return;
+        c.drawn = drawn;
+        c.count.textContent = String(cards.length);
+        c.items.replaceChildren(...cards.map(cardOf));
+      });
+    });
   }
   function notice(text) {
     $('board-notice').hidden = !text;

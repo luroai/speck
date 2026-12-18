@@ -5,6 +5,7 @@ import { STATUSES, EFFORTS, TYPES, KINDS, OLD_TASKS, blank, contentLines, ticket
 import { knownEffort } from './codex-models.mjs';
 import { ticketSameModelProblem } from './same-model.mjs';
 import { levelProblem, levelsOf, ticketLevel } from './levels.mjs';
+import { streamLint } from './streams.mjs';
 import { homeFolder, homePathPattern, privateWordList } from './private-words.mjs';
 
 export function lintTicket(ticket, cfg) {
@@ -43,6 +44,9 @@ export function lintTicket(ticket, cfg) {
   if (level) errors.push(level);
   else if (!blank(levelEffort) && (typeof levelEffort !== 'string' || !knownEffort(levelEffort.trim())))
     errors.push(`builder_effort ${JSON.stringify(levelEffort)} in level "${ticketLevel(fm)}" in speck/config.yml must be blank or one of ${EFFORTS.join(', ')}, or an effort Codex lists for one of its models.`);
+  const stream = streamLint(fm, cfg); // 0784
+  errors.push(...stream.errors);
+  warnings.push(...stream.warnings);
   errors.push(...ticketRounds(ticket.raw).errors);
   for (const s of ['problem', 'outcome']) if (!contentLines(sections[s]).length) errors.push(`"${s}" section is empty.`);
   const ac = contentLines(sections['acceptance criteria']).filter(l => /^\d+\.\s+\S/.test(l));
