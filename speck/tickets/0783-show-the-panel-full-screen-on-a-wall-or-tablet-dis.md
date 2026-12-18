@@ -1,7 +1,7 @@
 ---
 id: "0783"
 title: "Show the panel full screen on a wall or tablet display"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2
 size: M
 risk: low
@@ -18,14 +18,14 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []
 created: 2026-12-17
 started: "2026-12-18T19:01:25.440Z"
-approved: "2026-12-18T19:20:39.687Z"
+approved: "2026-12-18T22:42:13.719Z"
 blocked_at: ""
 waited_seconds: 23
 
 ---
 # 0783 · Show the panel full screen on a wall or tablet display
 
-**Status:** 🔨 building
+**Status:** 👍 approved
 
 ## Problem
 People running speck all day want the board on a dedicated screen, such as a wall display or a landscape tablet beside their desk, to see where everything is at a glance. The panel is laid out for a browser window beside other work: its chrome takes space, it needs scrolling on a wide screen, and it doesn't keep itself current without interaction.
@@ -75,7 +75,7 @@ Round 1 (codex): approve.
 - Review rounds: 1
 - Reviewer: codex, model gpt-6.1-sol, effort default
 - Reviewer tokens: 329,485
-- Elapsed since build started: 19 min
+- Elapsed since build started: 221 min
 - Changed lines: 446 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 
