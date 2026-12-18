@@ -1,7 +1,7 @@
 ---
 id: "0784"
 title: "Group a project's tickets into work streams on the board"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2
 size: M
 risk: low
@@ -19,11 +19,12 @@ after: ["0783"]
 created: 2026-12-17
 built_on: "0783"
 started: "2026-12-18T19:20:49.363Z"
+approved: "2026-12-18T19:42:16.627Z"
 
 ---
 # 0784 · Group a project's tickets into work streams on the board
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 A project with several kinds of work running at once, such as product code, data runs and test runs, sees all its tickets in one set of status columns, so it can't tell at a glance how each kind of work is going.
@@ -60,9 +61,14 @@ With four or more rows on a small screen, each row shows about one card per colu
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 238,972
+- Elapsed since build started: 21 min
+- Changed lines: 684 (limit 5000)
 Follow-ups:
 - Skipped as a duplicate: the 0721 AC1 test fails on main every time, as it has a fixed date. Same as speck/ideas/2026-12-18-stop-the-0721-board-check-test-failing-as-time-passes.md.
 
