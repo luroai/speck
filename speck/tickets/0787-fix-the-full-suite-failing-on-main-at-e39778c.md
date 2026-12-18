@@ -41,6 +41,9 @@ The full suite passes on main again.
 
 ## Notes
 - Failing before this build: 0140 AC2: the stylesheet's only width-based media query is for screens narrower than 700 px
+- Cause: 0784's table of work streams in Build's list had its own narrow-screen rule, below 480 px. The panel has one narrow-screen width, 700 px, so the table's rule now uses that. Between 480 and 700 px each stream's name is now on a line of its own over its counts, as it already was below 480 px.
+- Tests: the failing test itself checks criterion 1, so there's no new one. The whole suite checks criterion 2.
+- Self-check: no changes
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
