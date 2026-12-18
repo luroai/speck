@@ -40,7 +40,7 @@ The test passes on main whatever the date, so tickets can ship again.
 
 ## Notes
 - Shown on 18 December 2026: it fails on main at 5efe0001, and passes there with the clock set to 27 November 2026. Its ticket's Foreman choice is dated 2026-11-24, and the board asks git only about choices from the last 7 days.
-- `speck ship` told 0783 that main's tests pass, though this one fails there when run. Why it said so hasn't been looked into.
+- `speck ship` told 0783 that main's tests pass, though this one fails there when run: it reused the pass recorded for the same code on 27 November 2026, when the date still fitted. Changing that reuse isn't part of this ticket.
 - 0783 also carries an inbox note about this test, which this ticket covers.
 
 ## In plain words
