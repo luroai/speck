@@ -1,7 +1,7 @@
 ---
 id: "0783"
 title: "Show the panel full screen on a wall or tablet display"                # one outcome, no "and"
-status: blocked            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2
 size: M
 risk: low
@@ -19,12 +19,13 @@ after: []
 created: 2026-12-17
 started: "2026-12-18T19:01:25.440Z"
 approved: "2026-12-18T19:20:39.687Z"
-blocked_at: "2026-12-18T22:38:52.222Z"
+blocked_at: ""
+waited_seconds: 23
 
 ---
 # 0783 · Show the panel full screen on a wall or tablet display
 
-**Status:** ⛔ blocked
+**Status:** 🔨 building
 
 ## Problem
 People running speck all day want the board on a dedicated screen, such as a wall display or a landscape tablet beside their desk, to see where everything is at a glance. The panel is laid out for a browser window beside other work: its chrome takes space, it needs scrolling on a wide screen, and it doesn't keep itself current without interaction.
@@ -50,6 +51,7 @@ The panel has a full-screen board view that fills a wide or tablet screen, shows
 - Two tests fail on main as it is too, though the recorded result from 27 November passed: 0721 AC1 (test/run-reads-0721.test.mjs) every time, as it relies on 24 November 2026 being within the last 7 days, and 0476 AC2, the swipe test (test/panel-0476.test.mjs), now and then, as the browser drops the end of its touch (1 run in 3 on main, 1 in 3 here, run alone). Neither is changed here.
 - Each ticket's time in its status is answered on its own, at /api/status-times, so the board data and speck status are unchanged.
 - Self-check: added a test that a stream which dies without an error is started again.
+- Went with the recommendation: Wait for 0786 to ship, then ship this ticket as it is (chosen by speck, as watch is decide, 2026-12-18 22:39 UTC).
 
 ## In plain words
 speck now has a full-screen board for a wall display or a tablet beside your desk. It has a column for each status, with a card for every draft and every ticket on its way: its number, title, status, how long it has been there, and "Needs you" in orange when it's waiting for you. Columns with nothing in them shrink to a thin strip, and finished tickets aren't shown.
