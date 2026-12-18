@@ -1,7 +1,7 @@
 ---
 id: "0784"
 title: "Group a project's tickets into work streams on the board"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2
 size: M
 risk: low
@@ -20,11 +20,12 @@ created: 2026-12-17
 built_on: "0783"
 started: "2026-12-18T19:20:49.363Z"
 approved: "2026-12-18T19:42:16.627Z"
+finished: "2026-12-18T22:55:32.574Z"
 
 ---
 # 0784 · Group a project's tickets into work streams on the board
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 A project with several kinds of work running at once, such as product code, data runs and test runs, sees all its tickets in one set of status columns, so it can't tell at a glance how each kind of work is going.
