@@ -40,7 +40,7 @@ The full suite passes on main again.
 - Changes the failing tests don't need.
 
 ## Notes
-<!-- Constraints, links and decisions. Optional. -->
+- Failing before this build: 0140 AC2: the stylesheet's only width-based media query is for screens narrower than 700 px
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
