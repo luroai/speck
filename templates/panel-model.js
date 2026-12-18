@@ -794,3 +794,24 @@ function runLogDetails(line) {
   const agent = said.match(/\b(?:I'm looking into it|QA is checking it in the app) on (.+?)\.(?: Log: |$)/), log = said.match(/\bLog: (\S+?)\.?$/);
   return [agent && agent[1], log && log[1]].filter(Boolean);
 }
+// 0188: board `old`, which the panel named `have`, with the update `d` applied (boardDelta's, scripts/board-feed.mjs), or
+// null when it can't be, such as an update to another board. 0783: here, as the full-screen board applies them too.
+function applyDelta(old, d, have) {
+  if (!old || !d || d.from !== have || !Array.isArray(d.keys) || !d.set || !d.lists) return null;
+  const next = [];
+  for (const name of d.keys) {
+    if (Object.hasOwn(d.set, name)) { next.push([name, d.set[name]]); continue; }
+    const l = Object.hasOwn(d.lists, name) ? d.lists[name] : null;
+    if (!l) { if (!Object.hasOwn(old, name)) return null; next.push([name, old[name]]); continue; }
+    if (!Array.isArray(old[name]) || !Array.isArray(l.put) || !Array.isArray(l.drop)) return null;
+    const keyOf = x => String(x[l.by]), items = new Map(old[name].map(x => [keyOf(x), x])), added = [];
+    for (const k of l.drop) items.delete(k);
+    for (const x of l.put) { if (!items.has(keyOf(x))) added.push(keyOf(x)); items.set(keyOf(x), x); }
+    if (!Array.isArray(l.moves) || !l.moves.every(m => Array.isArray(m) && m.length === 2)) return null;
+    const moving = new Set(l.moves.map(m => m[0])), order = [...old[name].map(keyOf).filter(k => items.has(k)), ...added].filter(k => !moving.has(k));
+    for (const [k, after] of l.moves) { const i = after === null ? 0 : order.indexOf(after) + 1; if (after !== null && !i) return null; order.splice(i, 0, k); }
+    if (order.length !== items.size || new Set(order).size !== order.length || order.some(k => !items.has(k))) return null;
+    next.push([name, order.map(k => items.get(k))]);
+  }
+  return Object.fromEntries(next);
+}

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="speck board">
+<meta name="theme-color" content="#FFFFFF">
+<title>{{repo}} · speck board</title>
+<meta name="speck-panel" id="speck-panel" content="{{panel}}">
+<script>
+// The look chosen in the panel in this browser, or else the computer's light or dark setting, followed as either changes.
+(() => {
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  const set = () => {
+    let look = null;
+    try { look = localStorage.getItem('speck-theme'); } catch { /* none kept */ }
+    if (look !== 'light' && look !== 'dark') look = system.matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = look;
+    document.querySelector('meta[name="theme-color"]').content = look === 'dark' ? '#111214' : '#FFFFFF';
+  };
+  set();
+  system.addEventListener('change', set);
+  addEventListener('storage', set);
+})();
+</script>
+<link rel="stylesheet" href="panel-base.css">
+<link rel="stylesheet" href="board.css">
+</head>
+<body>
+<p id="board-notice" role="status" hidden></p>
+<div id="board" role="main" aria-label="{{repo}}'s board"></div>
+<div id="board-tools">
+  <button id="board-full" type="button" hidden>Full screen</button>
+  <a href="./">Back to the panel</a>
+</div>
+<script src="panel-model.js"></script>
+<script src="board.js"></script>
+</body>
+</html>
