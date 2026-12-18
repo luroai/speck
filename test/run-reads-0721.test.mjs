@@ -83,8 +83,9 @@ function withRuns(dir, closed, { spend = true } = {}) {
 }
 
 // A done ticket whose Notes have a recent Foreman choice, so the board asks git whether its criteria changed.
+// The board asks only about choices from the last 7 days, so it's dated by the clock, not a fixed day (0786).
 const decidedNotes = `## Notes
-- Went with the recommendation: leave it (chosen by speck, 2026-11-24 12:00 UTC).
+- Went with the recommendation: leave it (chosen by speck, ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC).
 `;
 
 function closedRepo() {
