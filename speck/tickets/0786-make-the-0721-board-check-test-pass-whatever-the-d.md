@@ -1,7 +1,7 @@
 ---
 id: "0786"
 title: "Make the 0721 board check test pass whatever the date"                # one outcome, no "and"
-status: draft            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 0              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,7 +21,7 @@ created: 2026-12-18
 ---
 # 0786 · Make the 0721 board check test pass whatever the date
 
-**Status:** 📝 draft
+**Status:** 📋 ready
 
 ## Problem
 On main, the test "0721 AC1: a second board check with nothing changed reads no done or cancelled ticket's build log and starts no git for them" (test/run-reads-0721.test.mjs) fails every time, with "the first check asks git about the done ticket with a Foreman choice". It's in the tests each ship waits for, so no ticket can ship. The first one stopped was 0783, whose change has nothing to do with it.
