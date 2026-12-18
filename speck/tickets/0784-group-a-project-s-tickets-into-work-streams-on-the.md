@@ -44,9 +44,10 @@ A project can define its own work streams, and the board, including its full-scr
 ## Notes
 - Requested 17 December 2026. Not to be confused with the board's status columns, sometimes called lanes.
 - Failing before this build: not checked
-- The panel shows one lane at a time in a narrow column, with no status columns, so there each stream is a row of counts by status, in a small table over Build's list. The rows of tickets are on the full-screen board (0783).
+- The panel shows one lane at a time in a narrow column, with no status columns, so there each stream is a row of counts by status, in a small table at the top of Build's list. The rows of tickets are on the full-screen board (0783).
 - A ticket whose stream the project no longer lists is under Other, and the ready check says so.
 - Self-check: the example in the settings file was undone by an empty `streams:` line after it, so that line has gone, and a test reads the example with its comment marks taken off.
+- 0721 AC1 (test/run-reads-0721.test.mjs) fails here as it does on main, where 0783 found it: it relies on a date in November 2026 being within the last 7 days. It isn't changed here.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->

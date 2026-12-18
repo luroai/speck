@@ -519,13 +519,18 @@
     .prio-menu button, .set-ready, .q .stop-build, .q .back-to-plan, .q .go-with, .resume .copy, .foreman-ask .ask-reply, .full-open { border-width: 1px; }
   }
 
-  /* 0784: Build's table of work streams, a row of its own between the lane's counts and its list */
-  #build-section { grid-template-rows: auto auto minmax(0, 1fr); }
-  #build-section > #queue { grid-row: 3; }
-  #streams { grid-row: 2; grid-column: 1; min-width: 0; max-height: 40vh; padding: 8px 16px; overflow-x: hidden; overflow-y: auto; }
-  #streams[hidden] { display: none; }
+  /* 0784: the table of work streams, first in Build's list. It keeps its height as the list scrolls. */
+  .streams { flex: none; margin-top: 8px; }
   .streams th, .streams td { padding: 4px 0 4px 4px; border-bottom: 1px solid var(--line-soft); font-size: 12px; line-height: 16px; font-weight: 400; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
   .streams tbody tr:last-child > * { border-bottom: 0; }
   .streams thead th, .streams .zero { color: var(--muted); }
   .streams .stream-name { padding-left: 0; text-align: left; overflow-wrap: anywhere; }
   .streams tbody .stream-name { padding-left: 8px; font-weight: 600; border-left: 3px solid var(--stream, var(--line)); }
+  /* On a phone the columns' names leave a stream's too little room, so each stream's is on a line of its own over its counts. */
+  @media (max-width: 479.98px) {
+    .streams, .streams thead, .streams tbody { display: block; }
+    .streams tr { display: grid; grid-template-columns: 33fr 39fr 50fr 60fr 48fr 60fr; } /* each as wide as its name needs */
+    .streams th, .streams td { padding-left: 0; }
+    .streams thead .stream-name { display: none; }
+    .streams tbody .stream-name { grid-column: 1 / -1; margin-top: 6px; padding-bottom: 0; border-bottom: 0; }
+  }

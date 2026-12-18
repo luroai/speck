@@ -156,14 +156,19 @@ test('0784 AC2: the panel\'s Build lane has a table of each stream\'s count in e
   const list = inStreams(everyStatus(4));
   const p = fakePage([boardOf(list, { streams: STREAMS })]);
   await p.settle();
-  const box = p.byId('streams'), rows = p.all(box).filter(n => n.tagName === 'tr').map(r => r.children.map(c => c.textContent));
-  assert.equal(box.hidden, false);
+  const tableIn = page => page.byId('queue').children.filter(n => has(n, 'streams'));
+  const rows = p.all(tableIn(p)[0]).filter(n => n.tagName === 'tr').map(r => r.children.map(c => c.textContent));
+  assert.equal(p.byId('queue').children[0], tableIn(p)[0], 'first in the list');
   assert.deepEqual(rows, [['Stream', 'Draft', 'Ready', 'Building', 'Reviewing', 'Blocked', 'Approved'],
     ['Test runs', '1', '1', '0', '0', '0', '1'], ['Product', '1', '0', '1', '0', '0', '0'], ['Other', '2', '0', '0', '1', '1', '0']]);
   const q = fakePage([boardOf(list)]);
   await q.settle();
-  assert.equal(q.byId('streams').hidden, true);
-  assert.equal(q.byId('streams').children.length, 0);
+  assert.equal(tableIn(q).length, 0);
+  // With nothing building, the lane still says so, under the table.
+  const idle = fakePage([boardOf([T('0001', 'draft')], { streams: STREAMS })]);
+  await idle.settle();
+  assert.equal(tableIn(idle).length, 1);
+  assert.match(idle.byId('queue').children[1].textContent, /Nothing building/);
 });
 
 // ---------- the docs ----------
