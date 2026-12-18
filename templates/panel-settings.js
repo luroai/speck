@@ -221,6 +221,7 @@ function renderSettings() {
   // Appearance and Auto-build (0396), 0399's Your agents and the server's groups.
   const ok = settingsView.state === 'ok', team = ok ? teamGroup(teamRows) : null;
   kids.splice(1, 0, ...(ok ? [team, subsGroup()].filter(Boolean) : []), toggleGroup(), ...(ok ? [agentsGroup()] : []));
+  kids.push(boardLink()); // 0783
   pane.replaceChildren(...kids);
   showSettingTip(settingTips.has(settingTip) ? settingTip : null);
 }
@@ -269,6 +270,14 @@ function toggleGroup() {
     explain: 'On: speck run builds each ready ticket and ships each approved one auto_ship covers. Off: ready tickets wait.' }, settingTips.size);
   const row = (info, sw, ...after) => el('div', 'switch-row', null, el('div', 'row', null, info, el('div', 'control', null, sw)), ...after);
   return settingGroup('switches', 'General', el('div', 'block', null, row(lookInfo, lookGroup, lookTip), row(runInfo, runSwitchButton, runSwitchSaid, runTip)));
+}
+// 0783: under the settings, a link to the full-screen board, a page beside this one: /board, or /project/board at speck
+// serve's address.
+function boardLink() {
+  const open = el('a', 'open-full', 'Full-screen board');
+  open.id = 'board-open';
+  open.href = 'board';
+  return el('p', 'full-line', null, open, el('span', null, ': every ticket in play, for a wall display or a tablet.'));
 }
 // 0381: each agent's model, drawn in the agent's row: key → the agent's key.
 const SETTING_PAIRS = { builder_model: 'builder', reviewer_model: 'reviewer', watch_model: 'watch_agent', qa_model: 'qa_agent' }; // 0652: and QA's

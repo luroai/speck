@@ -16,6 +16,8 @@
   #settings .looks [role="radio"]:hover { color: var(--text); }
   #settings .looks [role="radio"][aria-checked="true"] { color: var(--panel); background: var(--text); border-color: var(--text); }
   @media (max-resolution: 1.99dppx), (-webkit-max-device-pixel-ratio: 1.99) { #settings .looks [role="radio"] { border-width: 1px; } }
+  #settings .full-line { margin-top: 24px; margin-bottom: 0; padding: 0 4px; font-size: 14px; color: var(--muted); } /* 0783: the link to the full-screen board */
+  #settings .open-full { display: inline-flex; align-items: center; }
   #settings .switch-row p.bad { margin: 4px 0 0; color: var(--bad); white-space: pre-wrap; overflow-wrap: anywhere; }
   #settings .switch-row p.bad[hidden] { display: none; }
   /* 0257: the Settings view, a side pane like the full ticket's, over its own backdrop */
@@ -163,6 +165,7 @@
 
   /* 0417: a touch screen, at any width: Close at least 44 px each way */
   @media (pointer: coarse) {
+    #settings .open-full { min-width: 44px; min-height: 44px; } /* 0783 */
     #settings .close { min-width: 44px; min-height: 44px; }
   }
 

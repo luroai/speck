@@ -11,7 +11,7 @@ import { TEMPLATES, SpeckError, sh, findRepoRoot, loadConfig, findTicket, checkS
 import { stopBuild } from './run.mjs';
 import { panelShip, panelChanges, panelAppPost, requestBody, panelRunOn, panelRunOff, panelRunState, runSince, runLogPart, runLogAnswer } from './panel-run.mjs';
 export { panelRunOn } from './panel-run.mjs';
-import { boardReader } from './panel-board.mjs';
+import { boardReader } from './panel-board.mjs'; import { statusTimes } from './status-since.mjs'; // 0783
 import { panelPack } from './pack.mjs';
 import { pictureFile } from './pictures.mjs';
 import { documentFile } from './output.mjs';
@@ -293,7 +293,8 @@ export async function panelServer() {
   let latest = null, refresh = false;
   const logs = logFeed(runs, (...a) => feed.send(...a), id => panelLog(repo, id)); // 0189: each log a page opens, as it's written
   const feed = boardFeed(repo, runs, () => { refresh = true; if (!reading) nextReading(); }, logs);
-  const announce = out => { const state = stateOf(out), version = feed.announce(state.body); if (state.snap) boards.keep(version, state.snap); latest = { state, at: writes, version }; };
+  let boardTickets = []; // 0783: the last board's, for /api/status-times
+  const announce = out => { if (out.board) boardTickets = out.board.tickets; const state = stateOf(out), version = feed.announce(state.body); if (state.snap) boards.keep(version, state.snap); latest = { state, at: writes, version }; };
   const nextReading = () => {
     const these = waiting.filter(w => !closed(w.res));
     waiting = [];
@@ -453,11 +454,20 @@ export async function panelServer() {
       try { return send(res, 200, 'text/html', page()); }
       catch (e) { return send(res, 500, 'text/plain', `Couldn't read the panel page, ${pageFile}: ${e.message}\nPut the file back, then reload.\n`); }
     }
+    if (where === '/board') { // 0783: the full-screen board, which only shows, so it's given no key
+      const file = path.join(TEMPLATES, 'board.html');
+      try { return send(res, 200, 'text/html', fs.readFileSync(file, 'utf8').replaceAll('{{repo}}', () => repoName).replace('{{panel}}', () => panelId)); }
+      catch (e) { return send(res, 500, 'text/plain', `Couldn't read the board page, ${file}: ${e.message}\nPut the file back, then reload.\n`); }
+    }
     if (panelFile(where, res, stopping ? { Connection: 'close' } : {})) return; // its styles, scripts, typefaces and icons (0757: shared with speck serve's address)
     if (where === '/api/events') return feed.open(res, latest !== null, stopping);
     if (where === '/api/state') {
       const told = String(req.headers['x-speck-board'] ?? '');
       return askState(res, /^\d{1,15}$/.test(told) ? Number(told) : null, String(req.headers['x-speck-have'] ?? ''));
+    }
+    if (where === '/api/status-times') { // 0783: since when each ticket has had its status, for the full-screen board
+      try { return send(res, 200, 'application/json', JSON.stringify(statusTimes(repo, boardTickets))); }
+      catch (e) { return send(res, 500, 'application/json', JSON.stringify({ error: `Couldn't read the tickets' times: ${e.message}` })); }
     }
     if (where === '/api/projects/own') return req.headers['x-speck-via'] ? askState(res, latest ? latest.version : null, SUMMARY) : send(res, 403, 'application/json', JSON.stringify({ error: 'Forbidden: only another speck panel can ask for this.' })); // 0595: a page can't send that header from another site, and an unchanged board isn't read again
     if (where === '/api/panel') return send(res, 200, 'application/json', JSON.stringify({ repo: fs.realpathSync(repo), url: url ? url.origin : null })); // 0509: which repo's panel, and its --url
