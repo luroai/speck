@@ -10,7 +10,19 @@ export const ago = minutes => new Date(Date.now() - minutes * 60000).toISOString
 export const boardOf = (tickets, o = {}) => ({ tickets, ideas: [], run: { on: true, pid: 1 }, foreman: { word: 'Idle', tone: 'idle', name: 'speck' }, ...o });
 
 // The page (templates/board.html) with its scripts run on fakePage's DOM, its requests answered with `responses` in turn.
-export const boardView = (responses, globals = {}) => fakePage(responses, globals, { page: 'board.html' });
+// Its tickets' times are the last board's status_since, as /api/status-times gives them.
+export const timesOf = board => Object.fromEntries(board.tickets.map(t => [t.id, { status: t.status, since: t.status_since ?? null }]));
+export function boardView(responses, globals = {}) {
+  let last = boardOf([]);
+  const fetch = async url => {
+    if (url === '/api/status-times') return { ok: true, status: 200, json: async () => timesOf(last) };
+    const next = responses.shift();
+    if (next instanceof Error) throw next;
+    last = next;
+    return { ok: true, status: 200, json: async () => next };
+  };
+  return fakePage([], { fetch, ...globals }, { page: 'board.html' });
+}
 export const columns = p => p.byId('board').children.filter(n => /\bcol\b/.test(n.className));
 export const column = (p, name) => columns(p).find(c => c.attrs['aria-label'].startsWith(`${name},`));
 export const cards = (p, n) => p.all(n).filter(x => (x.className || '').split(' ').includes('card'));
@@ -35,6 +47,7 @@ export async function standIn(t, first) {
     const where = req.url.split('?')[0];
     if (where === '/board') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(fs.readFileSync(path.join(ROOT, 'templates', 'board.html'), 'utf8').replaceAll('{{repo}}', 'demo').replace('{{panel}}', '')); }
     if (where === '/api/state') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(board)); }
+    if (where === '/api/status-times') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(timesOf(board))); }
     if (where === '/api/events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream' });
       res.write(`retry: 100\ndata: ${version}\n\n`);

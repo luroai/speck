@@ -7,7 +7,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { T, env, fm, good, panelRepo, startPanel, freePort, request, stop, fakePage, round } from './support/panel.mjs';
 import { ago, boardOf, boardView, columns, column, cards, part, everyStatus } from './support/board-view.mjs';
-import { withStatusSince } from '../scripts/status-since.mjs';
+import { statusTimes } from '../scripts/status-since.mjs';
 
 const COLUMNS = ['Draft', 'Ready', 'Building', 'Reviewing', 'Blocked', 'Approved'];
 const names = p => columns(p).map(c => c.attrs['aria-label'].split(',')[0]);
@@ -25,8 +25,8 @@ test('0783 AC1: Settings has a link that opens the full-screen board beside the 
 
 test('0783 AC1, AC4: a real panel serves the board at /board, at its own address and at its --url, read-only and with each ticket\'s time in its status', async t => {
   const r = panelRepo();
-  const port = await freePort();
-  const panel = await startPanel(r.dir, ['--port', String(port), '--url', 'https://board.example.test']);
+  const panel = await startPanel(r.dir, ['--port', String(await freePort()), '--url', 'https://board.example.test']);
+  const { port } = panel;
   t.after(() => stop(panel));
   for (const host of [`127.0.0.1:${port}`, 'board.example.test']) {
     const page = await request(port, { pathName: '/board', host });
@@ -38,7 +38,9 @@ test('0783 AC1, AC4: a real panel serves the board at /board, at its own address
       assert.equal((await request(port, { pathName: `/${file}`, host })).status, 200, file);
     }
     const state = JSON.parse((await request(port, { pathName: '/api/state', host })).body);
-    assert.ok(Number.isFinite(Date.parse(state.tickets[0].status_since)), 'its time in its status');
+    const times = JSON.parse((await request(port, { pathName: '/api/status-times', host })).body), [first] = state.tickets;
+    assert.equal(times[first.id].status, first.status);
+    assert.ok(Number.isFinite(Date.parse(times[first.id].since)), 'its time in its status');
   }
   assert.equal((await request(port, { pathName: '/board', host: 'other.example.test' })).status, 403);
 });
@@ -151,7 +153,7 @@ function timedRepo() {
   const at = (when, ...a) => { const g = spawnSync('git', a, { cwd: r.dir, encoding: 'utf8', env: { ...env, GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when } }); assert.equal(g.status, 0, g.stderr); };
   const put = (status, more = {}, body = good) => r.write('0002-timed.md', fm({ id: '"0002"', status, ...more }), body);
   const commit = when => { at(when, 'add', '--', 'speck/tickets/0002-timed.md'); at(when, 'commit', '-q', '-m', 'x'); };
-  const since = (status, more = {}) => withStatusSince(r.dir, { tickets: [T('0002', status, { path: 'speck/tickets/0002-timed.md', ...more })] }).tickets[0].status_since;
+  const since = (status, more = {}) => statusTimes(r.dir, [T('0002', status, { path: 'speck/tickets/0002-timed.md', ...more })])['0002'].since;
   return { r, put, commit, since };
 }
 
@@ -187,7 +189,6 @@ test('0783 AC3: a status not committed yet runs from its file\'s change and stay
   assert.equal(since('building'), '2026-12-01T11:00:00.000Z');
   fs.utimesSync(file, new Date('2026-12-01T12:00:00Z'), new Date('2026-12-01T12:00:00Z'));
   assert.equal(since('building'), '2026-12-01T11:00:00.000Z');
-  const board = { tickets: [T('0009', 'ready'), T('0010', 'done', { rounds: [round(1, 1)] })] };
-  const out = withStatusSince(path.join(r.dir, 'nowhere'), board);
-  assert.deepEqual(out.tickets.map(t => [t.id, t.status_since ?? null]), [['0009', null], ['0010', null]]);
+  const out = statusTimes(path.join(r.dir, 'nowhere'), [T('0009', 'ready'), T('0010', 'done', { rounds: [round(1, 1)] })]);
+  assert.deepEqual(out, { '0009': { status: 'ready', since: null } }, 'and none for a finished one');
 });

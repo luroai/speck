@@ -1,6 +1,7 @@
 // 0783: since when each ticket in play has had its status, for the full-screen board at /board. speck records when a
 // ticket was blocked, approved or began its review rounds; any other status runs from the commit that gave it, or, until
-// that's committed, from when its file changed.
+// that's committed, from when its file changed. The panel gives them at /api/status-times, only when that page asks, so the
+// board every page gets, and speck status, cost nothing more.
 import fs from 'node:fs';
 import path from 'node:path';
 import { sh, worktreeList, ticketRounds } from './core.mjs';
@@ -51,11 +52,12 @@ function sinceOf(t, dir, history) {
   return at;
 }
 
-// The board (statusData's) with status_since on each ticket in play: when it got its status, or null when that can't be read.
-export function withStatusSince(repo, board) {
+// When each of the board's `tickets` (statusData's) in play got its status: id → { status, since }, since being null when
+// that can't be read. The status is there so the page never shows a time for another one.
+export function statusTimes(repo, tickets) {
   const inPlay = t => !!t && IN_PLAY.includes(t.status) && typeof t.path === 'string', dirOf = t => t.worktree || repo;
   const asked = new Map(); // checkout → its tickets' files
-  for (const t of board.tickets) if (inPlay(t)) asked.set(dirOf(t), [...(asked.get(dirOf(t)) ?? []), t.path]);
+  for (const t of tickets) if (inPlay(t)) asked.set(dirOf(t), [...(asked.get(dirOf(t)) ?? []), t.path]);
   let heads = new Map();
   try { heads = new Map(worktreeList(repo).map(w => [w.path, w.head])); } catch { /* not a git checkout: no commits */ }
   for (const dir of commits.keys()) if (!asked.has(dir)) commits.delete(dir);
@@ -68,10 +70,9 @@ export function withStatusSince(repo, board) {
     try { found = statusCommits(dir, files); } catch { /* no git, or the checkout has gone */ }
     commits.set(dir, { key, found });
   }
-  return { ...board, tickets: board.tickets.map(t => {
-    if (!inPlay(t)) return t;
+  return Object.fromEntries(tickets.filter(inPlay).map(t => {
     let at = null;
     try { at = sinceOf(t, dirOf(t), commits.get(dirOf(t)).found.get(t.path) ?? []); } catch { /* its file has just gone */ }
-    return { ...t, status_since: at === null ? null : new Date(at).toISOString() };
-  }) };
+    return [String(t.id), { status: t.status, since: at === null ? null : new Date(at).toISOString() }];
+  }));
 }

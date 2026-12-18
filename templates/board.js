@@ -29,6 +29,12 @@
     const two = (n, unit, rest, small) => `${n} ${unit}${rest ? ` ${rest} ${small}` : ''}`;
     return m < 1 ? '<1 min' : m < 60 ? `${m} min` : h < 24 ? two(h, 'h', m % 60, 'min') : two(d, 'd', h % 24, 'h');
   }
+  // When a ticket got the status the board gives it, or null: a time for another status, as it has just changed, isn't its.
+  let times = {};
+  function sinceOf(t) {
+    const at = Object.hasOwn(times, String(t.id)) ? times[String(t.id)] : null;
+    return at && at.status === t.status ? time(at.since) : null;
+  }
   // Each column's cards, by status: what needs you first, then in the panel's order. A ticket being shipped is already
   // marked done, and stays in Approved until its ship ends.
   function cardsOf(state) {
@@ -42,7 +48,7 @@
       const waits = list(t.waiting_on).map(String);
       const says = asked ? `${name} has a question` : d ? String(d.short || d.sentence).replace(/^(Approved|Blocked) · /, '') : waits.length ? `After ${waits.join(', ')}` : '';
       out[status].push({ id: String(t.id), title: String(t.title || ''), needs, moving: !!d && d.moving, status: t.shipping ? 'Shipping' : word,
-        time: howLong(t.shipping ? t.ship_since : time(t.status_since)), says: says === word || says === 'Shipping' ? '' : says.charAt(0).toUpperCase() + says.slice(1) });
+        time: howLong(t.shipping ? t.ship_since : sinceOf(t)), says: says === word || says === 'Shipping' ? '' : says.charAt(0).toUpperCase() + says.slice(1) });
     }
     for (const cards of Object.values(out)) cards.sort((a, b) => b.needs - a.needs);
     return out;
@@ -118,6 +124,11 @@
       if (page !== null && typeof body.page === 'string' && body.page !== page) return void location.reload();
       if (page === null && typeof body.page === 'string') page = body.page;
       state = body; have = now; problem = null;
+      // Its tickets' times come with it. Without them, the board still shows, and the next one asks again.
+      try {
+        const got = await fetch('/api/status-times', { cache: 'no-store', signal: stop.signal }), all = got.ok ? await got.json() : null;
+        if (all && typeof all === 'object') times = all;
+      } catch { /* the last ones stay */ }
       if (slow) clearTimeout(slow);
       slow = null;
       notice(null);

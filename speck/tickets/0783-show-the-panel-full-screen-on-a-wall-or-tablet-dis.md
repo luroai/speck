@@ -44,7 +44,9 @@ The panel has a full-screen board view that fills a wide or tablet screen, shows
 - Requested 17 December 2026 for a dedicated tablet beside a desk.
 - Failing before this build: none
 - Every ticket in play means every status but done and cancelled: those have no column. A shipping ticket stays under Approved until its ship ends.
-- The link to the board is in the panel's Settings, under General, as the header has no room for another button on a phone.
+- The link to the board is at the end of the panel's Settings, as the header has no room for another button on a phone.
+- Two tests fail on main as it is too, though the recorded result from 27 November passed: 0721 AC1 (test/run-reads-0721.test.mjs) every time, as it relies on 24 November 2026 being within the last 7 days, and 0476 AC2, the swipe test (test/panel-0476.test.mjs), now and then, as the browser drops the end of its touch (1 run in 3 on main, 1 in 3 here, run alone). Neither is changed here.
+- Each ticket's time in its status is answered on its own, at /api/status-times, so the board data and speck status are unchanged.
 - Self-check: added a test that a stream which dies without an error is started again.
 
 ## In plain words
