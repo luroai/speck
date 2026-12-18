@@ -42,6 +42,7 @@ The panel has a full-screen board view that fills a wide or tablet screen, shows
 
 ## Notes
 - Requested 17 December 2026 for a dedicated tablet beside a desk.
+- Failing before this build: none
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
