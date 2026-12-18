@@ -1439,6 +1439,23 @@ function keptItems(box, list, keyOf, viewOf, make, { own = x => x, derived = () 
 }
 
 let state = null;
+// 0784: with work streams set, a table first in Build's list: a row for each stream with how many tickets it has in each
+// status, drafts included. The tickets themselves stay in their lanes, and the full-screen board shows them by stream.
+// Null with none set. It's kept until a name, colour or count changes, so a redraw doesn't drop text selected in it.
+let streamsShown = { drawn: null, table: null };
+function streamTable(m) {
+  const rows = streamRows(state, [...m.drafts, ...m.queue]).map(r => ({ name: r.name, colour: r.colour, counts: PLAY_COLUMNS.map(([s]) => r.tickets.filter(t => columnOf(t) === s).length) }));
+  const drawn = JSON.stringify(rows);
+  if (!rows.length) return null;
+  if (drawn === streamsShown.drawn) return streamsShown.table;
+  const cell = (tag, cls, text, scope) => { const n = el(tag, cls, text); if (scope) n.setAttribute('scope', scope); return n; };
+  const table = el('table', 'streams', null,
+    el('thead', null, null, el('tr', null, null, cell('th', 'stream-name', 'Stream', 'col'), ...PLAY_COLUMNS.map(([, label]) => cell('th', null, label, 'col')))),
+    el('tbody', null, null, ...rows.map(r => el('tr', null, null, cell('th', `stream-name${r.colour ? ` stream-${r.colour}` : ''}`, r.name, 'row'), ...r.counts.map(n => cell('td', n ? null : 'zero', n))))));
+  table.setAttribute('aria-label', 'Tickets by work stream');
+  streamsShown = { drawn, table };
+  return table;
+}
 function render() {
   if (!state || slideHolds(render)) return; // 0517: made once a slide has come to rest
   const m = panelModel(state);
@@ -1486,8 +1503,9 @@ function render() {
   const rowOf = new Map(listed.map((t, i) => [t, rows[i]]));
   const bare = bareMainOf(state); // 0749: a main checkout that isn't a work tree, first under Needs you
   const extra = key => [...(bare && key === 'needs' ? [bareMainRow(bare)] : []), ...(failing && key === (failing.fixing ? 'building' : 'needs') ? [fullSuiteRow(failing)] : [])]; // 0658: under Building while its fix ticket is on its way
-  fill('queue', BUILD_GROUPS.flatMap(([key, label]) => { const rs = [...extra(key), ...groups.get(key).map(t => rowOf.get(t))]; return rs.length ? [groupHead(key, label, rs.length), ...rs] : []; }), m.queue.length || failing || bare ? '' : idleLane(m));
-  if (m.queue.length || failing || bare) idleClock(null, null);
+  const busy = m.queue.length || failing || bare, streams = streamTable(m); // 0784
+  fill('queue', [...(streams ? [streams, ...(busy ? [] : [idleLane(m)])] : []), ...BUILD_GROUPS.flatMap(([key, label]) => { const rs = [...extra(key), ...groups.get(key).map(t => rowOf.get(t))]; return rs.length ? [groupHead(key, label, rs.length), ...rs] : []; })], busy || streams ? '' : idleLane(m));
+  if (busy) idleClock(null, null);
   startCounters([...listed.flatMap((t, i) => (t.counter !== null && t.held_at === null && rowTimeOf(rows[i]) ? [[rowTimeOf(rows[i]), t.since, !!t.paused, true]] : [])), ...liveCounters()]); // 0584: and the full view's
   for (const [box, top] of logScroll) box.scrollTop = top === null ? box.scrollHeight : top;
   logScroll.clear();

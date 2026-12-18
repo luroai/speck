@@ -18,6 +18,26 @@ body { padding: 0; font-size: 1rem; line-height: 1.35; }
 /* Only a column's own list scrolls. A wide column sets its cards side by side. */
 .col-list { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); align-content: start; gap: .5rem; margin: 0; padding: 2px .5rem .5rem; list-style: none; border-radius: .75rem; }
 
+/* 0784: with work streams, a row for each under the columns' names. The rows share the height, down to one that still
+   shows a card, under which the board scrolls up and down; a stream with no tickets is only as tall as its name. Every row
+   has the same widths, so the columns line up: no column's name has padding, which would widen it. */
+#board.by-stream { flex-direction: column; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; }
+.stream-cols, .stream { display: flex; gap: .5rem; }
+.stream-cols { flex: none; position: sticky; top: 0; z-index: 1; background: var(--bg); }
+.stream-corner, .stream-head { flex: 0 0 7.5rem; min-width: 0; }
+.stream-col, .cell { flex: 1 1 0; min-width: 0; }
+.stream-col { text-indent: .75rem; font-size: 1.125rem; font-weight: 600; line-height: 1.5; }
+.stream-col.empty, .cell.empty { flex: 0 0 5.5rem; }
+.stream-col.empty { text-indent: 0; font-size: 1rem; font-weight: 400; text-align: center; color: var(--muted); }
+.stream { flex: 1 1 0; min-height: 9.5rem; background: none; border: 0; }
+.stream.empty { flex: none; min-height: 0; }
+.stream-head { display: flex; flex-direction: column; padding: .375rem .5rem; overflow: hidden; background: var(--surface); border-left: .375rem solid var(--stream, var(--line)); border-radius: .5rem; }
+.stream.empty .stream-head { flex-direction: row; justify-content: space-between; gap: .25rem; }
+.stream-head h2 { min-width: 0; margin: 0; font-size: 1.125rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.cell { display: flex; flex-direction: column; background: var(--surface); border-radius: .75rem; }
+.cell-n { flex: none; padding: .125rem .75rem; line-height: 1.2; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.cell.empty .cell-n { text-align: center; }
+
 .card { min-width: 0; padding: .625rem .75rem; background: var(--panel); border: 1px solid var(--line); border-left-width: .25rem; border-radius: .5rem; overflow-wrap: anywhere; }
 .card.needs { border-color: var(--needs-you); }
 .card.moving { border-left-color: var(--run); }
@@ -42,4 +62,7 @@ body { padding: 0; font-size: 1rem; line-height: 1.35; }
 @media (max-width: 999.98px) {
   #board { overflow-x: auto; }
   .col:not(.empty) { min-width: 13rem; }
+  #board.by-stream { overflow-x: auto; }
+  .stream-cols, .stream { min-width: max-content; }
+  .stream-col:not(.empty), .cell:not(.empty) { flex-basis: 13rem; }
 }

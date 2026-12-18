@@ -37,7 +37,7 @@ import { questionFacts } from './question-facts.mjs'; import { cmdSplitOff } fro
 import { goWithResumable, goWithWaiting, callsOf } from './go-with.mjs';
 import { handedBack } from './hand-back.mjs'; import { buildSession, buildExit, buildPaused, buildRunning } from './build-records.mjs'; import { noteThisBuild } from './seen-builds.mjs';
 import { changesPending } from './changes-asked.mjs'; import { cmdChanges } from './changes.mjs';
-import { cmdApp } from './app.mjs'; import { SET_USAGE, BLANKABLE, setSeveralReady } from './set-ready.mjs'; // 0634, 0681
+import { cmdApp } from './app.mjs'; import { checkStream, streamArg, streamsOf, ticketStream } from './streams.mjs'; /* 0784 */ import { SET_USAGE, BLANKABLE, setSeveralReady } from './set-ready.mjs'; // 0634, 0681
 import { startWaits, startedOn, mergeBuiltOn, markBuiltOn, builtOnWaiting, CancelledWhy } from './built-on.mjs'; // 0674
 import { cmdBuiltOn } from './built-on-cancelled.mjs'; // 0710
 import { beginBoardCheck } from './closed-board.mjs'; // 0721
@@ -68,13 +68,13 @@ function cmdNew(args) {
   const repo = findRepoRoot();
   const cfg = loadConfig(repo);
   const title = args.filter(a => !a.startsWith('--')).join(' ').trim();
-  if (!title) throw new SpeckError('Usage: speck new <title> [--source=path] [--type=bug|fix]');
+  if (!title) throw new SpeckError('Usage: speck new <title> [--source=path] [--type=bug|fix] [--stream=<id>]');
   const source = (args.find(a => a.startsWith('--source=')) || '').slice(9);
   // Every --type must be --type=bug or every one --type=fix, so a mistyped or second, different value creates nothing.
   const types = args.filter(a => a === '--type' || a.startsWith('--type=')).map(a => a.slice(7));
   const badType = types.find(v => !TYPES.includes(v) || v !== types[0]);
   if (badType !== undefined) throw new SpeckError(`--type must be --type=bug or --type=fix, given once (got "${badType}"). Leave it out for any other ticket.`);
-  const type = types[0] || '';
+  const type = types[0] || '', stream = streamArg(args, cfg); // 0784
   // The source is checked before anything is written, so a mistyped path creates no ticket.
   // A note in speck/ideas/ that has already been filed in speck/ideas/done/ is found there.
   let sourceFile = source && path.resolve(repo, source);
@@ -96,6 +96,7 @@ function cmdNew(args) {
   const target = note && STATUS_LINE.test(note) && filed ? filed : sourceFile;
   text = setField(text, 'source', JSON.stringify(target && target !== path.resolve(repo, source) ? repoPath(repo, target) : source));
   if (type) text = setField(text, 'type', type);
+  if (stream) text = setField(text, 'stream', stream);
   // A fix ticket mends a broken base branch, which holds up every ship, so it starts at priority 0, ahead of everything.
   if (type === 'fix') text = setField(text, 'priority', 0);
   text = syncHeader(setField(text, 'created', new Date().toISOString().slice(0, 10)));
@@ -164,6 +165,7 @@ export function checkSetValue(key, value) {
 export function checkSetTicket(t, cfg, key, value) {
   if (key === 'priority' && value === '0' && ticketType(t) !== 'fix')
     throw new SpeckError(`priority must be a whole number from 1 to 5 (got "0"): priority 0 is only for a fix ticket, and ${t.fm.id} isn't one.`);
+  if (key === 'stream' && value) checkStream(value, cfg); // 0784
   if (key !== 'status') return;
   if (t.fm.status === 'done') throw new SpeckError(`Ticket ${t.fm.id} is done and shipped, so its status can't change.`); // shipped work stays shipped (0439)
   if (!STATUSES.includes(value)) throw new SpeckError(`status must be one of ${STATUSES.join(', ')}.`);
@@ -384,7 +386,7 @@ export function statusData(repo) {
       // 0388: the builder and reviewer it would use now: its own, or else the settings'. 0391: a provider's, by its name
       ...builderOf(t.fm), build_with: ticketBuild(t.fm, cfg, providers), // 0545: and the model its builds run on. 0669: its Builder fact, and where it comes from
       reviewer: ticketAgents(t.fm, cfg).reviewer,
-      type: ticketType(t),
+      type: ticketType(t), stream: ticketStream(t.fm) || null, // 0784
       kind: ticketKind(t), task: undefined, // 0350, 0492: its kind, not the old task line it may still have
       priority: ticketPriority(t),
       path: posix(path.relative(t.at || repo, t.file)),
@@ -448,8 +450,9 @@ export function statusData(repo) {
   // Codex's, for Codex builds).
   // 0568: what speck decided in the last 7 days. A shipped ticket has no branch to compare, so its criteria come from history. Left out when there are none.
   // 0589: with each one's question and other options.
+  const streams = streamsOf(cfg); // 0784: left out when the project has none
   const decided = withCalls(decidedFor(entries, e => (e.status === 'done' ? shippedCriteriaChanged(repo, cfg, e.id, tickets.find(t => t.fm.id === e.id)?.sections['acceptance criteria']) : e.criteria_changed)), id => callsOf(runs, id));
-  return { tickets: entries, ...(decided.length ? { decided } : {}), ideas, idea_counts: ideaCounts(repo), resume_command: resumeCommandOf(cfg), levels: levelNames(cfg), level_builds: levelBuilds(cfg, repo) }; // 0662: the levels the panel's Level picker offers. 0667: and what each builds with
+  return { tickets: entries, ...(decided.length ? { decided } : {}), ideas, idea_counts: ideaCounts(repo), resume_command: resumeCommandOf(cfg), levels: levelNames(cfg), level_builds: levelBuilds(cfg, repo), ...(streams.length ? { streams } : {}) }; // 0662: the levels the panel's Level picker offers. 0667: and what each builds with
 }
 
 function cmdStatus(args = []) {
@@ -473,7 +476,7 @@ function cmdStatus(args = []) {
     const after = new Map([...on].filter(([, b]) => !b.cancelled).map(([id, b]) => [id, b.id])), yours = group.length - after.size;
     console.log(`\n${s.toUpperCase()} (${group.length})${s === 'approved' && yours ? `: ${after.size ? `${yours} ` : ''}waiting for you. Read \`speck pack <id>\`, then run /speck-ship <id>` : ''}`);
     for (const { t, priority } of group) {
-      console.log(`  ${t.fm.id}${TYPES.includes(t.fm.type) ? ` ${t.fm.type}` : ''}  P${priority === null ? '-' : typeof priority === 'object' ? JSON.stringify(priority) : priority}  ${t.fm.size}/${t.fm.risk}  ${t.fm.title}`);
+      console.log(`  ${t.fm.id}${TYPES.includes(t.fm.type) ? ` ${t.fm.type}` : ''}  P${priority === null ? '-' : typeof priority === 'object' ? JSON.stringify(priority) : priority}  ${t.fm.size}/${t.fm.risk}  ${t.fm.title}${ticketStream(t.fm) ? `  [${ticketStream(t.fm)}]` : ''}`);
       if (t.at) console.log(`        ↳ being built in ${t.at}`);
       if (after.has(t.fm.id)) console.log(`        ↳ ships after ${after.get(t.fm.id)}, which it was built on: nothing to do until that has shipped`);
       else if (on.get(t.fm.id)?.cancelled) console.log(`        ! ${CancelledWhy(t.fm.id, on.get(t.fm.id).id, cfg.base_branch)}`);
@@ -493,7 +496,7 @@ const HELP = `speck: Plan in ten minutes. Come back to it shipped.
   speck doctor                        check that Node.js, git, the builder and the reviewer are ready
   speck detect                        print what setup needs to know about this folder and machine, as JSON
   speck agents [--json]               every agent speck knows: whether it's yours, installed and signed in (or has its key), its models and its latest usage; speck agents add|remove <agent> changes this machine's list of your agents
-  speck new <title> [--source=path]   create the next numbered draft ticket
+  speck new <title> [--source=path] [--stream=<id>]   create the next numbered draft ticket (--stream: in that work stream)
   speck check <id>                    the ready check: check a ticket against the size rules
   speck lint <id>                     another name for speck check, which still works
   speck set <id> <field> <value>      update a ticket field (status ready runs the ready check first and commits the ticket; priority "" clears it)
