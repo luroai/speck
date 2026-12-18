@@ -1,7 +1,7 @@
 ---
 id: "0786"
 title: "Make the 0721 board check test pass whatever the date"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 0              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -18,11 +18,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-18
 started: "2026-12-18T22:35:30.539Z"
+approved: "2026-12-18T22:38:27.060Z"
 
 ---
 # 0786 · Make the 0721 board check test pass whatever the date
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 On main, the test "0721 AC1: a second board check with nothing changed reads no done or cancelled ticket's build log and starts no git for them" (test/run-reads-0721.test.mjs) fails every time, with "the first check asks git about the done ticket with a Foreman choice". It's in the tests each ship waits for, so no ticket can ship. The first one stopped was 0783, whose change has nothing to do with it.
@@ -57,9 +58,14 @@ Worth keeping an eye on: speck can still say main's tests pass because of an old
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 79,138
+- Elapsed since build started: 3 min
+- Changed lines: 0 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 Follow-ups:
 - Saved to the inbox: don't trust an old test pass when shipping (speck/ideas/2026-12-18-don-t-trust-an-old-test-pass-when-shipping.md).
