@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.10.0 · 19 December 2026
+
+What's new since 1.9.0. A minor release for goals that take many tickets. A project can define initiatives, each a goal with an end, link its tickets to them and see how far each has got. An initiative can also have a measure, a number that speck records as its tickets ship, so you can see whether the work is getting anywhere. Costs speck works out itself are still estimates at API list prices.
+
+### Getting started
+
+- Install this release with `npx github:luroai/speck#v1.10.0 init`.
+
+### Initiatives
+
+- `speck initiative new "<title>"` makes an initiative, a file of its own at `speck/initiatives/<id>.md` with a Goal, a Why and a Done when to fill in. Its status is `active`, `done` or `dropped`, and you change it in the file. `speck initiative list` lists them all. Commit the file as you do your tickets.
+- Link a ticket to one with `speck new "<title>" --initiative=<id>` when you make it, or `speck set <id> initiative <initiative>` afterwards, with `""` to take it out. Both refuse one that isn't active. `/speck-ticket` links each ticket that works towards an active initiative, or that you say does.
+- `speck status` lists the active initiatives with their tickets counted by status. `speck status --json` gives every initiative under `initiatives`, and each ticket's own as `initiative`.
+- The full-screen board lists the active initiatives above its columns, each with how many of its tickets are done out of all of them, cancelled ones included. Choosing one shows only its tickets. With no initiatives, the board is as it was.
+- `speck check <id>` checks an initiative's file too, and `speck check` on its own checks them all. The ready check refuses a ticket whose initiative doesn't exist, and warns about one that is done or dropped.
+- An initiative changes nothing about when or how its tickets are built, and a ticket can have a work stream as well. `docs/brief.md` has a full example.
+
+### An initiative's measure
+
+- An initiative can have a `measure`: a `command` that prints a number, the `target` to reach, a `direction`, `up` or `down`, and, if you like, a `unit`. The file `speck initiative new` makes has an example to uncomment.
+- `speck run` takes a reading after each of the initiative's tickets ships, and once a day when none has. `speck initiative measure <id>` takes one now. The command runs where the base branch is checked out and has 5 minutes to finish. A reading that fails never stops a ship, and is tried again after the next one or a day later.
+- `speck initiative show <id>` prints the goal, the latest reading against the target, every reading with the ticket that shipped before it, the tickets by status and, for each of the last eight weeks, how many shipped and what they cost.
+- The full-screen board shows the latest reading against the target beside the initiative's ticket count, and `speck status` shows it too. `speck status` also says when the target is reached. speck never marks an initiative done: that's yours to decide.
+- The readings are kept in `speck/initiatives/<id>.measures.jsonl`. speck doesn't commit them, so commit the file when you want them in the project's history. Left uncommitted, they don't stop a build or a ship.
+
+### Prices
+
+- The shipped price table has been refreshed with this release's rates, taken on 19 December 2026.
+
+
 ## 1.9.0 · 19 December 2026
 
 What's new since 1.8.1. A minor release that puts a project's board on a screen of its own. The panel has a full-screen board, made for a wall display or a tablet beside your desk, that shows every ticket in play at once and keeps itself up to date. A project with several kinds of work going at once can also group its tickets into work streams, which the full-screen board shows as rows. Costs speck works out itself are still estimates at API list prices.

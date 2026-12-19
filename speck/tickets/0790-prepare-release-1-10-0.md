@@ -46,6 +46,10 @@ speck is ready to be released as 1.10.0.
 ## Notes
 <!-- Constraints, links and decisions. Optional. -->
 - Failing before this build: not checked
+- `npm run prices` ran on 2026-12-19. 1.9.0 refreshed the table the same day and no rate has changed since, so `scripts/prices.json` is the same and isn't in the diff.
+- The figures count the done tickets on the base branch when this was built: 0788 is among them, and 0789, approved and waiting to ship, isn't.
+- Self-check: no changes. The release notes' steps for a first initiative were run as written in a throwaway project, and each worked.
+- Pictures: none, because nothing anyone sees in the panel or on the board changes; the README changes only its status line and figures.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
