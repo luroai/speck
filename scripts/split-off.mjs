@@ -19,7 +19,7 @@ import { questionFacts } from './question-facts.mjs';
 const CLI = fileURLToPath(new URL('./speck.mjs', import.meta.url));
 const USAGE = 'Usage: speck split-off <id> "<title>" --from=<file>, the file holding the new ticket\'s ## Problem, ## Outcome, ## Acceptance criteria and, if it has one, ## Out of scope.';
 const NEEDED = ['Problem', 'Outcome', 'Acceptance criteria'];
-const COPIED = ['priority', 'size', 'risk', 'kind', 'type', 'stream']; // as the original's, so its review, auto_ship and stream (0784) stay as they were
+const COPIED = ['priority', 'size', 'risk', 'kind', 'type', 'stream', 'initiative']; // as the original's, so its review, auto_ship, stream (0784) and initiative (0788) stay as they were
 const CAME_FROM = id => `Split off from ticket ${id}`;
 
 // The sections of a scope file by lower-cased name: each one's text.

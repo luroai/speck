@@ -46,6 +46,9 @@ A project can define initiatives, each a goal with an end, and link tickets to t
 ## Notes
 <!-- Constraints, links and decisions. Optional. -->
 - Failing before this build: none
+- Cancelled tickets count in an initiative's total, as criterion 4 says all of them, and the board says how many were cancelled.
+- The ready check only warns about an initiative that is done or dropped, so finishing one doesn't break its open tickets; `speck set` and `speck new` refuse it.
+- Self-check: a folder that can't be made is now said in plain words rather than a stack trace, and an initiative with no status is described as that. `speck lint` stays an exact alias of `speck check`, so both take an initiative's id.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->

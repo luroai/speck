@@ -62,14 +62,40 @@
 
   // The columns are made once and only their cards are replaced, and only when they change, so a scrolled one stays put.
   let state = null, columns = null;
+  // 0788: the active initiatives, above the columns: choosing one shows only its tickets, until it's chosen again, All
+  // tickets is, or it ends. The buttons are made again only when the initiatives change, so one in use keeps the focus.
+  let chosen = '', bar = null;
+  const choose = id => { chosen = chosen === id ? '' : id; draw(); };
+  function drawInitiatives() {
+    const rows = initiativeRows(state), box = $('board-initiatives'), key = JSON.stringify(rows.map(r => r.id));
+    if (!rows.some(r => r.id === chosen)) chosen = '';
+    box.hidden = !rows.length;
+    if (!bar || bar.key !== key) {
+      const choice = id => {
+        const name = el('span', 'initiative-name'), count = el('span', 'initiative-n'), node = el('button', null, null, name, count);
+        node.type = 'button';
+        node.addEventListener('click', () => choose(id));
+        return { id, name, count, node };
+      };
+      bar = { key, choices: rows.length ? [choice(''), ...rows.map(r => choice(r.id))] : [] };
+      box.replaceChildren(...bar.choices.map(c => c.node));
+    }
+    bar.choices.forEach((c, i) => {
+      const r = i ? rows[i - 1] : null;
+      c.name.textContent = r ? r.title : 'All tickets';
+      c.count.textContent = r ? `${r.done} of ${r.of} done${r.cancelled ? `, ${r.cancelled} cancelled` : ''}` : '';
+      c.node.setAttribute('aria-pressed', String(c.id === chosen));
+    });
+  }
   function draw() {
     if (!state) return;
-    const m = panelModel(state), tickets = [...m.drafts, ...m.queue], rows = streamRows(state, tickets), box = $('board');
+    drawInitiatives();
+    const m = panelModel(state), tickets = [...m.drafts, ...m.queue].filter(t => !chosen || t.initiative === chosen), rows = streamRows(state, tickets), box = $('board');
     box.className = rows.length ? 'by-stream' : '';
     if (rows.length) { columns = null; return drawRows(rows, box); }
     grid = null;
     const cards = cardsOf(state, tickets);
-    if (!Object.values(cards).some(c => c.length)) { columns = null; return void box.replaceChildren(el('p', 'none', 'Nothing in play')); }
+    if (!Object.values(cards).some(c => c.length)) { columns = null; return void box.replaceChildren(el('p', 'none', chosen ? 'Nothing in play for this initiative' : 'Nothing in play')); }
     if (!columns) {
       columns = COLUMNS.map(([status, label]) => {
         const n = el('span', 'col-n'), items = el('ol', 'col-list');
