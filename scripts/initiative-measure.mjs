@@ -28,11 +28,12 @@ const tryFile = (repo, id) => path.join(sharedCacheDir(repo, 'measures'), `${id}
 function lastTry(repo, id) {
   try { const v = JSON.parse(fs.readFileSync(tryFile(repo, id), 'utf8')); return v && typeof v === 'object' && Number.isFinite(Date.parse(v.at)) ? v : null; } catch { return null; }
 }
-function noteTry(repo, id, v) {
-  const file = tryFile(repo, id), tmp = `${file}.${process.pid}.tmp`;
+function writeWhole(file, v) {
+  const tmp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(v));
   fs.renameSync(tmp, file);
 }
+const noteTry = (repo, id, v) => writeWhole(tryFile(repo, id), v);
 
 // ---------- a reading ----------
 
@@ -110,22 +111,31 @@ export function launchMeasure(repo, id, log, done) {
   } finally { fs.closeSync(fd); }
 }
 
-// speck run's measures. check(tickets), on each of its checks, starts the next one due, one at a time: an active
-// initiative's when a ticket of it has shipped since its last try, and otherwise once a day. A try that fails counts,
-// so it waits for the next ship or day. Nothing here throws, so a measure never stops speck run or a ship.
+// The tickets of initiative `id` whose ship speck run has taken a measure for, kept in the main checkout's cache so each
+// ship gets one of its own, even after speck run restarts. Null before its first.
+const seenFile = (repo, id) => path.join(sharedCacheDir(repo, 'measures'), `${id}.seen.json`);
+function readSeen(repo, id) {
+  try { const v = JSON.parse(fs.readFileSync(seenFile(repo, id), 'utf8')); return Array.isArray(v) ? v.map(String) : null; } catch { return null; }
+}
+
+// speck run's measures. check(tickets), on each of its checks, starts the next one due, one at a time: one for each
+// ticket of an active initiative that ships, the earliest first, and otherwise once a day. A try that fails counts, so
+// it waits for the next ship or day. Nothing here throws, so a measure never stops speck run or a ship.
 export function measureQueue({ repo, readConfig, say = console.log, launch = launchMeasure, now = Date.now }) {
-  const started = new Map(); // each initiative's last start by this speck run: { at, after }
   let going = null, told = '';
-  const due = (id, at, shippedLast) => {
-    const tries = [started.get(id), lastTry(repo, id), readReadings(at, id).at(-1)].filter(Boolean);
-    if (!tries.length) return true;
-    if (shippedLast && !tries.some(t => t.after === shippedLast)) return true;
-    return Math.min(...tries.map(t => Math.abs(now() - Date.parse(t.at)))) >= DAY_MS;
+  // The tickets seen once the measure due now has been taken, or null when none is due. `shipped` is { id, finished }s.
+  const due = (id, at, shipped) => {
+    const tries = [lastTry(repo, id), readReadings(at, id).at(-1)].filter(Boolean).map(t => Date.parse(t.at));
+    if (!tries.length) return shipped.map(t => t.id); // its first covers every ticket that shipped before it
+    const seen = readSeen(repo, id) ?? shipped.filter(t => Date.parse(t.finished) <= Math.max(...tries)).map(t => t.id);
+    const next = shipped.filter(t => !seen.includes(t.id)).sort((a, b) => Date.parse(a.finished) - Date.parse(b.finished) || a.id.localeCompare(b.id))[0];
+    if (next) return [...seen, next.id];
+    return Math.min(...tries.map(t => Math.abs(now() - t))) >= DAY_MS ? seen : null;
   };
-  const start = (id, after) => {
-    const tried = { at: new Date(now()).toISOString(), after }, log = path.join(sharedCacheDir(repo, 'measures'), `${id}.log`);
-    started.set(id, tried);
-    noteTry(repo, id, tried);
+  const start = (id, seen, after) => {
+    const log = path.join(sharedCacheDir(repo, 'measures'), `${id}.log`);
+    writeWhole(seenFile(repo, id), seen);
+    noteTry(repo, id, { at: new Date(now()).toISOString(), after });
     going = id;
     try {
       launch(repo, id, log, code => {
@@ -144,8 +154,9 @@ export function measureQueue({ repo, readConfig, say = console.log, launch = lau
       for (const i of readInitiatives(at)) {
         if (i.status !== 'active' || !i.measure) continue;
         // One whose ship is still running hasn't shipped yet.
-        const after = lastShipped(tickets.filter(t => t.status === 'done' && t.initiative === i.id && t.ship?.running !== true));
-        if (due(i.id, at, after)) return start(i.id, after);
+        const shipped = tickets.filter(t => t.status === 'done' && t.initiative === i.id && t.ship?.running !== true && Number.isFinite(Date.parse(t.finished)));
+        const seen = due(i.id, at, shipped);
+        if (seen) return start(i.id, seen, lastShipped(shipped));
       }
       told = '';
     } catch (e) {

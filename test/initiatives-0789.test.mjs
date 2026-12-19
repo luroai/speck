@@ -144,7 +144,7 @@ function counted(r, o = {}) {
   let now = Date.parse('2026-12-10T10:00:00.000Z'), done = null;
   const make = () => measureQueue({ repo: r.dir, readConfig: () => loadConfig(r.dir), say: l => said.push(l), now: () => now, launch: (repo, id, log, cb) => { launches.push(id); done = cb; }, ...o });
   let q = make();
-  return { launches, said, check: () => q.check(statusData(r.dir).tickets), checkAs: tickets => q.check(tickets), end: (code = 0) => { const d = done; done = null; d(code); }, pass: ms => { now += ms; }, restart: () => { q = make(); } };
+  return { launches, said, check: () => q.check(statusData(r.dir).tickets), checkAs: tickets => q.check(tickets), end: (code = 0) => { const d = done; done = null; d?.(code); }, pass: ms => { now += ms; }, restart: () => { q = make(); } };
 }
 const HOUR = 36e5;
 
@@ -179,6 +179,25 @@ test('0789 AC2: speck run takes a measure after each ticket of the initiative sh
   assert.equal(q.launches.length, 5, 'a day on');
 });
 
+test('0789 AC2: each of several tickets that ship while a measure is going, or between checks, gets a measure of its own', () => {
+  const r = repoWith({ 'alpha.md': measured() }), q = counted(r);
+  r.shipped('0002', FIN);
+  q.check();
+  assert.equal(q.launches.length, 1, 'the first covers the tickets before it');
+  r.shipped('0003', LATER); r.shipped('0004', '2026-12-04T10:00:00.000Z'); r.shipped('0005', '2026-12-05T10:00:00.000Z');
+  q.check();
+  assert.equal(q.launches.length, 1, 'still going');
+  for (const n of [2, 3]) { q.end(); q.check(); assert.equal(q.launches.length, n); }
+  q.end(); q.restart(); q.check();
+  assert.equal(q.launches.length, 4, 'the third, after speck run restarts');
+  q.end(); q.check();
+  assert.equal(q.launches.length, 4, 'and no more');
+  // Two that ship after a reading taken by hand, before speck run's first look.
+  const h = repoWith({ 'alpha.md': measured(), 'alpha.measures.jsonl': reading(5, { at: LATER }) }), k = counted(h);
+  h.shipped('0002', FIN); h.shipped('0003', '2026-12-04T10:00:00.000Z'); h.shipped('0004', '2026-12-05T10:00:00.000Z');
+  for (const n of [1, 2, 2]) { k.check(); assert.equal(k.launches.length, n); k.end(); }
+});
+
 test('0789 AC2: a measure that fails is said in the log and tried again only a day later or after the next ship', () => {
   const r = repoWith({ 'alpha.md': measured() }), q = counted(r);
   r.shipped('0003', FIN);
@@ -195,7 +214,7 @@ test('0789 AC2: a measure that fails is said in the log and tried again only a d
   assert.doesNotThrow(config.check);
 });
 
-test('0789 AC2: it runs as a process of its own, whose failure is logged with why, and a reading taken by hand counts', async () => {
+test('0789 AC2: it runs as a process of its own, whose failure is logged with why, and the next ship gets a reading', async () => {
   const r = repoWith({ 'alpha.md': measured({ command: 'echo nothing to see' }) }), said = [];
   r.shipped('0003', FIN);
   const q = measureQueue({ repo: r.dir, readConfig: () => loadConfig(r.dir), say: l => said.push(l), launch: launchMeasure });
@@ -205,10 +224,10 @@ test('0789 AC2: it runs as a process of its own, whose failure is logged with wh
   assert.deepEqual(readings(r), []);
   r.shipped('0004', LATER);
   r.put('alpha.md', measured({ command: 'echo 5' }));
-  assert.equal(take(r).status, 0);
   q.check(statusData(r.dir).tickets);
-  assert.equal(said.length, 1);
-  assert.equal(readings(r).length, 1);
+  await until(() => said.length > 1, 'the next measure');
+  assert.match(said[1], /^Measured alpha: 5, target/);
+  assert.deepEqual(readings(r).map(x => [x.value, x.after]), [[5, '0004']]);
   assert.match(fs.readFileSync(path.join(ROOT, 'scripts', 'run.mjs'), 'utf8'), /measures\.check\(tickets\)/);
 });
 
