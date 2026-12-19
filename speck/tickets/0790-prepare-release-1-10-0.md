@@ -1,7 +1,7 @@
 ---
 id: "0790"
 title: "Prepare release 1.10.0"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ after: ["0788","0789"]                # ticket ids that must be done first
 created: 2026-12-19
 built_on: "0789"
 started: "2026-12-19T11:11:22.313Z"
+approved: "2026-12-19T11:28:08.253Z"
 
 ---
 # 0790 · Prepare release 1.10.0
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 Since 1.9.0, a project can define initiatives that its tickets link to, and speck records each initiative's measure as its tickets ship. Anyone updating speck still gets 1.9.0.
@@ -60,9 +61,14 @@ To see it, open the GitHub releases page once it has shipped and check that 1.10
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 83,785
+- Elapsed since build started: 17 min
+- Changed lines: 90 (limit 5000)
 - Follow-ups: none saved to the inbox. Skipped one: the 0476 AC2 swipe test failed once on a heavily loaded machine because the browser dropped the end of a touch, and passed when run again. It has the same cause as `speck/ideas/2026-11-27-steady-the-0476-ac4-swipe-test-under-heavy-load.md`, which names the AC4 test in the same file.
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 
