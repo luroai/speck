@@ -52,7 +52,11 @@ An initiative can name a measure, a command that prints a number and a target fo
 - Self-check: a worktree left behind no longer delays the reading after its ticket's ship, a reading is refused when the folder leaves the base branch while the command runs, and the ship test now covers readings that were committed and added to since.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+An initiative can now have a number that shows whether the work is getting anywhere, as well as a count of tickets done. You say how to get the number, what to aim for and whether higher or lower is better. speck then takes a reading after each of the initiative's tickets ships, and once a day when none has.
+
+To see it, add a measure to an initiative (a new one has an example to fill in) and leave speck running, or ask your agent to take a reading now. The full-screen board shows the latest reading against the target beside the ticket count. Ask to be shown the initiative for every reading, the ticket that shipped before each, and what the last eight weeks of work cost.
+
+Worth knowing: when the target is reached, speck tells you but leaves marking the goal done to you. A reading that fails never holds up a ship, and is tried again after the next one or a day later. The readings are saved in the project but not added to its history for you, so do that when you want to keep them. How you get the number must take less than 5 minutes.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -62,6 +66,9 @@ An initiative can name a measure, a command that prints a number and a target fo
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+- Follow-ups: none saved to the inbox.
+- Skipped: the 0476 AC4 swipe test at 390 px failed once in the related-tests run on a busy machine and passed when run again. Already noted in speck/ideas/2026-11-27-steady-the-0476-ac4-swipe-test-under-heavy-load.md.
+- Known limit: with worktrees off, no measure is taken while a build has the project's only folder on its own branch. It's taken once the base branch is back.
 
 ## Review rounds
 <!-- Written by speck after each review round. Don't edit it by hand. -->
@@ -143,6 +150,89 @@ An initiative can name a measure, a command that prints a number and a target fo
     ],
     "escalation_question": "",
     "summary": "The change records and displays initiative measures, and the reported tests pass. However, closely spaced ticket ships can lose required readings because the queue remembers only the latest ship. Fix that before merge."
+  }
+}
+```
+
+</details>
+
+<details><summary>Round 2 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 2,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "9762789ddc3345e5e38c329e0a0351c3e2bc1d79",
+    "session": "continued",
+    "thread_id": "01a28dfd-aaf8-7151-ace1-de2523613b6b",
+    "builder_response": "- Tests run: test/initiatives-0789.test.mjs test/initiatives-0788.test.mjs (with the files commands.checks lists). This is the output you have.\n- F1: fixed. measureQueue (scripts/initiative-measure.mjs) now tracks each shipped ticket, in speck/.cache/measures/<id>.seen.json, and takes one measure per ticket, earliest first, so ships during a running measure, between checks or just before speck run restarts each get their own. An initiative's very first measure covers the tickets that shipped before it. New test: \"each of several tickets that ship while a measure is going, or between checks, gets a measure of its own\". `after` stays the ticket that shipped last when the reading is taken, as criterion 1 says, so two readings in a row can name the same one.\n",
+    "seconds": 16,
+    "usage": {
+      "input_tokens": 193669,
+      "cached_input_tokens": 141259,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1028,
+      "reasoning_output_tokens": 55
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 6017,
+      "cached": 97754,
+      "write": 0,
+      "output": 475
+    },
+    "cost_usd": 0.0265594,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-19T11:10:26.506Z"
+  },
+  "verdict": {
+    "round": 2,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "scripts/initiative-measure.mjs takeMeasure/runCommand validate and execute the command in the base checkout with a timeout, append successful readings and record failures separately. The reported AC1 tests pass."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "measureQueue now persists individually handled ticket IDs and processes pending ships earliest first. Passing AC2 tests cover multiple ships during a reading, between checks and across restarts, daily scheduling, failure logging and an actual child process."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "scripts/measures.mjs measureView returns settings, the last 50 readings, latest and reached. initiatives.mjs printActive reports reaching the target without changing initiative status. Both AC3 tests pass."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "showInitiative prints the goal, latest against target, all readings with preceding tickets, tickets grouped by status and eight weekly ship counts and costs. Both AC4 tests pass."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "templates/panel-model.js initiativeRows and templates/board.js display the measure beside ticket counts. docs/brief.md documents the settings with an executable one-line script. Both AC5 tests pass."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "scripts/initiative-measure.mjs",
+        "issue": "The previous queue collapsed multiple ship triggers into one reading.",
+        "suggested_fix": "Implemented: persist handled ticket IDs and process each pending ship individually, with regression coverage for clustered ships and restarts.",
+        "state": "resolved"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The queue now preserves separate readings for closely spaced ticket ships. Recording, failure handling, status output, initiative details and panel display meet the criteria. The reported checks pass, and no blocking findings remain."
   }
 }
 ```
