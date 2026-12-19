@@ -46,6 +46,7 @@ An initiative can name a measure, a command that prints a number and a target fo
 
 ## Notes
 <!-- Constraints, links and decisions. Optional. -->
+- Failing before this build: not checked
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
