@@ -9,6 +9,7 @@ import { who, reviewTotals, roundsLine } from './pack.mjs';
 import { prMode, openAndKeep } from './pull-request.mjs';
 import { tildePaths } from './private-words.mjs';
 import { standInWords } from './review-stand-in.mjs';
+import { NOT_READINGS } from './measures.mjs'; // 0789
 
 // ---------- close (write the logs, set approved and commit, once the reviewer has approved) ----------
 
@@ -56,7 +57,7 @@ export function pathsOutside(porcelain, rel) {
   return [...new Set(paths.filter(p => p !== rel))];
 }
 
-const changesOutside = (repo, rel) => pathsOutside(git(['status', '--porcelain', '-z', '--untracked-files=all'], repo), rel);
+const changesOutside = (repo, rel) => pathsOutside(git(['status', '--porcelain', '-z', '--untracked-files=all', ...NOT_READINGS], repo), rel);
 
 // Commits only the ticket file, already written, as `message`. Anything else staged stays staged and uncommitted.
 // `from` is where the ticket was before, when it has just been moved between speck/tickets/ and its done/ folder: a

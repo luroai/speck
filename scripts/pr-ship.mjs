@@ -12,6 +12,7 @@ import { runGh, lastLine, branchFolder, removeFolder } from './pull-request.mjs'
 import { removeScratch } from './scratch.mjs';
 import { doneTip, pushDone, pushedEarlier } from './pr-done.mjs';
 import { refuseBareMain } from './bare-main.mjs';
+import { NOT_READINGS } from './measures.mjs'; // 0789
 
 const VIEW = 'number,url,state,isDraft,mergeable,mergeStateStatus,reviewDecision,statusCheckRollup,headRefOid';
 
@@ -154,7 +155,7 @@ export function shipPrTicket(repo, id, { auto = false, gh = 'gh' } = {}) {
   const folders = shipFolders(repo, branch, base);
   const { work } = folders;
   if (folders.astray) putBranchBack(work, branch, folders.astray);
-  if (git(['status', '--porcelain'], work).trim()) throw new SpeckError(`${work} has uncommitted or untracked changes. Commit or remove them, then ship again. Nothing was changed.`);
+  if (git(['status', '--porcelain', ...NOT_READINGS], work).trim()) throw new SpeckError(`${work} has uncommitted or untracked changes. Commit or remove them, then ship again. Nothing was changed.`);
   const remote = sh('git', ['config', `branch.${base}.remote`], { cwd: repo }).stdout.trim();
   if (!remote) throw new SpeckError(`${base} has no remote set, so ${pad} can't have a pull request to merge. Set one with \`git branch --set-upstream-to=origin/${base} ${base}\`. Nothing was changed.`);
   ghReady(gh, repo, pad);

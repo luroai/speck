@@ -2,6 +2,12 @@
 id: "name"
 title: ""                # the goal, in a few words
 status: active           # active | done | dropped
+# Optional: a number the goal is judged by. To use it, take the # off the start of each line below.
+# measure:
+#   command: node scripts/count.mjs   # run in the project's folder, it prints the number on its last line
+#   target: 50
+#   direction: up        # up: a higher number is better | down: a lower one is
+#   unit: ""             # such as ms or "%"
 
 ---
 

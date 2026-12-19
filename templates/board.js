@@ -72,10 +72,10 @@
     box.hidden = !rows.length;
     if (!bar || bar.key !== key) {
       const choice = id => {
-        const name = el('span', 'initiative-name'), count = el('span', 'initiative-n'), node = el('button', null, null, name, count);
+        const name = el('span', 'initiative-name'), count = el('span', 'initiative-n'), measure = el('span', 'initiative-n initiative-measure'), node = el('button', null, null, name, count, measure); // 0789: measure
         node.type = 'button';
         node.addEventListener('click', () => choose(id));
-        return { id, name, count, node };
+        return { id, name, count, measure, node };
       };
       bar = { key, choices: rows.length ? [choice(''), ...rows.map(r => choice(r.id))] : [] };
       box.replaceChildren(...bar.choices.map(c => c.node));
@@ -84,6 +84,7 @@
       const r = i ? rows[i - 1] : null;
       c.name.textContent = r ? r.title : 'All tickets';
       c.count.textContent = r ? `${r.done} of ${r.of} done${r.cancelled ? `, ${r.cancelled} cancelled` : ''}` : '';
+      c.measure.textContent = r ? r.measure : '';
       c.node.setAttribute('aria-pressed', String(c.id === chosen));
     });
   }

@@ -39,7 +39,7 @@ import { handedBack } from './hand-back.mjs'; import { buildSession, buildExit, 
 import { changesPending } from './changes-asked.mjs'; import { cmdChanges } from './changes.mjs';
 import { cmdApp } from './app.mjs'; import { checkStream, streamArg, streamsOf, ticketStream } from './streams.mjs'; /* 0784 */ import { SET_USAGE, BLANKABLE, setSeveralReady } from './set-ready.mjs'; // 0634, 0681
 import { startWaits, startedOn, mergeBuiltOn, markBuiltOn, builtOnWaiting, CancelledWhy } from './built-on.mjs'; // 0674
-import { checkTicketInitiative, cmdInitiative, cmdLintInitiatives, initiativeArg, initiativesView, printActive, readInitiatives, ticketInitiative } from './initiatives.mjs'; // 0788
+import { baseCheckout, checkTicketInitiative, cmdLintInitiatives, initiativeArg, initiativesView, printActive, readInitiatives, ticketInitiative } from './initiatives.mjs'; import { cmdInitiative } from './initiative-measure.mjs'; import { NOT_READINGS } from './measures.mjs'; // 0788, 0789
 import { cmdBuiltOn } from './built-on-cancelled.mjs'; // 0710
 import { beginBoardCheck } from './closed-board.mjs'; // 0721
 
@@ -261,7 +261,7 @@ function cmdStart(args) {
   // Named after the ticket's file, which keeps its name when the title changes.
   const branch = `${cfg.branch_prefix}${path.basename(t.file, '.md')}`;
   if (cfg.worktrees !== true) {
-    if (git(['status', '--porcelain'], repo).trim()) throw new SpeckError('You have uncommitted or untracked changes. Commit or remove them so the working tree is clean, then run this again.');
+    if (git(['status', '--porcelain', ...NOT_READINGS], repo).trim()) throw new SpeckError('You have uncommitted or untracked changes. Commit or remove them so the working tree is clean, then run this again.');
     const from = git(['branch', '--show-current'], repo).trim() || git(['rev-parse', 'HEAD'], repo).trim();
     git(['switch', '-q', '-c', branch, cfg.base_branch], repo);
     try { finishStart(repo, pad, on, cfg.base_branch); } catch (e) {
@@ -450,7 +450,7 @@ export function statusData(repo) {
   // 0589: with each one's question and other options.
   const streams = streamsOf(cfg); // 0784: left out when the project has none
   const decided = withCalls(decidedFor(entries, e => (e.status === 'done' ? shippedCriteriaChanged(repo, cfg, e.id, tickets.find(t => t.fm.id === e.id)?.sections['acceptance criteria']) : e.criteria_changed)), id => callsOf(runs, id));
-  return { tickets: entries, ...(decided.length ? { decided } : {}), ideas, idea_counts: ideaCounts(repo), resume_command: resumeCommandOf(cfg), levels: levelNames(cfg), level_builds: levelBuilds(cfg, repo), ...(streams.length ? { streams } : {}), initiatives: initiativesView(initiatives, tickets) }; // 0662: the levels the panel's Level picker offers. 0667: and what each builds with
+  return { tickets: entries, ...(decided.length ? { decided } : {}), ideas, idea_counts: ideaCounts(repo), resume_command: resumeCommandOf(cfg), levels: levelNames(cfg), level_builds: levelBuilds(cfg, repo), ...(streams.length ? { streams } : {}), initiatives: initiativesView(initiatives, tickets, baseCheckout(repo, cfg) ?? repo) }; // 0662: the levels the panel's Level picker offers. 0667: and what each builds with
 }
 
 function cmdStatus(args = []) {
@@ -459,11 +459,11 @@ function cmdStatus(args = []) {
   const cfg = loadConfig(repo), runs = runsOf(repo);
   const tickets = statusTickets(repo, cfg), name = speckNameOf(cfg); // 0576
   const bare = bareMain(repo); // 0749: said even with no tickets yet
-  if (!tickets.length && !bare) { console.log('No tickets yet. Capture an idea, then run /speck-ticket.'); return printActive(repo, tickets); }
+  if (!tickets.length && !bare) { console.log('No tickets yet. Capture an idea, then run /speck-ticket.'); return printActive(repo, cfg, tickets); }
   // 0285: the Foreman, as the panel's header shows it, from speck run's own record. Blocked tickets are listed below.
   const board = foremanBoard(tickets, cfg, runs, watchAgentOf(runs, tickets)), foremanOn = new Map(board.map(b => [b.id, b])); // 0317
   for (const line of foremanLines(foremanView({ run: runState(runs), record: readForeman(runs), tickets: board, fixing: fixingOf(cfg), agent: agentView(runs, board, name), name, bare }))) console.log(line);
-  if (!tickets.length) { console.log('No tickets yet. Capture an idea, then run /speck-ticket.'); return printActive(repo, tickets); }
+  if (!tickets.length) { console.log('No tickets yet. Capture an idea, then run /speck-ticket.'); return printActive(repo, cfg, tickets); }
   const order = ['approved', 'blocked', 'reviewing', 'building', 'ready', 'draft', 'done', 'cancelled'];
   for (const s of order) {
     const group = tickets.filter(t => t.fm.status === s).map(t => ({ t, id: t.fm.id, type: ticketType(t), priority: ticketPriority(t) })).sort(byPriority);
@@ -484,7 +484,7 @@ function cmdStatus(args = []) {
       if (s === 'cancelled' && !blank(t.fm.cancel_reason)) console.log(`        ❌ ${t.fm.cancel_reason}`);
     }
   }
-  printActive(repo, tickets); // 0788
+  printActive(repo, cfg, tickets); // 0788
   const { waiting, inbox, ticketed } = ideaCounts(repo);
   console.log(`\nIDEAS (${waiting + inbox + ticketed}: ${waiting} waiting, ${inbox} in the inbox, ${ticketed} ticketed) in speck/ideas/`);
 }
@@ -497,6 +497,8 @@ const HELP = `speck: Plan in ten minutes. Come back to it shipped.
   speck agents [--json]               every agent speck knows: whether it's yours, installed and signed in (or has its key), its models and its latest usage; speck agents add|remove <agent> changes this machine's list of your agents
   speck new <title> [--source=path] [--stream=<id>] [--initiative=<id>]   create the next numbered draft ticket (--stream: in that work stream; --initiative: linked to that initiative)
   speck initiative new "<title>"      create an initiative, a goal tickets link to, in speck/initiatives/ (speck initiative list: list them, with their tickets counted by status)
+  speck initiative show <id>          its goal, its measure's readings, its tickets by status and what shipped in each of the last eight weeks
+  speck initiative measure <id>       take a reading of its measure now (speck run takes one after each of its tickets ships, or once a day)
   speck check <id>                    the ready check: check a ticket against the size rules, or an initiative's file by its id (no id: every initiative's)
   speck lint <id>                     another name for speck check, which still works
   speck set <id> <field> <value>      update a ticket field (status ready runs the ready check first and commits the ticket; priority "" clears it)
