@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.9.0 · 19 December 2026
+
+What's new since 1.8.1. A minor release that puts a project's board on a screen of its own. The panel has a full-screen board, made for a wall display or a tablet beside your desk, that shows every ticket in play at once and keeps itself up to date. A project with several kinds of work going at once can also group its tickets into work streams, which the full-screen board shows as rows. Costs speck works out itself are still estimates at API list prices.
+
+### Getting started
+
+- Install this release with `npx github:luroai/speck#v1.9.0 init`.
+
+### The full-screen board
+
+- `/board` at the panel's address, or the Full-screen board link at the end of the panel's Settings, opens a board that fills the screen, with no settings or menus around it. It has a column for each status, Draft, Ready, Building, Reviewing, Blocked and Approved, with a card for every ticket in play. Finished and cancelled tickets aren't shown. At `speck serve`'s address, use the link in the project's panel.
+- Each card shows the ticket's number, title, status, how long it has been in that status and, in orange, Needs you when it's waiting for you. Those come first in their column. The text grows with the screen, so it can be read from a distance.
+- On a landscape screen from 1280×800 to 2560×1600, every column fits without sideways scrolling. A column with more tickets than fit scrolls on its own, and an empty one shrinks to a thin strip.
+- It updates by itself as tickets change, and says so if it loses touch with the panel. It works the same at the panel's `--url` address, behind a private tunnel.
+- It asks the browser to keep the screen awake. Browsers allow that only on the same computer or over https, and can still refuse, such as on a low battery.
+- It follows the light or dark look chosen in that browser. Moving the mouse or touching the screen brings up Full screen, where the browser has it, and Back to the panel, which fade away after a few seconds. The board only shows tickets: nothing on it changes one.
+
+### Work streams
+
+- `streams:` in `speck/config.yml` lists a project's own kinds of work, such as product code, data runs and test runs, each with an id, a name and, if you like, a colour: blue, green, yellow, cyan or purple. A new project's `speck/config.yml` has an example of three to uncomment, and `docs/brief.md` has the same one.
+- With streams set, the full-screen board shows a row for each, in the order you list them, with the status columns and its own counts. A last row, Other, has the tickets with no stream. The panel's Build lane starts with a small table of the same counts. Without streams, the board has no rows and Build has no table.
+- Put a ticket in a stream with `speck new "<title>" --stream=<id>` when you make it, or `speck set <id> stream <stream>` afterwards, with `""` to take it out. `/speck-ticket` puts each ticket in the stream its work belongs to, or the one you name. A stream the project doesn't list is refused, and the ready check refuses it too.
+- `speck status` shows a ticket's stream in square brackets after its title, and `speck status --json` gives it as the ticket's `stream`. A stream only groups tickets: it changes nothing about when or how they're built.
+
+### Prices
+
+- The shipped price table has been refreshed with this release's rates, taken on 19 December 2026.
+
+
 ## 1.8.1 · 27 November 2026
 
 What's new since 1.8.0. A patch release that makes `speck serve` easier to live with and fixes a few rough edges. `speck serve` now switches to new code by itself when speck is updated, so a new release reaches its address without a restart, and `speck serve --stop` really stops an installed service. Test summaries work again on Node 24, `speck test --related` picks far fewer tests when a page changes, and a ticket waiting on approved work says so. Costs speck works out itself are still estimates at API list prices.
