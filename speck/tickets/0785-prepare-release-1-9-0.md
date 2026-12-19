@@ -43,6 +43,7 @@ speck is ready to be released as 1.9.0.
 
 ## Notes
 <!-- Constraints, links and decisions. Optional. -->
+- Failing before this build: none
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
