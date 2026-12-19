@@ -45,6 +45,7 @@ A project can define initiatives, each a goal with an end, and link tickets to t
 
 ## Notes
 <!-- Constraints, links and decisions. Optional. -->
+- Failing before this build: none
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
