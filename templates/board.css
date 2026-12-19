@@ -6,6 +6,16 @@ body { padding: 0; font-size: 1rem; line-height: 1.35; }
 #board { flex: 1; min-height: 0; display: flex; gap: .5rem; padding: max(.5rem, env(safe-area-inset-top)) max(.5rem, env(safe-area-inset-right)) max(.5rem, env(safe-area-inset-bottom)) max(.5rem, env(safe-area-inset-left)); }
 #board .none { margin: auto; font-size: 1.5rem; color: var(--muted); }
 
+/* 0788: the active initiatives, above the columns, in one row that scrolls sideways when they don't fit. */
+#board-initiatives { flex: none; display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: thin; padding: max(.5rem, env(safe-area-inset-top)) max(.5rem, env(safe-area-inset-right)) 0 max(.5rem, env(safe-area-inset-left)); }
+#board-initiatives[hidden] { display: none; }
+#board-initiatives:not([hidden]) + #board { padding-top: .5rem; }
+#board-initiatives button { flex: none; display: flex; align-items: center; gap: .5rem; max-width: 26rem; min-height: 44px; padding: .5rem .75rem; font: 500 1rem/1.2 var(--font-ui); white-space: nowrap; color: var(--text); background: var(--surface); border: 2px solid transparent; border-radius: .5rem; cursor: pointer; }
+#board-initiatives button[aria-pressed="true"] { background: var(--panel); border-color: var(--run); }
+.initiative-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.initiative-n { flex: none; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--muted); }
+.initiative-n:empty { display: none; }
+
 /* Columns with tickets share the width evenly, and one with none is a strip with its name up its side. */
 .col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; background: var(--surface); border: 0; border-radius: .75rem; }
 .col-head { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; padding: .625rem .75rem; }

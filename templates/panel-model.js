@@ -808,6 +808,14 @@ function streamRows(state, tickets) {
   for (const t of tickets) (byId.get(t.stream) || other).tickets.push(t);
   return [...rows, other];
 }
+// 0788: the project's active initiatives, each { id, title, done, of, cancelled }: how many of its tickets are done, out
+// of how many, and how many of those were cancelled, so one that can't reach all of them says why.
+function initiativeRows(state) {
+  return (state && Array.isArray(state.initiatives) ? state.initiatives : []).filter(i => i && typeof i.id === 'string' && i.id && i.status === 'active').map(i => {
+    const groups = i.tickets && typeof i.tickets === 'object' ? i.tickets : {}, n = s => (Array.isArray(groups[s]) ? groups[s].length : 0);
+    return { id: i.id, title: String(i.title || i.id), done: n('done'), of: Object.keys(groups).reduce((sum, s) => sum + n(s), 0), cancelled: n('cancelled') };
+  });
+}
 // 0188: board `old`, which the panel named `have`, with the update `d` applied (boardDelta's, scripts/board-feed.mjs), or
 // null when it can't be, such as an update to another board. 0783: here, as the full-screen board applies them too.
 function applyDelta(old, d, have) {

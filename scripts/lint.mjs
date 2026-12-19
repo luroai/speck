@@ -6,9 +6,11 @@ import { knownEffort } from './codex-models.mjs';
 import { ticketSameModelProblem } from './same-model.mjs';
 import { levelProblem, levelsOf, ticketLevel } from './levels.mjs';
 import { streamLint } from './streams.mjs';
+import { ticketInitiativeLint } from './initiatives.mjs';
 import { homeFolder, homePathPattern, privateWordList } from './private-words.mjs';
 
-export function lintTicket(ticket, cfg) {
+// `initiatives`, the project's as readInitiatives gives them, saves reading them for each of many tickets (0788).
+export function lintTicket(ticket, cfg, initiatives = null) {
   const errors = [], warnings = [];
   const { fm, sections } = ticket;
   const L = cfg.limits;
@@ -47,6 +49,9 @@ export function lintTicket(ticket, cfg) {
   const stream = streamLint(fm, cfg); // 0784
   errors.push(...stream.errors);
   warnings.push(...stream.warnings);
+  const initiative = ticketInitiativeLint(ticket, initiatives); // 0788
+  errors.push(...initiative.errors);
+  warnings.push(...initiative.warnings);
   errors.push(...ticketRounds(ticket.raw).errors);
   for (const s of ['problem', 'outcome']) if (!contentLines(sections[s]).length) errors.push(`"${s}" section is empty.`);
   const ac = contentLines(sections['acceptance criteria']).filter(l => /^\d+\.\s+\S/.test(l));

@@ -75,7 +75,7 @@ export function boardFeed(repo, runs, read, logs = {}) {
 }
 
 // 0187: watches the files the board is read from and calls changed(slow) on each change: speck/ in every checkout (its
-// tickets, ideas and config) and speck run's records, plus git's list of worktrees, so a build's new worktree is watched
+// tickets, ideas, initiatives and config) and speck run's records, plus git's list of worktrees, so a build's new worktree is watched
 // once it's made. A build log growing is slow (only its spend shows), the rest isn't, and is also told to `log` with the
 // log's name (0189). A folder that isn't there yet is
 // watched through its parent until it is. sync() looks again for what to watch, and close() stops watching.
@@ -112,6 +112,7 @@ export function boardWatcher(repo, runs, changed, log = () => {}) {
       add(path.join(t, 'speck'), t, false, true);
       add(path.join(t, 'speck', 'tickets'), t, true, false);
       add(path.join(t, 'speck', 'ideas'), t, true, false);
+      add(path.join(t, 'speck', 'initiatives'), t, false, false); // 0788
     }
     add(runs, repo, false, false);
     if (common) add(path.join(common, 'worktrees'), common, false, true);

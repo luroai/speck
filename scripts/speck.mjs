@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ideaCounts } from './idea-counts.mjs';
-import { criteriaPassed, speckNameOf, TEMPLATES, STATUSES, TYPES, SpeckError, sh, git, findRepoRoot, loadConfig, contentLines, setField, blank, ticketType, ticketKind, ticketPriority, byPriority, reviewerSettings, ticketAgents, syncHeader, ticketsDir, ideasDir, doneIdeasDir, repoPath, listTickets, findTicket, placeTicket, nextId, slugify, lintTicket, ticketRounds, posix, STATUS_LINE, ideaStatus, writeField, worktreeList, worktreePath, padId, ticketsElsewhere, checkNotBeingBuilt, builderSpent, reviewerCost, watchSpent, delegatedSpent, totalSpent, roundTokenCount, cmdSpend, cmdPrices, pausedSince, waitFields } from './core.mjs';
+import { criteriaPassed, speckNameOf, TEMPLATES, STATUSES, TYPES, SpeckError, sh, git, findRepoRoot, loadConfig, contentLines, sectionText, setField, blank, ticketType, ticketKind, ticketPriority, byPriority, reviewerSettings, ticketAgents, syncHeader, ticketsDir, ideasDir, doneIdeasDir, repoPath, listTickets, findTicket, placeTicket, nextId, slugify, lintTicket, ticketRounds, posix, STATUS_LINE, ideaStatus, writeField, worktreeList, worktreePath, padId, ticketsElsewhere, checkNotBeingBuilt, builderSpent, reviewerCost, watchSpent, delegatedSpent, totalSpent, roundTokenCount, cmdSpend, cmdPrices, pausedSince, waitFields } from './core.mjs';
 import { cmdReview, cmdRecord, cmdNext, cmdReviewerSettings, cmdReviewRunning, cmdPrompt, cmdDiff } from './review.mjs';
 import { cmdPack } from './pack.mjs';
 import { cmdPr, prShown } from './pull-request.mjs';
@@ -39,6 +39,7 @@ import { handedBack } from './hand-back.mjs'; import { buildSession, buildExit, 
 import { changesPending } from './changes-asked.mjs'; import { cmdChanges } from './changes.mjs';
 import { cmdApp } from './app.mjs'; import { checkStream, streamArg, streamsOf, ticketStream } from './streams.mjs'; /* 0784 */ import { SET_USAGE, BLANKABLE, setSeveralReady } from './set-ready.mjs'; // 0634, 0681
 import { startWaits, startedOn, mergeBuiltOn, markBuiltOn, builtOnWaiting, CancelledWhy } from './built-on.mjs'; // 0674
+import { checkTicketInitiative, cmdInitiative, cmdLintInitiatives, initiativeArg, initiativesView, printActive, readInitiatives, ticketInitiative } from './initiatives.mjs'; // 0788
 import { cmdBuiltOn } from './built-on-cancelled.mjs'; // 0710
 import { beginBoardCheck } from './closed-board.mjs'; // 0721
 
@@ -68,13 +69,13 @@ function cmdNew(args) {
   const repo = findRepoRoot();
   const cfg = loadConfig(repo);
   const title = args.filter(a => !a.startsWith('--')).join(' ').trim();
-  if (!title) throw new SpeckError('Usage: speck new <title> [--source=path] [--type=bug|fix] [--stream=<id>]');
+  if (!title) throw new SpeckError('Usage: speck new <title> [--source=path] [--type=bug|fix] [--stream=<id>] [--initiative=<id>]');
   const source = (args.find(a => a.startsWith('--source=')) || '').slice(9);
   // Every --type must be --type=bug or every one --type=fix, so a mistyped or second, different value creates nothing.
   const types = args.filter(a => a === '--type' || a.startsWith('--type=')).map(a => a.slice(7));
   const badType = types.find(v => !TYPES.includes(v) || v !== types[0]);
   if (badType !== undefined) throw new SpeckError(`--type must be --type=bug or --type=fix, given once (got "${badType}"). Leave it out for any other ticket.`);
-  const type = types[0] || '', stream = streamArg(args, cfg); // 0784
+  const type = types[0] || '', stream = streamArg(args, cfg), initiative = initiativeArg(args, repo); // 0784, 0788
   // The source is checked before anything is written, so a mistyped path creates no ticket.
   // A note in speck/ideas/ that has already been filed in speck/ideas/done/ is found there.
   let sourceFile = source && path.resolve(repo, source);
@@ -97,6 +98,7 @@ function cmdNew(args) {
   text = setField(text, 'source', JSON.stringify(target && target !== path.resolve(repo, source) ? repoPath(repo, target) : source));
   if (type) text = setField(text, 'type', type);
   if (stream) text = setField(text, 'stream', stream);
+  if (initiative) text = setField(text, 'initiative', initiative);
   // A fix ticket mends a broken base branch, which holds up every ship, so it starts at priority 0, ahead of everything.
   if (type === 'fix') text = setField(text, 'priority', 0);
   text = syncHeader(setField(text, 'created', new Date().toISOString().slice(0, 10)));
@@ -113,6 +115,7 @@ function cmdNew(args) {
 }
 
 function cmdCheck(args) {
+  if (!/^\d+$/.test(args[0] ?? '')) return cmdLintInitiatives(args); // 0788: an initiative's id, or every initiative
   const repo = findRepoRoot();
   const cfg = loadConfig(repo);
   const t = findTicket(repo, args[0]);
@@ -166,6 +169,7 @@ export function checkSetTicket(t, cfg, key, value) {
   if (key === 'priority' && value === '0' && ticketType(t) !== 'fix')
     throw new SpeckError(`priority must be a whole number from 1 to 5 (got "0"): priority 0 is only for a fix ticket, and ${t.fm.id} isn't one.`);
   if (key === 'stream' && value) checkStream(value, cfg); // 0784
+  if (key === 'initiative' && value) checkTicketInitiative(value, t.file); // 0788
   if (key !== 'status') return;
   if (t.fm.status === 'done') throw new SpeckError(`Ticket ${t.fm.id} is done and shipped, so its status can't change.`); // shipped work stays shipped (0439)
   if (!STATUSES.includes(value)) throw new SpeckError(`status must be one of ${STATUSES.join(', ')}.`);
@@ -315,12 +319,6 @@ function statusTickets(repo, cfg) {
   return tickets;
 }
 
-// A section's text without template comments, with leading and trailing empty lines dropped, or null if nothing else is in it.
-function sectionText(lines) {
-  const text = (lines || []).join('\n').replace(/<!--[\s\S]*?-->/g, '').replace(/^(?:[ \t]*\n)+/, '').replace(/\s+$/, '');
-  return text.trim() ? text : null;
-}
-
 // The text after `Self-check:` on the first line of Notes that starts with it (a list marker before it is allowed), or null.
 function selfCheck(lines) {
   for (const line of (sectionText(lines) || '').split('\n')) {
@@ -367,13 +365,13 @@ export function statusData(repo) {
   const cancelled = new Set(tickets.filter(t => t.fm.status === 'cancelled').map(t => padId(t.fm.id))); // 0686
   const runs = runsOf(repo);
   const leads = groupLeader(), fixing = fixingOf(cfg), builderOf = boardBuilders(cfg, repo), providers = knownProviders(repo);
-  const watchAgent = watchAgentOf(runs, tickets); // 0713
+  const watchAgent = watchAgentOf(runs, tickets), initiatives = readInitiatives(repo); // 0713, 0788
   const startsOnOf = (t, waiting_on) => {
     const w = t.fm.status === 'ready' && waiting_on.length === 1 ? startWaits(repo, cfg, t, () => tickets) : {};
     return { starts_on: w.on?.id ?? null, start_clash: w.clash ?? null };
   };
   const entries = tickets.map(t => {
-    const lint = lintTicket(t, cfg);
+    const lint = lintTicket(t, cfg, initiatives);
     const facts = questionFacts(contentLines(t.sections['blocked question'])); // 0283
     const after = Array.isArray(t.fm.after) ? t.fm.after : [];
     const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -386,7 +384,7 @@ export function statusData(repo) {
       // 0388: the builder and reviewer it would use now: its own, or else the settings'. 0391: a provider's, by its name
       ...builderOf(t.fm), build_with: ticketBuild(t.fm, cfg, providers), // 0545: and the model its builds run on. 0669: its Builder fact, and where it comes from
       reviewer: ticketAgents(t.fm, cfg).reviewer,
-      type: ticketType(t), stream: ticketStream(t.fm) || null, // 0784
+      type: ticketType(t), stream: ticketStream(t.fm) || null, initiative: ticketInitiative(t.fm) || null, // 0784, 0788
       kind: ticketKind(t), task: undefined, // 0350, 0492: its kind, not the old task line it may still have
       priority: ticketPriority(t),
       path: posix(path.relative(t.at || repo, t.file)),
@@ -452,7 +450,7 @@ export function statusData(repo) {
   // 0589: with each one's question and other options.
   const streams = streamsOf(cfg); // 0784: left out when the project has none
   const decided = withCalls(decidedFor(entries, e => (e.status === 'done' ? shippedCriteriaChanged(repo, cfg, e.id, tickets.find(t => t.fm.id === e.id)?.sections['acceptance criteria']) : e.criteria_changed)), id => callsOf(runs, id));
-  return { tickets: entries, ...(decided.length ? { decided } : {}), ideas, idea_counts: ideaCounts(repo), resume_command: resumeCommandOf(cfg), levels: levelNames(cfg), level_builds: levelBuilds(cfg, repo), ...(streams.length ? { streams } : {}) }; // 0662: the levels the panel's Level picker offers. 0667: and what each builds with
+  return { tickets: entries, ...(decided.length ? { decided } : {}), ideas, idea_counts: ideaCounts(repo), resume_command: resumeCommandOf(cfg), levels: levelNames(cfg), level_builds: levelBuilds(cfg, repo), ...(streams.length ? { streams } : {}), initiatives: initiativesView(initiatives, tickets) }; // 0662: the levels the panel's Level picker offers. 0667: and what each builds with
 }
 
 function cmdStatus(args = []) {
@@ -461,11 +459,11 @@ function cmdStatus(args = []) {
   const cfg = loadConfig(repo), runs = runsOf(repo);
   const tickets = statusTickets(repo, cfg), name = speckNameOf(cfg); // 0576
   const bare = bareMain(repo); // 0749: said even with no tickets yet
-  if (!tickets.length && !bare) return console.log('No tickets yet. Capture an idea, then run /speck-ticket.');
+  if (!tickets.length && !bare) { console.log('No tickets yet. Capture an idea, then run /speck-ticket.'); return printActive(repo, tickets); }
   // 0285: the Foreman, as the panel's header shows it, from speck run's own record. Blocked tickets are listed below.
   const board = foremanBoard(tickets, cfg, runs, watchAgentOf(runs, tickets)), foremanOn = new Map(board.map(b => [b.id, b])); // 0317
   for (const line of foremanLines(foremanView({ run: runState(runs), record: readForeman(runs), tickets: board, fixing: fixingOf(cfg), agent: agentView(runs, board, name), name, bare }))) console.log(line);
-  if (!tickets.length) return console.log('No tickets yet. Capture an idea, then run /speck-ticket.');
+  if (!tickets.length) { console.log('No tickets yet. Capture an idea, then run /speck-ticket.'); return printActive(repo, tickets); }
   const order = ['approved', 'blocked', 'reviewing', 'building', 'ready', 'draft', 'done', 'cancelled'];
   for (const s of order) {
     const group = tickets.filter(t => t.fm.status === s).map(t => ({ t, id: t.fm.id, type: ticketType(t), priority: ticketPriority(t) })).sort(byPriority);
@@ -486,6 +484,7 @@ function cmdStatus(args = []) {
       if (s === 'cancelled' && !blank(t.fm.cancel_reason)) console.log(`        ❌ ${t.fm.cancel_reason}`);
     }
   }
+  printActive(repo, tickets); // 0788
   const { waiting, inbox, ticketed } = ideaCounts(repo);
   console.log(`\nIDEAS (${waiting + inbox + ticketed}: ${waiting} waiting, ${inbox} in the inbox, ${ticketed} ticketed) in speck/ideas/`);
 }
@@ -496,8 +495,9 @@ const HELP = `speck: Plan in ten minutes. Come back to it shipped.
   speck doctor                        check that Node.js, git, the builder and the reviewer are ready
   speck detect                        print what setup needs to know about this folder and machine, as JSON
   speck agents [--json]               every agent speck knows: whether it's yours, installed and signed in (or has its key), its models and its latest usage; speck agents add|remove <agent> changes this machine's list of your agents
-  speck new <title> [--source=path] [--stream=<id>]   create the next numbered draft ticket (--stream: in that work stream)
-  speck check <id>                    the ready check: check a ticket against the size rules
+  speck new <title> [--source=path] [--stream=<id>] [--initiative=<id>]   create the next numbered draft ticket (--stream: in that work stream; --initiative: linked to that initiative)
+  speck initiative new "<title>"      create an initiative, a goal tickets link to, in speck/initiatives/ (speck initiative list: list them, with their tickets counted by status)
+  speck check <id>                    the ready check: check a ticket against the size rules, or an initiative's file by its id (no id: every initiative's)
   speck lint <id>                     another name for speck check, which still works
   speck set <id> <field> <value>      update a ticket field (status ready runs the ready check first and commits the ticket; priority "" clears it)
   speck set <id> <id>… status ready   set several tickets ready, one commit each; names any it left, and why
@@ -559,7 +559,7 @@ const HELP = `speck: Plan in ten minutes. Come back to it shipped.
   speck dismiss <id>                  dismiss speck's question about a ticket
 `;
 
-const COMMANDS = { init: cmdInit, doctor: cmdDoctor, detect: cmdDetect, agents: cmdAgents, new: cmdNew, check: cmdCheck, lint: cmdCheck, set: cmdSet, config: args => args[0] === 'show' ? cmdConfigShow(args.slice(1)) : cmdConfig(args), keys: cmdKeys, logins: cmdLogins, projects: cmdProjects, serve: cmdServe, start: cmdStart, cancel: cmdCancel, status: cmdStatus, panel: cmdPanel, run: args => args.includes('--background') ? import('./run-background.mjs').then(m => m.runBackground()) : cmdRun(), pause: cmdPause, play: cmdPlay, stop: cmdStop, diffstat: cmdDiffstat, test: cmdTest,
+const COMMANDS = { init: cmdInit, doctor: cmdDoctor, detect: cmdDetect, agents: cmdAgents, new: cmdNew, check: cmdCheck, lint: cmdCheck, initiative: args => cmdInitiative(args, statusTickets), set: cmdSet, config: args => args[0] === 'show' ? cmdConfigShow(args.slice(1)) : cmdConfig(args), keys: cmdKeys, logins: cmdLogins, projects: cmdProjects, serve: cmdServe, start: cmdStart, cancel: cmdCancel, status: cmdStatus, panel: cmdPanel, run: args => args.includes('--background') ? import('./run-background.mjs').then(m => m.runBackground()) : cmdRun(), pause: cmdPause, play: cmdPlay, stop: cmdStop, diffstat: cmdDiffstat, test: cmdTest,
   review: cmdReview, record: cmdRecord, prompt: cmdPrompt, 'reviewer-settings': cmdReviewerSettings, 'review-running': cmdReviewRunning, diff: cmdDiff, close: cmdClose, next: cmdNext, pack: cmdPack, picture: cmdPicture, app: cmdApp, prices: cmdPrices, spend: cmdSpend, output: cmdOutput, 'merge-check': cmdMergeCheck, changes: cmdChanges, ship: cmdShip, pr: cmdPr, watch: cmdWatch, 'split-off': cmdSplitOff, 'built-on': cmdBuiltOn, answer: a => cmdForeman(['answer', ...a]), dismiss: a => cmdForeman(['dismiss', ...a]), foreman: cmdForeman }; // 0486: foreman still works
 
 // Runs one command line, as `node speck.mjs <args>` does: a SpeckError it ends with is thrown.
