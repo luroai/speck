@@ -44,6 +44,8 @@ speck is ready to be released as 1.9.0.
 ## Notes
 <!-- Constraints, links and decisions. Optional. -->
 - Failing before this build: none
+- Self-check: the figures test found its commit by a title with a commit id in it, which the repo's rules refuse, so it now uses the commit that set this ticket ready; narrowed the release notes' claim that tickets stay sorted to new tickets, as they're made.
+- Pictures: none, because nothing anyone sees in the panel or on the board changes; the README changes only its status line and figures.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
