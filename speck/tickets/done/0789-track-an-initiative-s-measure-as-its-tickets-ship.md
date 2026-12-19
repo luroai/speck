@@ -1,7 +1,7 @@
 ---
 id: "0789"
 title: "Track an initiative's measure as its tickets ship"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ created: 2026-12-19
 built_on: "0788"
 started: "2026-12-19T10:48:58.990Z"
 approved: "2026-12-19T11:10:49.608Z"
+finished: "2026-12-19T11:18:14.999Z"
 
 ---
 # 0789 · Track an initiative's measure as its tickets ship
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 With 0788 an initiative shows how many of its tickets are done, but tickets shipped is activity, not progress: ten tickets can ship while the thing the initiative is about gets no better. The user can't see whether the work is moving the number the goal is stated in.
