@@ -1,7 +1,7 @@
 ---
 id: "0788"
 title: "Let a project define initiatives its tickets link to"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -19,11 +19,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-19
 started: "2026-12-19T10:23:30.838Z"
+approved: "2026-12-19T10:48:48.409Z"
 
 ---
 # 0788 · Let a project define initiatives its tickets link to
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 A project often works towards a goal that takes many tickets, such as getting one part of the product to a set standard. speck has no way to say which tickets serve which goal, so between sessions the user has to remember what the goal was, what has been done towards it and what is left.
@@ -61,9 +62,14 @@ Worth knowing: cancelled tickets still count in an initiative's total, and the b
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 150,230
+- Elapsed since build started: 25 min
+- Changed lines: 314 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 - Follow-ups: none saved to the inbox.
 - Known limit: this change touched files most tests depend on, so `speck test --related` chose 654 test files and didn't finish within the builder's 10-minute command limit. The files that failed or hadn't reported were run separately.
