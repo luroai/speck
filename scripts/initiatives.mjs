@@ -2,14 +2,15 @@
 // speck/initiatives/<id>.md, and a ticket's `initiative:` names the one it serves.
 import fs from 'node:fs';
 import path from 'node:path';
-import { SpeckError, STATUSES, TEMPLATES, findRepoRoot, loadConfig, padId, parseTicket, sectionText, setField, slugify } from './core.mjs';
+import { SpeckError, STATUSES, TEMPLATES, findRepoRoot, loadConfig, padId, parseTicket, sectionText, setField, slugify, worktreeList } from './core.mjs';
+import { againstTarget, measureOf, measureView } from './measures.mjs';
 
 const INITIATIVE_STATUSES = ['active', 'done', 'dropped'];
 const SECTIONS = ['Goal', 'Why', 'Done when'];
 // An id starts with a letter, so it's never taken for a ticket's number.
 const INITIATIVE_ID = /^[a-z][a-z0-9-]*$/;
-const USAGE = 'Usage: speck initiative new "<title>", or speck initiative list';
-const FOLDER = 'speck/initiatives';
+export const USAGE = 'Usage: speck initiative new "<title>", speck initiative list, speck initiative show <id> or speck initiative measure <id>';
+export const FOLDER = 'speck/initiatives';
 
 const text = v => (['string', 'number', 'boolean'].includes(typeof v) ? String(v).trim() : '');
 const realDate = v => /^\d{4}-\d\d-\d\d$/.test(v) && Number.isFinite(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
@@ -25,6 +26,7 @@ export function initiativeShape(id, raw) {
   if (!text(fm.title)) errors.push('title is empty.');
   if (!INITIATIVE_STATUSES.includes(fm.status)) errors.push(`status must be active, done or dropped (got "${text(fm.status)}").`);
   if (!realDate(text(fm.created))) errors.push(`created must be a date, as YYYY-MM-DD (got "${text(fm.created)}").`);
+  errors.push(...measureOf(fm).errors); // 0789
   for (const s of SECTIONS) {
     const lines = sections[s.toLowerCase()];
     if (!sectionText(lines)) errors.push(`The "${s}" section is ${lines ? 'empty' : 'missing'}.`);
@@ -32,8 +34,8 @@ export function initiativeShape(id, raw) {
   return errors;
 }
 
-// Every initiative in `repo`, the oldest first, as { id, title, status, created, goal, done_when, errors }. One whose
-// frontmatter can't be read has the status ''.
+// Every initiative in `repo`, the oldest first, as { id, title, status, created, goal, done_when, measure,
+// measureErrors, errors }. One whose frontmatter can't be read has the status ''.
 export function readInitiatives(repo) {
   const dir = path.join(repo, FOLDER);
   let names;
@@ -41,9 +43,10 @@ export function readInitiatives(repo) {
   return names.map(f => {
     const id = f.slice(0, -3);
     let raw;
-    try { raw = fs.readFileSync(path.join(dir, f), 'utf8'); } catch (e) { return { id, title: '', status: '', created: '', goal: null, done_when: null, errors: [`It can't be read (${e.code || e.message}).`] }; }
+    try { raw = fs.readFileSync(path.join(dir, f), 'utf8'); } catch (e) { return { id, title: '', status: '', created: '', goal: null, done_when: null, measure: null, measureErrors: [], errors: [`It can't be read (${e.code || e.message}).`] }; }
     const { fm, sections } = parsed(raw) ?? { fm: {}, sections: {} };
-    return { id, title: text(fm.title), status: text(fm.status), created: text(fm.created), goal: sectionText(sections.goal), done_when: sectionText(sections['done when']), errors: initiativeShape(id, raw) };
+    const m = measureOf(fm); // 0789
+    return { id, title: text(fm.title), status: text(fm.status), created: text(fm.created), goal: sectionText(sections.goal), done_when: sectionText(sections['done when']), measure: m.measure, measureErrors: m.errors, errors: initiativeShape(id, raw) };
   }).sort((a, b) => a.created.localeCompare(b.created) || a.id.localeCompare(b.id));
 }
 
@@ -94,23 +97,29 @@ export function ticketInitiativeLint({ fm, file }, all = null) {
 
 // ---------- how far each has got ----------
 
+// The folder the base branch is checked out in, where measures are taken and their readings kept (0789), or null.
+export function baseCheckout(repo, cfg) {
+  try { return worktreeList(repo).find(w => w.branch === cfg.base_branch)?.path ?? null; } catch { return null; } // not a git checkout
+}
+
 // `all` as `speck status --json` gives them, with the ids of their tickets among `tickets` in each status. One whose
-// frontmatter can't be read is left out: `speck check` names it.
-export function initiativesView(all, tickets) {
-  return all.filter(i => i.status).map(({ id, title, status, goal, done_when, created }) => {
+// frontmatter can't be read is left out: `speck check` names it. `at` is the checkout that has their readings (0789).
+export function initiativesView(all, tickets, at) {
+  return all.filter(i => i.status).map(({ id, title, status, goal, done_when, created, measure }) => {
     const own = tickets.filter(t => ticketInitiative(t.fm) === id), of = s => own.filter(t => t.fm.status === s);
-    return { id, title, status, goal, done_when, created, tickets: Object.fromEntries(STATUSES.map(s => [s, of(s).map(t => (s === 'done' ? { id: padId(t.fm.id), finished: text(t.fm.finished) || null } : padId(t.fm.id)))])) };
+    return { id, title, status, goal, done_when, created, ...measureView(at, id, measure), tickets: Object.fromEntries(STATUSES.map(s => [s, of(s).map(t => (s === 'done' ? { id: padId(t.fm.id), finished: text(t.fm.finished) || null } : padId(t.fm.id)))])) };
   });
 }
 
 function line(i) {
   const counts = STATUSES.filter(s => i.tickets[s].length).map(s => `${i.tickets[s].length} ${s}`);
-  return `  ${i.id}  ${i.title}: ${counts.join(', ') || 'no tickets'}`;
+  const reached = i.reached && i.status === 'active' ? `. If the goal is met, mark it done: set status to done in ${FOLDER}/${i.id}.md` : '';
+  return `  ${i.id}  ${i.title}: ${counts.join(', ') || 'no tickets'}${i.measure ? `\n    ${againstTarget(i)}${reached}` : ''}`;
 }
 
 // speck status's part on them, printed only when there are active ones.
-export function printActive(repo, tickets) {
-  const active = initiativesView(readInitiatives(repo), tickets).filter(i => i.status === 'active');
+export function printActive(repo, cfg, tickets) {
+  const active = initiativesView(readInitiatives(repo), tickets, baseCheckout(repo, cfg) ?? repo).filter(i => i.status === 'active');
   if (active.length) console.log(`\nINITIATIVES (${active.length} active)\n${active.map(line).join('\n')}`);
 }
 
@@ -139,7 +148,7 @@ export function cmdInitiative([sub, ...rest], ticketsOf) {
   if (sub === 'new') return newInitiative(repo, rest);
   const all = readInitiatives(repo);
   if (!all.length) return console.log('No initiatives yet. Make one with `speck initiative new "<title>"`.');
-  const view = initiativesView(all, ticketsOf(repo, loadConfig(repo))), parts = [];
+  const cfg = loadConfig(repo), view = initiativesView(all, ticketsOf(repo, cfg), baseCheckout(repo, cfg) ?? repo), parts = [];
   for (const s of INITIATIVE_STATUSES) {
     const own = view.filter(i => i.status === s);
     if (own.length) parts.push(`${s.toUpperCase()} (${own.length})\n${own.map(line).join('\n')}`);

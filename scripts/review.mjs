@@ -20,6 +20,7 @@ import { standInFor, standInRound, standInMeta, standInWords, benchFor, readyAge
 import { keepUsage } from './agent-usage.mjs';
 import { openBlocking, isMergeRound, mergeRun, ordinaryRounds, extraRound, nextAction, allowedRounds } from './review-limit.mjs';
 import { ownBase, ticketAt, builtOnId } from './built-on.mjs';
+import { NOT_READINGS } from './measures.mjs'; // 0789
 
 export { openBlocking, isMergeRound, mergeRun, ordinaryRounds, extraRoundDue, nextAction, ROUNDS_ALLOWED, allowedLine, allowedRounds } from './review-limit.mjs';
 
@@ -225,7 +226,7 @@ function requireCommitted(repo, ticket, message) {
   // Both the ticket's working copy and its staged copy must differ from HEAD only by those, so a staged edit can't hide.
   const staged = sh('git', ['show', `:${rel}`], { cwd: repo });
   const ticketOk = () => onlyRoundsChanged(repo, rel, ticket.raw) && staged.status === 0 && onlyRoundsChanged(repo, rel, staged.stdout);
-  const status = git(['status', '--porcelain', '--untracked-files=no'], repo).split('\n')
+  const status = git(['status', '--porcelain', '--untracked-files=no', ...NOT_READINGS], repo).split('\n')
     .filter(l => l && !(l.slice(3) === rel && ticketOk()));
   if (status.length) throw new SpeckError(`${message} Uncommitted: ${status.map(l => l.slice(3)).join(', ')}. Untracked files are fine.`);
 }

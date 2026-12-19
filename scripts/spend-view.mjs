@@ -30,7 +30,7 @@ function allTickets(repo) {
 const two = n => String(n).padStart(2, '0');
 const day = d => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 // The local day `iso` ended on, its week's Monday and its month, or nulls when it isn't known.
-const when = iso => {
+export const when = iso => {
   if (!iso) return { day: null, week: null, month: null };
   const d = new Date(iso), monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
   return { day: day(d), week: day(monday), month: day(d).slice(0, 7) };
@@ -118,7 +118,7 @@ export function spendReport(repo, { by = 'ticket', since = null, until = null } 
 const dollars = n => `$${n.toFixed(2)}`;
 // A cost as speck spend prints it: "unknown" when none of it is known, "at least" the known part when some isn't, and
 // "-" when nothing was spent.
-const shown = ({ cost_usd: c, cost_unknown: u }) => (c === null ? (u ? 'unknown' : '-') : `${u ? 'at least ' : ''}${dollars(c)}`);
+export const shown = ({ cost_usd: c, cost_unknown: u }) => (c === null ? (u ? 'unknown' : '-') : `${u ? 'at least ' : ''}${dollars(c)}`);
 const count = n => n.toLocaleString('en-GB');
 
 // The lines speck spend prints for `report` (spendReport's), its columns lined up.

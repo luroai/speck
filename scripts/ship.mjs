@@ -18,7 +18,7 @@ import { shipPrTicket } from './pr-ship.mjs';
 import { privateLinesInSpeck, privateSaid } from './private-words.mjs';
 import { receiptWhyNot } from './receipts.mjs'; export { receiptWhyNot }; // for speck status --json (0629)
 import { leftChecks } from './app-check.mjs'; import { builtOnWaiting, builtOnCheck, cancelledWhy, CANCELLED_WHY } from './built-on.mjs'; // 0679, 0674, 0710
-import { notPushed } from './not-pushed.mjs'; import { refuseBareMain } from './bare-main.mjs'; // 0740
+import { notPushed } from './not-pushed.mjs'; import { refuseBareMain } from './bare-main.mjs'; import { NOT_READINGS, READINGS } from './measures.mjs'; // 0740, 0789
 
 // ---------- ship (the user's gate: merge an approved ticket locally) ----------
 
@@ -192,7 +192,7 @@ export function shipTicket(repo, id) {
   if (!fs.existsSync(work))
     throw new SpeckError(`${branch} is checked out in a worktree at ${work}, but that folder is missing. Run \`git worktree prune\` so git forgets it, then ship again.`);
   if (astray) putBranchBack(work, branch, astray);
-  if (git(['status', '--porcelain'], work).trim())
+  if (git(['status', '--porcelain', ...NOT_READINGS], work).trim())
     throw new SpeckError(work === here
       ? 'You have uncommitted or untracked changes. Commit or remove them so the working tree is clean, then run this again.'
       : `The ticket's worktree at ${work} has uncommitted or untracked changes. Commit or remove them there, then run this again.`);
@@ -204,7 +204,7 @@ export function shipTicket(repo, id) {
   const clash = when => {
     // Without a worktree, the ship runs in this folder, which was clean before the tests, so any change at all stops it.
     if (mergeAt === work) {
-      const changed = changes(work).map(c => c.name);
+      const changed = changes(work).filter(c => c.staged || !READINGS.test(c.name)).map(c => c.name);
       if (changed.length) throw new SpeckError(`These files in ${work} have uncommitted changes${when}: ${changed.join(', ')}. Nothing was shipped and they're untouched. Commit or stash them, then ship again.`);
       return;
     }
