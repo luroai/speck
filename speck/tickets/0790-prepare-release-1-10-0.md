@@ -1,7 +1,7 @@
 ---
 id: "0790"
 title: "Prepare release 1.10.0"                # one outcome, no "and"
-status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -18,11 +18,13 @@ reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low 
 source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: ["0788","0789"]                # ticket ids that must be done first
 created: 2026-12-19
+built_on: "0789"
+started: "2026-12-19T11:11:22.313Z"
 
 ---
 # 0790 · Prepare release 1.10.0
 
-**Status:** 📋 ready
+**Status:** 🔨 building
 
 ## Problem
 Since 1.9.0, a project can define initiatives that its tickets link to, and speck records each initiative's measure as its tickets ship. Anyone updating speck still gets 1.9.0.
