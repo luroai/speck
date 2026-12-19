@@ -177,6 +177,12 @@ export function contentLines(lines = []) {
   return lines.join('\n').replace(/<!--[\s\S]*?-->/g, '').split('\n').map(l => l.trim()).filter(Boolean);
 }
 
+// A section's text without template comments, with leading and trailing empty lines dropped, or null if nothing else is in it.
+export function sectionText(lines) {
+  const text = (lines || []).join('\n').replace(/<!--[\s\S]*?-->/g, '').replace(/^(?:[ \t]*\n)+/, '').replace(/\s+$/, '');
+  return text.trim() ? text : null;
+}
+
 export function setField(text, key, value) {
   const fmEnd = text.indexOf('\n---', 4);
   const head = text.slice(0, fmEnd);
