@@ -1,7 +1,7 @@
 ---
 id: "0789"
 title: "Track an initiative's measure as its tickets ship"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ after: ["0788"]                # ticket ids that must be done first
 created: 2026-12-19
 built_on: "0788"
 started: "2026-12-19T10:48:58.990Z"
+approved: "2026-12-19T11:10:49.608Z"
 
 ---
 # 0789 · Track an initiative's measure as its tickets ship
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 With 0788 an initiative shows how many of its tickets are done, but tickets shipped is activity, not progress: ten tickets can ship while the thing the initiative is about gets no better. The user can't see whether the work is moving the number the goal is stated in.
@@ -62,9 +63,15 @@ Worth knowing: when the target is reached, speck tells you but leaves marking th
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): changes requested: F1 The queue loses ship-triggered readings when two or more initiative tickets ship while a measure is running, or between checks.
+Round 2 (codex): approve.
 
 ## Delivery log
+- Review rounds: 2
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 194,697
+- Elapsed since build started: 22 min
+- Changed lines: 1240 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 - Follow-ups: none saved to the inbox.
 - Skipped: the 0476 AC4 swipe test at 390 px failed once in the related-tests run on a busy machine and passed when run again. Already noted in speck/ideas/2026-11-27-steady-the-0476-ac4-swipe-test-under-heavy-load.md.
