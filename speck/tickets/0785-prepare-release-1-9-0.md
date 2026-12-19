@@ -1,7 +1,7 @@
 ---
 id: "0785"
 title: "Prepare release 1.9.0"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -22,7 +22,7 @@ started: "2026-12-19T10:23:01.180Z"
 ---
 # 0785 · Prepare release 1.9.0
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 Since 1.8.1, the panel has a full-screen board view for a wall or tablet display, and a project can group its tickets into work streams that the board shows as rows. Anyone updating speck still gets 1.8.1.
@@ -48,7 +48,9 @@ speck is ready to be released as 1.9.0.
 - Pictures: none, because nothing anyone sees in the panel or on the board changes; the README changes only its status line and figures.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+speck is ready to go out as 1.9.0. Once this lands, the release page appears on GitHub and the setup prompt installs 1.9.0. The release has two new things: a full-screen board for a wall display or a tablet beside your desk, and work streams, which group a project's tickets by kind of work and show each kind as a row on that board. The changelog and release notes describe both, and the notes explain how to turn work streams on and what a tablet needs to keep its screen awake. The README's figures and the price table are up to date as of today.
+
+To see it, open the GitHub releases page once it has shipped and check that 1.9.0 is there. Worth keeping an eye on: if the release page doesn't appear within a few minutes, the release workflow on GitHub will say why.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -57,4 +59,82 @@ speck is ready to be released as 1.9.0.
 <!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
 
 ## Delivery log
+- Follow-ups: none.
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "d155f2a249b3e433faed87e083d9426fd2718982",
+    "session": "fresh",
+    "thread_id": "01a28dd7-93ff-7493-b343-28c075cf0c77",
+    "builder_response": "- Tests run: `speck test --related test/release-0785.test.mjs test/release-0779.test.mjs test/docs-0491.test.mjs` (with the related files it chose: 1870 tests, 1867 passing, 0 failing, 3 skipped).\n- Covered since `v1.8.1`: 0783 (full-screen board) and 0784 (work streams) as user-facing changes. 0786 and 0787 are fix tickets for speck's own failing tests, which nobody using speck would notice, so they're left out of the changelog and release notes.\n- Figures worked out with `builtWithSpeckFigures(doneTicketsAt('main'))`: 765 shipped, 19 cancelled, 16 min median, 2 rounds median, 371 first-round.\n- `npm run prices` ran on 2026-12-19. `scripts/prices.json` is its output, unedited.\n- 0779's release tests that named 1.8.1 as the current version now check the current version, as 0779 did for 0770's; `test/release-0785.test.mjs` is added to 0491's allowed list.\n",
+    "seconds": 22,
+    "usage": {
+      "input_tokens": 260414,
+      "cached_input_tokens": 169808,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 631,
+      "reasoning_output_tokens": 16
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 90606,
+      "cached": 169808,
+      "write": 0,
+      "output": 631
+    },
+    "cost_usd": 0.2045028,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-19T10:27:46.528Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "package.json sets 1.9.0. Both 0785 AC1 tests passed, including running init in a temporary project and checking its printed version."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "CHANGELOG.md places 1.9.0 above 1.8.1 and describes the board and streams shipped in tickets 0783 and 0784. The diff leaves all older sections unchanged. The changelog fact tests passed."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "README.md and docs/brief.md status versions are 1.9.0. The status, latest-release setup prompt and price-table date tests passed. scripts/prices.json records 2026-12-19 and contains refreshed rates; the builder reports running npm run prices that day."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "docs/releases/v1.9.0.md explains the changes and benefits, updating each project, configuring streams and screen-awake limitations, and links to the correct changelog anchor. Claims match shipped tickets 0783 and 0784; no person's name appears. Release-note fact tests passed."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "The figures test passed against done tickets at the ready commit: 765 shipped, 19 cancelled, 16 minutes median, 2 review rounds median and 371 first-round approvals, matching README.md. The version/changelog consistency test passed. Reported test results: 1867 passed, zero failed, three skipped."
+      }
+    ],
+    "findings": [],
+    "escalation_question": "",
+    "summary": "The release version, changelog, update notes, prices and published project figures are ready for 1.9.0. The notes accurately describe the shipped board and work-stream features. The reported tests pass, and I found no blocking issues."
+  }
+}
+```
+
+</details>
