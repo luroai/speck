@@ -47,6 +47,9 @@ An initiative can name a measure, a command that prints a number and a target fo
 ## Notes
 <!-- Constraints, links and decisions. Optional. -->
 - Failing before this build: not checked
+- The readings files aren't committed by speck: a commit on the base branch for each reading would make a ship that's running test again. With worktrees off, the checks for uncommitted files leave them out, so they never stop a build, review or ship.
+- A measure's time limit is 5 minutes.
+- Self-check: a worktree left behind no longer delays the reading after its ticket's ship, a reading is refused when the folder leaves the base branch while the command runs, and the ship test now covers readings that were committed and added to since.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->

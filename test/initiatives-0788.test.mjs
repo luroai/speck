@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { T, ROOT, fm, panelRepo } from './support/panel.mjs';
+import { T, ROOT, fm } from './support/panel.mjs';
+import { BODY, initiative, repoWith } from './support/initiatives.mjs';
 import { boardOf, boardView, cards, columns, part } from './support/board-view.mjs';
 import { initiativeShape, readInitiatives } from '../scripts/initiatives.mjs';
 import { boardWatcher } from '../scripts/board-feed.mjs';
@@ -13,14 +14,6 @@ import { lintTicket, parseTicket } from '../scripts/core.mjs';
 import { statusData } from '../scripts/speck.mjs';
 
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const BODY = '\n## Goal\nGet there.\n\n## Why\nIt matters.\n\n## Done when\nWe are there.\n';
-const initiative = (o = {}, body = BODY) => `---\n${Object.entries({ id: '"alpha"', title: '"Alpha goal"', status: 'active', created: '2026-12-01', ...o }).filter(([, v]) => v !== null).map(([k, v]) => `${k}: ${v}`).join('\n')}\n---\n${body}`;
-function repoWith(files = {}) {
-  const r = panelRepo(), dir = path.join(r.dir, 'speck', 'initiatives');
-  const put = (name, text) => { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, name), text); };
-  for (const [name, text] of Object.entries(files)) put(name, text);
-  return { ...r, idir: dir, put, linkOf: file => parseTicket(fs.readFileSync(file, 'utf8')).fm.initiative };
-}
 const THREE = { 'alpha.md': initiative(), 'beta.md': initiative({ id: 'beta', title: 'Beta', status: 'done' }), 'gamma.md': initiative({ id: 'gamma', title: 'Gamma', status: 'dropped' }) };
 const refused = (r, re, label) => { assert.equal(r.status, 1, label); assert.match(r.stderr, re, label); assert.doesNotMatch(r.stderr, /\n\s+at /, label); };
 
@@ -55,9 +48,9 @@ test('0788 AC1: an initiative\'s id always starts with a letter, and a missing t
   assert.equal(fs.readdirSync(r.idir).length, n);
 });
 
-test('0788 AC1: the shape check names each thing wrong, and takes a measure of any kind', () => {
+test('0788 AC1: the shape check names each thing wrong, and takes a whole measure', () => {
   assert.deepEqual(initiativeShape('alpha', initiative()), []);
-  for (const measure of ['"42"', '\n  command: node count.mjs\n  target: 5']) assert.deepEqual(initiativeShape('alpha', initiative({ measure })), []);
+  for (const measure of ['""', '\n  command: node count.mjs\n  target: 5\n  direction: up']) assert.deepEqual(initiativeShape('alpha', initiative({ measure })), []);
   assert.deepEqual(initiativeShape('alpha', initiative().replaceAll('\n', '\r\n')), [], 'Windows line endings');
   for (const [text, re] of [
     ['no frontmatter', /frontmatter/], [initiative({ id: 'other' }), /id/], [initiative({ id: null }), /id/],
@@ -171,7 +164,7 @@ test('0788 AC3: its JSON has every initiative with its goal, when it\'s done and
   r.put('broken.md', 'nothing here');
   const out = statusData(r.dir);
   assert.deepEqual(out.initiatives.map(i => [i.id, i.status]), [['alpha', 'active'], ['beta', 'done'], ['gamma', 'dropped']]);
-  assert.deepEqual(out.initiatives[0], { id: 'alpha', title: 'Alpha goal', status: 'active', goal: 'Get there.', done_when: 'We are there.', created: '2026-12-01',
+  assert.deepEqual(out.initiatives[0], { id: 'alpha', title: 'Alpha goal', status: 'active', goal: 'Get there.', done_when: 'We are there.', created: '2026-12-01', measure: null, measures: [], latest: null, reached: false,
     tickets: { draft: ['0002'], ready: ['0001'], building: [], reviewing: [], blocked: [], approved: [], done: [{ id: '0003', finished: FIN }], cancelled: [] } });
   assert.deepEqual(Object.fromEntries(out.tickets.map(t => [t.id, t.initiative])), { '0001': 'alpha', '0002': 'alpha', '0003': 'alpha', '0004': 'beta', '0005': null });
   assert.deepEqual(statusData(repoWith().dir).initiatives, []);
