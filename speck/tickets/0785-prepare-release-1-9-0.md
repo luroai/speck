@@ -1,7 +1,7 @@
 ---
 id: "0785"
 title: "Prepare release 1.9.0"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -18,11 +18,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: ["0783","0784"]                # ticket ids that must be done first
 created: 2026-12-18
 started: "2026-12-19T10:23:01.180Z"
+approved: "2026-12-19T10:27:53.853Z"
 
 ---
 # 0785 · Prepare release 1.9.0
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 Since 1.8.1, the panel has a full-screen board view for a wall or tablet display, and a project can group its tickets into work streams that the board shows as rows. Anyone updating speck still gets 1.8.1.
@@ -56,9 +57,14 @@ To see it, open the GitHub releases page once it has shipped and check that 1.9.
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 261,045
+- Elapsed since build started: 5 min
+- Changed lines: 830 (limit 5000)
 - Follow-ups: none.
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 
