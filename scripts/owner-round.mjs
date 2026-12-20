@@ -16,6 +16,7 @@ import { limitOfLog, keepUsageOfLog, RETRY_MS } from './usage-limit.mjs';
 import { FOREMAN_AGENTS, foremanArgv, foremanCantStart, foremanProvider } from './foreman-agent.mjs';
 import { providerNamed } from './provider-review.mjs';
 import { knownProviders } from './custom-providers.mjs';
+import { busyOf, heldBack } from './owner-hours.mjs'; // 0796
 import { TOKEN_ENV, addRound, claimRound, inAnyRound, noteRound, ownerDue, ownerTickets, ownersDir, readRounds, refuseInRound, releaseRound, runningRound, shippedOf, thisRound } from './owner.mjs';
 
 const CLI = fileURLToPath(new URL('./speck.mjs', import.meta.url));
@@ -104,10 +105,21 @@ export function roundEntry({ started, result, why, note, tickets }) {
 
 // ---------- the round ----------
 
-const untrackedIdeas = at => (sh('git', ['ls-files', '--others', '--exclude-standard', '--', 'speck/ideas'], { cwd: at }).stdout || '').split('\n').filter(Boolean);
+// The idea notes with changes git hasn't got: new, changed, moved or removed. 0796: a round that triages the inbox
+// changes and files notes as well as writing new ones, and commits those it changed, not ones changed before it began.
+function changedIdeas(at) {
+  const out = (sh('git', ['status', '--porcelain', '-z', '--untracked-files=all', '--', 'speck/ideas'], { cwd: at }).stdout || '').split('\0'), paths = [];
+  for (let i = 0; i < out.length; i++) {
+    if (out[i].length < 4) continue;
+    paths.push(out[i].slice(3));
+    if (/^[RC]/.test(out[i])) paths.push(out[++i]); // where it was renamed or copied from
+  }
+  return paths.filter(Boolean);
+}
 const changed = (at, rel) => !!(sh('git', ['status', '--porcelain', '--', rel], { cwd: at }).stdout || '').trim();
 
-// Commits the round's entry, the tickets its owner made or changed and the idea notes it wrote: '' or why it couldn't.
+// Commits the round's entry, the tickets its owner made or changed and the idea notes it wrote, changed or filed: ''
+// or why it couldn't.
 function commitRound(at, cfg, id, ideasBefore) {
   const branch = (sh('git', ['symbolic-ref', '--short', '-q', 'HEAD'], { cwd: at }).stdout || '').trim();
   if (branch !== cfg.base_branch) return `the folder is on ${branch || 'no branch'}, not ${cfg.base_branch}`;
@@ -115,15 +127,17 @@ function commitRound(at, cfg, id, ideasBefore) {
   const mine = ownerTickets(at, id), live = new Map(listTickets(at).map(t => [path.relative(at, t.file), t.fm.status]));
   const tickets = (sh('git', ['status', '--porcelain', '--untracked-files=all', '--', 'speck/tickets'], { cwd: at }).stdout || '').split('\n').filter(Boolean).map(l => l.slice(3))
     .filter(p => mine.includes(path.basename(p).slice(0, 4)) && (live.has(p) ? ['draft', 'cancelled'].includes(live.get(p)) : !fs.existsSync(path.join(at, p))));
-  const paths = [...new Set([`${FOLDER}/${id}.md`, ...tickets, ...untrackedIdeas(at).filter(f => !ideasBefore.includes(f))])].filter(p => changed(at, p) || tickets.includes(p));
+  const paths = [...new Set([`${FOLDER}/${id}.md`, ...tickets, ...changedIdeas(at).filter(f => !ideasBefore.includes(f))])].filter(p => changed(at, p) || tickets.includes(p));
   if (!paths.length) return '';
   const add = sh('git', ['add', '-A', '--', ...paths], { cwd: at });
   const commit = add.status === 0 ? sh('git', ['commit', '-q', '-m', `speck: initiative ${id}: round`, '--', ...paths], { cwd: at }) : add;
   return commit.status === 0 ? '' : oneLine(commit.stderr || commit.stdout).slice(0, 300) || 'git refused';
 }
 
-// Runs one round of initiative `id`'s owner, from `repo`, and returns its record. `say` prints its progress.
-export function runRound(repo, id, { say = console.log, providers = null } = {}) {
+// Runs one round of initiative `id`'s owner, from `repo`, and returns its record. `say` prints its progress. 0796:
+// `byYou` when the user started it, which it does whatever its hours, saying so, with `busy` the ids of the tickets
+// being built or reviewed.
+export function runRound(repo, id, { say = console.log, providers = null, byYou = false, busy = [] } = {}) {
   refuseInRound('start a round');
   const cfg = loadConfig(repo), at = baseCheckout(repo, cfg);
   if (!at) throw new SpeckError(`${cfg.base_branch} isn't checked out in any folder, and a round runs there, so none was started. Check ${cfg.base_branch} out, then run this again.`);
@@ -134,6 +148,8 @@ export function runRound(repo, id, { say = console.log, providers = null } = {})
   const known = providers ?? knownProviders(repo), ocfg = { ...cfg, watch_agent: it.owner.agent, watch_model: it.owner.model, watch_effort: it.owner.effort };
   const cant = foremanCantStart(repo, ocfg, { providers: known });
   if (cant) throw new SpeckError(`The owner can't start: ${cant}`);
+  const held = byYou ? heldBack(it.owner, Date.now(), busy) : null; // 0796
+  if (held) say(`Starting it now, as you started it yourself, though ${held.waiting.replace(/, so it starts .*$/, '')}.`);
   const token = crypto.randomUUID();
   let round = null, told = false;
   while (!(round = claimRound(at, { initiative: id, token, pid: process.pid, started: new Date().toISOString(), tickets: [], note: null }))) {
@@ -142,7 +158,7 @@ export function runRound(repo, id, { say = console.log, providers = null } = {})
     sleep(2000);
   }
   try {
-    const since = readRounds(at, id)[0]?.started, ideasBefore = untrackedIdeas(at);
+    const since = readRounds(at, id)[0]?.started, ideasBefore = changedIdeas(at);
     const brief = ownerBrief(at, it, since ? Date.parse(since) : null, it.owner.agent), argv = ownerArgv(cfg, it.owner, brief, known);
     const log = path.join(ownersDir(at), `${id}.log`), fd = fs.openSync(log, 'w'), { run, env } = markRun('SPECK_OWNER_RUN', { ...process.env, [TOKEN_ENV]: token }), ms = limitMs();
     say(`Round of initiative "${id}" started on ${it.owner.agent}. Log: ${path.relative(at, log)}`);
@@ -176,10 +192,12 @@ export function runRound(repo, id, { say = console.log, providers = null } = {})
   } finally { releaseRound(at, token); }
 }
 
-// speck initiative round <id>
-export function cmdRound([id, ...rest]) {
+// speck initiative round <id>. speck run adds --queued, as its rounds keep to their hours before they start (0796);
+// one you start runs whatever they are, and `busyOf(repo)` gives the tickets being built or reviewed, to say so.
+export function cmdRound(args, busyOf = () => []) {
+  const queued = args.includes('--queued'), [id, ...rest] = args.filter(a => a !== '--queued');
   if (!id || rest.length) throw new SpeckError('Usage: speck initiative round <id>');
-  const rec = runRound(findRepoRoot(), id);
+  const repo = findRepoRoot(), rec = runRound(repo, id, { byYou: !queued, busy: queued ? [] : busyOf(repo) });
   if (rec.result !== 'ok') throw new SpeckError('', 1);
 }
 
@@ -203,7 +221,7 @@ export function launchRound(repo, id, log, done) {
   let over = false;
   const end = code => { if (!over) { over = true; done(code); } }, fd = fs.openSync(log, 'w');
   try {
-    const child = spawn(process.execPath, [CLI, 'initiative', 'round', id], { cwd: repo, detached: true, stdio: ['ignore', fd, fd] });
+    const child = spawn(process.execPath, [CLI, 'initiative', 'round', id, '--queued'], { cwd: repo, detached: true, stdio: ['ignore', fd, fd] });
     child.on('error', () => end(null));
     child.on('exit', code => end(code));
     child.unref();
@@ -211,7 +229,8 @@ export function launchRound(repo, id, log, done) {
 }
 
 // speck run's owners. check(tickets), on each of its checks, starts the round of the first active initiative whose
-// round is due, while no round runs and its agent isn't held by a usage limit. Nothing here throws, so a round never
+// round is due, while no round runs and its agent isn't held by a usage limit. 0796: due takes its hours, days and
+// owner.when_idle in, with `tickets` (`speck status --json`'s) saying which are being built or reviewed. Nothing here throws, so a round never
 // stops speck run or a ship.
 export function ownerQueue({ repo, readConfig, say = console.log, launch = launchRound, now = Date.now, heldAgent = () => false }) {
   let going = null, told = '';
@@ -221,7 +240,7 @@ export function ownerQueue({ repo, readConfig, say = console.log, launch = launc
       const at = baseCheckout(repo, readConfig());
       if (!at || runningRound(at)) return;
       for (const i of readInitiatives(at)) {
-        if (!i.owner?.agent || !ownerDue(i, readRounds(at, i.id), shippedOf(tickets, i.id), now()).due || heldAgent(i.owner.agent)) continue;
+        if (!i.owner?.agent || !ownerDue(i, readRounds(at, i.id), shippedOf(tickets, i.id), now(), busyOf(tickets)).due || heldAgent(i.owner.agent)) continue; // 0796: and its hours
         going = i.id;
         say(`Starting the round of initiative "${i.id}", whose owner is ${i.owner.agent}.`);
         try {

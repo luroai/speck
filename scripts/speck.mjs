@@ -39,7 +39,7 @@ import { handedBack } from './hand-back.mjs'; import { buildSession, buildExit, 
 import { changesPending } from './changes-asked.mjs'; import { cmdChanges } from './changes.mjs';
 import { cmdApp } from './app.mjs'; import { checkStream, streamArg, streamsOf, ticketStream } from './streams.mjs'; /* 0784 */ import { SET_USAGE, BLANKABLE, setSeveralReady } from './set-ready.mjs'; // 0634, 0681
 import { startWaits, startedOn, mergeBuiltOn, markBuiltOn, builtOnWaiting, CancelledWhy } from './built-on.mjs'; // 0674
-import { baseCheckout, checkTicketInitiative, cmdLintInitiatives, initiativeArg, initiativesView, printActive, readInitiatives, ticketInitiative } from './initiatives.mjs'; import { cmdInitiative } from './initiative-measure.mjs'; import { checkRoundCancel, checkRoundNew, checkRoundSet, noteRoundTicket, roundTicketText } from './owner.mjs'; /* 0793 */ import { NOT_READINGS } from './measures.mjs'; // 0788, 0789
+import { baseCheckout, checkTicketInitiative, cmdLintInitiatives, initiativeArg, initiativesView, printActive, readInitiatives, ticketInitiative } from './initiatives.mjs'; import { cmdInitiative } from './initiative-measure.mjs'; import { checkRoundCancel, checkRoundNew, checkRoundSet, noteRoundTicket, roundTicketText } from './owner.mjs'; /* 0793 */ import { busyOf } from './owner-hours.mjs'; /* 0796 */ import { NOT_READINGS } from './measures.mjs'; // 0788, 0789
 import { cmdBuiltOn } from './built-on-cancelled.mjs'; // 0710
 import { beginBoardCheck } from './closed-board.mjs'; // 0721
 
@@ -332,6 +332,12 @@ export { buildPaused }; // still imported from speck.mjs (0078)
 
 // A ticket a build has in hand, which a killed build leaves behind.
 const inHand = t => t.fm.status === 'building' || t.fm.status === 'reviewing';
+// 0796: the ids of the tickets among parsed `tickets` whose build or review round is running now, as statusData gives
+// build_running and review_running, for an initiative owner's owner.when_idle.
+function busyTickets(repo, tickets) {
+  const runs = runsOf(repo), leads = groupLeader();
+  return tickets.filter(t => inHand(t) && (buildRunning(runs, t.fm.id, leads) || roundRunning(runs, t.fm.id, ticketRounds(t.raw).rounds.length) !== null)).map(t => padId(t.fm.id));
+}
 
 // The main checkout's speck/.cache/runs/, where speck run keeps its records and logs.
 export function runsOf(repo) {
@@ -450,7 +456,7 @@ export function statusData(repo) {
   // 0589: with each one's question and other options.
   const streams = streamsOf(cfg); // 0784: left out when the project has none
   const decided = withCalls(decidedFor(entries, e => (e.status === 'done' ? shippedCriteriaChanged(repo, cfg, e.id, tickets.find(t => t.fm.id === e.id)?.sections['acceptance criteria']) : e.criteria_changed)), id => callsOf(runs, id));
-  return { tickets: entries, ...(decided.length ? { decided } : {}), ideas, idea_counts: ideaCounts(repo), resume_command: resumeCommandOf(cfg), levels: levelNames(cfg), level_builds: levelBuilds(cfg, repo), ...(streams.length ? { streams } : {}), initiatives: initiativesView(initiatives, tickets, baseCheckout(repo, cfg) ?? repo) }; // 0662: the levels the panel's Level picker offers. 0667: and what each builds with
+  return { tickets: entries, ...(decided.length ? { decided } : {}), ideas, idea_counts: ideaCounts(repo), resume_command: resumeCommandOf(cfg), levels: levelNames(cfg), level_builds: levelBuilds(cfg, repo), ...(streams.length ? { streams } : {}), initiatives: initiativesView(initiatives, tickets, baseCheckout(repo, cfg) ?? repo, new Date(), busyOf(entries)) }; // 0662: the levels the panel's Level picker offers. 0667: and what each builds with. 0796: busy, for owner.when_idle
 }
 
 function cmdStatus(args = []) {
@@ -459,11 +465,11 @@ function cmdStatus(args = []) {
   const cfg = loadConfig(repo), runs = runsOf(repo);
   const tickets = statusTickets(repo, cfg), name = speckNameOf(cfg); // 0576
   const bare = bareMain(repo); // 0749: said even with no tickets yet
-  if (!tickets.length && !bare) { console.log('No tickets yet. Capture an idea, then run /speck-ticket.'); return printActive(repo, cfg, tickets); }
+  if (!tickets.length && !bare) { console.log('No tickets yet. Capture an idea, then run /speck-ticket.'); return printActive(repo, cfg, tickets, busyTickets(repo, tickets)); }
   // 0285: the Foreman, as the panel's header shows it, from speck run's own record. Blocked tickets are listed below.
   const board = foremanBoard(tickets, cfg, runs, watchAgentOf(runs, tickets)), foremanOn = new Map(board.map(b => [b.id, b])); // 0317
   for (const line of foremanLines(foremanView({ run: runState(runs), record: readForeman(runs), tickets: board, fixing: fixingOf(cfg), agent: agentView(runs, board, name), name, bare }))) console.log(line);
-  if (!tickets.length) { console.log('No tickets yet. Capture an idea, then run /speck-ticket.'); return printActive(repo, cfg, tickets); }
+  if (!tickets.length) { console.log('No tickets yet. Capture an idea, then run /speck-ticket.'); return printActive(repo, cfg, tickets, busyTickets(repo, tickets)); }
   const order = ['approved', 'blocked', 'reviewing', 'building', 'ready', 'draft', 'done', 'cancelled'];
   for (const s of order) {
     const group = tickets.filter(t => t.fm.status === s).map(t => ({ t, id: t.fm.id, type: ticketType(t), priority: ticketPriority(t) })).sort(byPriority);
@@ -484,7 +490,7 @@ function cmdStatus(args = []) {
       if (s === 'cancelled' && !blank(t.fm.cancel_reason)) console.log(`        ❌ ${t.fm.cancel_reason}`);
     }
   }
-  printActive(repo, cfg, tickets); // 0788
+  printActive(repo, cfg, tickets, busyTickets(repo, tickets)); // 0788. 0796
   const { waiting, inbox, ticketed } = ideaCounts(repo);
   console.log(`\nIDEAS (${waiting + inbox + ticketed}: ${waiting} waiting, ${inbox} in the inbox, ${ticketed} ticketed) in speck/ideas/`);
 }
@@ -563,7 +569,7 @@ const HELP = `speck: Plan in ten minutes. Come back to it shipped.
   speck dismiss <id>                  dismiss speck's question about a ticket
 `;
 
-const COMMANDS = { init: cmdInit, doctor: cmdDoctor, detect: cmdDetect, agents: cmdAgents, new: cmdNew, check: cmdCheck, lint: cmdCheck, initiative: args => cmdInitiative(args, statusTickets), set: cmdSet, config: args => args[0] === 'show' ? cmdConfigShow(args.slice(1)) : cmdConfig(args), keys: cmdKeys, logins: cmdLogins, projects: cmdProjects, serve: cmdServe, start: cmdStart, cancel: cmdCancel, status: cmdStatus, panel: cmdPanel, run: args => args.includes('--background') ? import('./run-background.mjs').then(m => m.runBackground()) : cmdRun(), pause: cmdPause, play: cmdPlay, stop: cmdStop, diffstat: cmdDiffstat, test: cmdTest,
+const COMMANDS = { init: cmdInit, doctor: cmdDoctor, detect: cmdDetect, agents: cmdAgents, new: cmdNew, check: cmdCheck, lint: cmdCheck, initiative: args => cmdInitiative(args, statusTickets, busyTickets), set: cmdSet, config: args => args[0] === 'show' ? cmdConfigShow(args.slice(1)) : cmdConfig(args), keys: cmdKeys, logins: cmdLogins, projects: cmdProjects, serve: cmdServe, start: cmdStart, cancel: cmdCancel, status: cmdStatus, panel: cmdPanel, run: args => args.includes('--background') ? import('./run-background.mjs').then(m => m.runBackground()) : cmdRun(), pause: cmdPause, play: cmdPlay, stop: cmdStop, diffstat: cmdDiffstat, test: cmdTest,
   review: cmdReview, record: cmdRecord, prompt: cmdPrompt, 'reviewer-settings': cmdReviewerSettings, 'review-running': cmdReviewRunning, diff: cmdDiff, close: cmdClose, next: cmdNext, pack: cmdPack, picture: cmdPicture, app: cmdApp, prices: cmdPrices, spend: cmdSpend, output: cmdOutput, 'merge-check': cmdMergeCheck, changes: cmdChanges, ship: cmdShip, pr: cmdPr, watch: cmdWatch, 'split-off': cmdSplitOff, 'built-on': cmdBuiltOn, answer: a => cmdForeman(['answer', ...a]), dismiss: a => cmdForeman(['dismiss', ...a]), foreman: cmdForeman }; // 0486: foreman still works
 
 // Runs one command line, as `node speck.mjs <args>` does: a SpeckError it ends with is thrown.

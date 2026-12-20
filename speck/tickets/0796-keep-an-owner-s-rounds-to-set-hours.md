@@ -47,6 +47,9 @@ An initiative can keep its owner's rounds to set hours.
 ## Notes
 - Needs only 0793. It adds owner settings beside those 0794 and 0795 add, in different lines.
 - Failing before this build: not checked
+- A round's commit now takes in the idea notes it changed or filed, not only the new ones, so an owner can triage (AC4's example); notes changed before the round began are left alone.
+- Pictures: none, because nothing in the panel changes.
+- Self-check: added the `hours` and `days` setting types to the docs' list of types; no other changes.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->

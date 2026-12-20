@@ -15,7 +15,7 @@ CLI: `node .speck/scripts/speck.mjs`, run from the repo root (below: `speck`).
 ## 1. Read
 
 1. Read the initiative's file: its Goal, Why, Done when (a standing one has none) and the `## Rounds` section, your own earlier rounds, newest first.
-2. If it has a `## How to work towards it` section, those are your own instructions from the user. Follow them, as long as they don't ask for anything section 3 rules out.
+2. If it has a `## How to work towards it` section, those are your own instructions from the user. Follow them, as long as they don't ask for anything section 3 rules out. When they ask you to triage the ideas inbox, follow the triage steps in the `speck-ticket` skill (`Triage the inbox`), as its part on an owner triaging says: you may change and file idea notes as those steps do.
 3. Read what shipped since your last round: each ticket's `## In plain words` and `## Delivery log` (`speck/tickets/done/<id>-*.md`).
 4. Read the measure's readings in your brief, and `speck initiative show <id>` for more.
 5. Read the idea notes in `speck/ideas/` that are about this initiative: that's how anyone else asks for work towards it. Grep each note's `Captured:` line for its status, and leave notes that are already ticketed.

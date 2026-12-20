@@ -48,6 +48,14 @@ When the user asks to triage the inbox (for example "triage the inbox"), clear i
 4. **Act on each answer.** "Ticket it" makes a draft ticket from the note with the steps above, including step 6 to chain it after any open ticket whose work it needs or whose lines it would rewrite, running `speck new "<title>" --source=<the note>`, which sets the note's `Status:` to `ticketed (<id>)` and files it in `speck/ideas/done/`. "Drop it" sets the note's `Status:` value to `dropped`. A note the user doesn't answer for stays `inbox`.
 5. **Count and commit.** At the end of each triage, give every note still `inbox` a `Triaged: <n>` line on its own line after the `Captured:` line: add `Triaged: 1` if it has none, or raise its number by one. A note that would reach `Triaged: 2` is set to `dropped` instead (its line still records `Triaged: 2`), and you list those in your reply. Commit every note you changed, and any tickets you made, staging each file by name, as `speck: triage inbox`.
 
+**When an initiative's owner triages.** An owner triages in a round, with no one to ask, when its initiative's `## How to work towards it` tells it to. In place of asking the user, it:
+
+- drops what's covered, as in step 2;
+- tickets up to three of the notes left, the most worth doing first, as drafts, without asking: step 4's "ticket it", with `--initiative=<its id>` added to `speck new`, so each ticket is linked to its initiative;
+- leaves the rest as they are, for the next triage.
+
+It still counts as in step 5, but commits nothing itself: speck commits the round's tickets and the notes it changed once the round ends. It never sets a ticket ready, and it ends the round with its note, as the `speck-owner` skill says.
+
 `dropped` is an idea status only triage sets. Notes with any other status (`idea`, `ticketed (…)`, `dropped`) are left alone.
 
 ## Rules

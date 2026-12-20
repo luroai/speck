@@ -16,7 +16,7 @@ const CLI = path.resolve(import.meta.dirname, '..', '..', 'scripts', 'speck.mjs'
 export const owned = (o = {}, body = undefined) => initiative({ owner: `\n${Object.entries({ agent: 'claude', model: 'opus', ...o }).map(([k, v]) => `  ${k}: ${v}`).join('\n')}` }, body);
 
 // A folder with a stand-in `claude` that does what OWNER_MODE says: ok (makes a ticket and an idea note, leaves its
-// note and reports a cost), fail (exits 3), sleep (runs past any time limit) or limit (refused for the usage limit).
+// note and reports a cost), triage (drops the note OWNER_DROP and tickets OWNER_SOURCE, 0796), fail (exits 3), sleep (runs past any time limit) or limit (refused for the usage limit).
 // Made afresh for each round, as a test's temporary folders are removed once it ends, and a round must never find the
 // real claude instead.
 export function fakeOwner() {
@@ -28,6 +28,11 @@ const mode = process.env.OWNER_MODE;
 if (mode === 'fail') process.exit(3);
 if (mode === 'sleep') setTimeout(() => {}, 600000);
 else if (mode === 'cancel') { speck('cancel', process.env.OWNER_CANCEL, 'no longer needed'); speck('initiative', 'note', 'alpha', '--read=its tickets', '--decided=drop one', '--none=it only dropped one'); }
+else if (mode === 'triage') { // 0796: drops one inbox note and tickets another, as an owner's triage does
+  fs.writeFileSync(process.env.OWNER_DROP, fs.readFileSync(process.env.OWNER_DROP, 'utf8').replace('Status: inbox', 'Status: dropped'));
+  speck('new', 'From a note', '--source=' + process.env.OWNER_SOURCE, '--initiative=alpha');
+  speck('initiative', 'note', 'alpha', '--read=the inbox', '--decided=dropped one, ticketed one');
+}
 else if (mode === 'limit') { console.log(JSON.stringify({ type: 'rate_limit_event', rate_limit_info: { status: 'rejected', resetsAt: 4070908800 } })); process.exit(1); }
 else {
   speck('new', 'Next step', '--initiative=alpha');
