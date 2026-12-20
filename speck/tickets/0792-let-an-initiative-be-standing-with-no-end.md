@@ -1,7 +1,7 @@
 ---
 id: "0792"
 title: "Let an initiative be standing, with no end"                # one outcome, no "and"
-status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -19,11 +19,13 @@ reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low 
 source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: ["0791"]                # ticket ids that must be done first
 created: 2026-12-20
+built_on: "0791"
+started: "2026-12-20T15:38:45.205Z"
 
 ---
 # 0792 · Let an initiative be standing, with no end
 
-**Status:** 📋 ready
+**Status:** 🔨 building
 
 ## Problem
 An initiative must be a goal with an end. Some work never ends, such as keeping the ideas inbox triaged or doing the same job every week, so today it either has no initiative or one with a made-up end that speck then offers to mark done.
