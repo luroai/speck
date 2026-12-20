@@ -22,7 +22,7 @@ created: 2026-12-20
 started: "2026-12-20T15:28:00.154Z"
 blocked_at: ""
 waited_seconds: 9
-approved: "2026-12-20T15:38:31.039Z"
+approved: "2026-12-20T21:35:23.933Z"
 
 ---
 # 0791 · Change an initiative's settings with a command
@@ -80,12 +80,13 @@ Clear winner: yes
 ## Review log
 Round 1 (codex): escalate: F1 The implementation permits and commits incomplete measures, contrary to criterion 3's explicit refusal requirement.
 Round 2 (codex): approve.
+Round 3 (codex, merge round): approve.
 
 ## Delivery log
-- Review rounds: 2
+- Review rounds: 3, 1 of them a merge round
 - Reviewer: codex, model gpt-6.1-sol, effort default
-- Reviewer tokens: 142,463
-- Elapsed since build started: 11 min
+- Reviewer tokens: 226,639
+- Elapsed since build started: 367 min
 - Changed lines: 180 (limit 5000)
 - Follow-ups, none saved to the inbox:
   - Wording: when a measure reaches its target, `speck status` still says to mark the initiative done by editing its file. It could name `speck initiative set <id> status done`.
@@ -254,6 +255,90 @@ Round 2 (codex): approve.
     ],
     "escalation_question": "",
     "summary": "The command validates and commits initiative settings while preserving the rest of the file, and exposes settings for other tools. The recorded decision resolves the incomplete-measure question. Tests pass, and no blocking concerns remain."
+  }
+}
+```
+
+</details>
+
+<details><summary>Round 3 · codex · approve · merge round</summary>
+
+```json
+{
+  "meta": {
+    "round": 3,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "aea4d17d0886884309fe75d57889cd0f076b223d",
+    "merge": true,
+    "session": "continued",
+    "thread_id": "01a29419-5332-7ae2-9d91-a658e44ad90e",
+    "builder_response": "- Merge of main after approval, because the ship queue hit a conflict.\n- Resolved: speck/tickets/0791-change-an-initiative-s-settings-with-a-command.md (class: ticket), one conflict in its Notes. Kept the branch's notes and main's note from speck at 15:47 UTC about /tmp, in time order. The branch's status and review rounds are unchanged. No other file needed resolving: git merged main's other changes (other tickets' files) cleanly, and no code changed.\n- Tests run: test/initiative-set-0791.test.mjs test/initiatives-0788.test.mjs (with the files in commands.checks, which every run adds)\n",
+    "seconds": 19,
+    "usage": {
+      "input_tokens": 224941,
+      "cached_input_tokens": 144144,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1698,
+      "reasoning_output_tokens": 73
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 42315,
+      "cached": 41337,
+      "write": 0,
+      "output": 524
+    },
+    "cost_usd": 0.0940037,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-20T21:35:21.952Z"
+  },
+  "verdict": {
+    "round": 3,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "The merge leaves the approved setInitiative implementation and AC1 tests unchanged. Tests cover changing only the selected line, preserving comments and line endings, and committing only the initiative."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "Existence checks and refusalOf validation are unchanged. Passing AC2 tests verify invalid requests leave the file and history unchanged and name allowed keys or values."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "The merge preserves the recorded decision to save the first measure field and report missing fields. Implementation and passing AC3 tests remain unchanged; incomplete measures cannot be used, and command or target cannot be cleared individually."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "settingsOf and initiativesView remain unchanged. The passing AC4 test verifies every accepted key, its current value, allowed values and explanation."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "The command remains documented alongside other initiative commands. AC5 passes; supplied test results show 172 passed, zero failed and three skipped. The merge introduces no changes to the approved implementation or tests."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "scripts/initiative-set.mjs",
+        "issue": "The incomplete-measure question remains settled by the recorded decision, which the merge preserves.",
+        "suggested_fix": "No further change required.",
+        "state": "resolved"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The merge preserves the approved implementation and both sides of the ticket’s Notes, including the decision about incomplete measures. All criteria still pass, and no new blocking concerns were found."
   }
 }
 ```
