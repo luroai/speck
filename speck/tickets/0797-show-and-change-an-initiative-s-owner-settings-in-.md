@@ -47,6 +47,7 @@ The panel shows each initiative's owner, rounds, standing approval and budget, a
 ## Notes
 - Take the settings from `settings` in `speck status --json`, so a setting a later ticket adds shows up without a change here.
 - Keep to the panel's existing look and its Settings view's controls.
+- Failing before this build: not checked
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
