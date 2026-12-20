@@ -55,6 +55,7 @@ An initiative's settings can be changed only by editing its file by hand. The pa
 - Self-check: compares every other frontmatter field before writing, replaces a list written by hand where text belongs, and a blank unit that isn't there adds no line.
 - Went with the recommendation: Save the first field and say what's still needed (chosen by speck, as watch is decide, 2026-12-20 15:37 UTC).
 - speck (2026-12-20 15:52 UTC) asked you: This machine's /tmp is still full, so the second ship's tests stalled the same way as the first. Can you clear the leftover speck-test folders from /tmp, then ship 0791 again? I recommend that, as nothing is wrong with the ticket itself.. Why: The ship log again shows every test stopping with 'no space left on device' when making its folder under /tmp, and /tmp is still full now, so shipping again would stall the same way until it has room.
+- You answered speck (2026-12-20 21:31 UTC): I've cleared the leftover speck-test folders from /tmp (inodes now at 76%). Ship 0791 again. Its question: This machine's /tmp is still full, so the second ship's tests stalled the same way as the first. Can you clear the leftover speck-test folders from /tmp, then ship 0791 again? I recommend that, as nothing is wrong with the ticket itself.
 
 ## In plain words
 You can now change an initiative's title, status or measure with one command instead of editing its file. speck checks the new value first, changes only that setting, and saves the change to the project's history. If something isn't allowed, it says what is and changes nothing.
