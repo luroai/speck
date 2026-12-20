@@ -36,23 +36,31 @@ export function runningRound(repo, alive = pidAlive) {
 // Takes the project's one round for `initiative`: the round it was given, or null when another is running. The file is
 // written whole beside it and linked into place, so no one ever reads it half written, and a link fails when another
 // claimant got there first. One left by a process that has ended is removed under a second lock, and only while it's
-// still the one that was seen, so no claimant ever removes another's live round.
-export function claimRound(repo, round, alive = pidAlive) {
+// still the one that was seen, so no claimant ever removes another's live round. `step(name)` is for tests: it's called
+// once another's round is found ('taken'), once it has been read ('seen') and before one left by an ended process is
+// removed ('reaping').
+export function claimRound(repo, round, alive = pidAlive, step = () => {}) {
   const dir = ownersDir(repo), file = path.join(dir, RUNNING), tmp = `${file}.${process.pid}.${crypto.randomUUID()}.tmp`;
   fs.writeFileSync(tmp, `${JSON.stringify(round, null, 2)}\n`);
   try {
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 5; i++) {
       try { fs.linkSync(tmp, file); return round; } catch (e) { if (e.code !== 'EEXIST') throw e; }
-      const seen = readJson(file);
-      if (liveRound(seen, alive) || !reapStale(dir, file, seen)) return null;
+      step('taken');
+      const seen = readText(file);
+      step('seen');
+      if (seen === null) continue; // given up meanwhile: try again
+      if (liveRound(parsed(seen), alive) || !reapStale(dir, file, seen, step)) return null;
     }
     return null;
   } finally { fs.rmSync(tmp, { force: true }); }
 }
+const readText = file => { try { return fs.readFileSync(file, 'utf8'); } catch { return null; } };
+const parsed = text => { try { return JSON.parse(text); } catch { return null; } };
 const liveRound = (r, alive) => isObject(r) && typeof r.token === 'string' && Number.isInteger(r.pid) && alive(r.pid);
-// Removes `file` when it still holds `seen`, a round whose process has ended, under the lock running.reap: false when
-// another claimant holds that lock. One left for over 30 seconds by a process that ended while holding it is cleared.
-function reapStale(dir, file, seen) {
+// Removes `file` when it still holds `seen`, the text of a round whose process has ended, under the lock running.reap:
+// false when another claimant holds that lock. Every round's text has a token of its own, so a round taken since is
+// never the one seen. A reap lock left for over 30 seconds by a process that ended while holding it is cleared.
+function reapStale(dir, file, seen, step) {
   const reap = path.join(dir, 'running.reap');
   try { fs.mkdirSync(reap); } catch (e) {
     if (e.code !== 'EEXIST') throw e;
@@ -60,8 +68,9 @@ function reapStale(dir, file, seen) {
     return false;
   }
   try {
-    const now = readJson(file);
-    if ((now?.token ?? null) === (seen?.token ?? null)) fs.rmSync(file, { force: true });
+    const still = readText(file) === seen;
+    step('reaping');
+    if (still) fs.rmSync(file, { force: true });
     return true;
   } finally { fs.rmSync(reap, { recursive: true, force: true }); }
 }

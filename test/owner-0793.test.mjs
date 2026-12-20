@@ -90,6 +90,22 @@ test('0793 AC2: of processes claiming the round at the same moment, only one get
   assert.equal(await claimAtOnce(r.dir, 8), 1, 'with none held');
   fs.writeFileSync(path.join(r.dir, 'speck', '.cache', 'owners', 'running.json'), JSON.stringify({ initiative: 'beta', token: 'old', pid: 2 ** 22 + 7, started: iso(T0), tickets: [] }));
   assert.equal(await claimAtOnce(r.dir, 8), 1, 'with one left by a process that has ended');
+  // A round given up just as another claimant finds it taken, with a third claiming it at each point after: never two
+  // claimants holding it at once.
+  const mine = token => ({ initiative: 'alpha', token, pid: process.pid, started: iso(T0), tickets: [] }), file = path.join(r.dir, 'speck', '.cache', 'owners', 'running.json');
+  for (const when of ['seen', 'reaping']) {
+    fs.rmSync(file, { force: true });
+    claimRound(r.dir, mine('first'));
+    let third = null;
+    const got = claimRound(r.dir, mine('second'), undefined, name => {
+      if (name === 'taken' && fs.existsSync(file) && JSON.parse(fs.readFileSync(file, 'utf8')).token === 'first') releaseRound(r.dir, 'first');
+      if (name === when && !third) third = claimRound(r.dir, mine('third'));
+    });
+    third ??= claimRound(r.dir, mine('third'));
+    assert.ok(!(got && third), `${when}: the second and the third both hold it`);
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).token, got ? 'second' : 'third', when);
+  }
+  fs.rmSync(file, { force: true });
 });
 
 test('0793 AC2: speck run starts a round when one is due, one at a time, and nothing it does throws', () => {

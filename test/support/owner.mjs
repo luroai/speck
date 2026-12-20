@@ -64,3 +64,4 @@ export async function claimAtOnce(repo, n) {
   })));
   return outs.filter(o => o === 'got').length;
 }
+
