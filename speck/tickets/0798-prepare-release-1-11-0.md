@@ -53,7 +53,11 @@ speck is ready to be released as 1.11.0.
 - Pictures: none, because nothing anyone sees in the panel or on the board changes; the README changes only its status line and figures.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+speck is ready to go out as version 1.11.0. The changelog and the release page explain what's new since 1.10.0: standing initiatives with no end, an owner agent that writes an initiative's next tickets in rounds, a standing approval that lets it set them ready itself, a weekly budget, set hours for its rounds, and the initiative's view on the full-screen board. The release page walks through giving a first initiative an owner and a standing approval. The README's status line and its "Built with speck" figures are up to date, and the price table was refreshed today.
+
+To see it, read the new 1.11.0 section at the top of the changelog and the release notes for 1.11.0. Once it lands, the release is published from those notes.
+
+Worth keeping an eye on: this includes the board's initiative view, which is approved but not yet shipped, so 1.11.0 ships only after it.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -63,6 +67,7 @@ speck is ready to be released as 1.11.0.
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+- Follow-ups: none. Nothing in the review or the build needs a ticket of its own.
 
 ## Review rounds
 <!-- Written by speck after each review round. Don't edit it by hand. -->
@@ -144,6 +149,89 @@ speck is ready to be released as 1.11.0.
     ],
     "escalation_question": "",
     "summary": "The release version, notes, prices and published figures meet the criteria, and the reported tests pass. One new test enforces document heading order, which the review rules prohibit; remove that assertion before approval."
+  }
+}
+```
+
+</details>
+
+<details><summary>Round 2 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 2,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "de3d8f638ced26dbf40d3bcd39d9080bfdf3cdb2",
+    "session": "continued",
+    "thread_id": "01a295ce-f67f-7991-860d-fc2325f374ce",
+    "builder_response": "- Tests run: test/release-0798.test.mjs test/release-0790.test.mjs test/docs-0491.test.mjs (all passing).\n- F1: fixed. Removed the heading-order assertion from 'the 1.10.0 section is still there beside the 1.11.0 one'; it now only checks both sections exist, and where the section sits is left to review.\n",
+    "seconds": 19,
+    "usage": {
+      "input_tokens": 125274,
+      "cached_input_tokens": 89718,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1244,
+      "reasoning_output_tokens": 68
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 4858,
+      "cached": 63212,
+      "write": 0,
+      "output": 556
+    },
+    "cost_usd": 0.0215972,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-20T23:36:18.884Z"
+  },
+  "verdict": {
+    "round": 2,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "package.json remains at 1.11.0. Both AC1 tests passed, including executing speck init and checking its printed version."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "CHANGELOG.md places 1.11.0 above 1.10.0 and describes the changes from tickets 0791–0797 in plain English. Older sections remain unchanged. Version-section and command tests passed."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "README.md and docs/brief.md status lines say 1.11.0; the latest-release setup-prompt test passed. scripts/prices.json records 2026-12-20, consistent with the recorded prices refresh."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "docs/releases/v1.11.0.md explains the release and each change, updating in each project, and configuring a first owner and standing approval. Its claims match tickets 0791–0797, it names no person, and its command and changelog-link tests passed."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "README figures match the passing build-base calculation: 775 shipped, 19 cancelled, 16 minutes median, two review rounds median and 375 first-round approvals. The version/changelog consistency test passed. The fresh run reports 177 passed, three skipped and no failures."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "test/release-0798.test.mjs",
+        "issue": "The added document heading-order assertion has been removed; the test now checks only that both release sections exist.",
+        "suggested_fix": "No further change required.",
+        "state": "resolved"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The release meets all five criteria. The prohibited heading-order test has been removed, and the fresh targeted tests pass. The change is ready for the product owner to consider for merge."
   }
 }
 ```
