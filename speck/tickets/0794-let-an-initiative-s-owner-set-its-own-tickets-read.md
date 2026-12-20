@@ -1,7 +1,7 @@
 ---
 id: "0794"
 title: "Let an initiative's owner set its own tickets ready"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -25,7 +25,7 @@ started: "2026-12-20T22:03:31.921Z"
 ---
 # 0794 · Let an initiative's owner set its own tickets ready
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 An owner writes its initiative's next tickets, but each one waits for the user to set it ready. For routine, low-risk work the user would always approve, the initiative stops whenever they're away.
@@ -54,7 +54,11 @@ The user can give an initiative a standing approval, so its owner sets its own t
 - Self-check: a build is told apart from the user only when `speck run` started it, so the brief now says so.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+You can now give an initiative a standing approval, so its owner sets the tickets it writes ready itself instead of waiting for you. It covers every kind of ticket the owner writes for that one initiative, high-risk ones included, and you can cap it: how many of its tickets may be waiting or being built at once, and how many it may set ready in a week. Shipping still follows your auto-ship settings, and the reviewer still checks every ticket.
+
+To try it, run `speck initiative set <id> owner.ready on`, and optionally `owner.max_open 3` and `owner.max_per_week 10`. At its next round, the owner sets its finished drafts ready. Each one says so in its Notes, and shows up in the panel's Decided for you list.
+
+Worth keeping an eye on: only you can turn it on or loosen its limits, from your own terminal or the panel. Builds, the watch agent and owners are refused. Turning it off, or finishing or dropping the initiative, stops it at once, but anything it has already set ready stays ready.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -63,4 +67,85 @@ The user can give an initiative a standing approval, so its owner sets its own t
 <!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
 
 ## Delivery log
+- Follow-up (inbox): speck/ideas/2026-12-20-say-in-decided-for-you-which-calls-an-owner-made.md. The panel's Decided for you list shows the owner's readies as speck's own calls.
+- Follow-up for 0797: initiative settings now have a `count` type (owner.max_open, owner.max_per_week), which its controls need to handle.
+- Known limit: only a build `speck run` started is told apart from the user. A build run by hand has no mark, so it isn't refused.
+- Three timing tests (0177 AC3, 0476 AC2, 0622 AC1–3) failed once under the load of `speck test --related`, then passed on their own.
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "8f1801df559706a0e7c4bc7957414c0c94319e4e",
+    "session": "fresh",
+    "thread_id": "01a29592-a3a8-7db0-9a44-ed5c5a550bfa",
+    "builder_response": "- Tests run: test/owner-ready-0794.test.mjs test/owner-0793.test.mjs test/initiative-set-0791.test.mjs test/panel-0177.test.mjs test/panel-0476.test.mjs test/usage-limit-0622.test.mjs (the first run was `speck test --related` on the first three, which brought in every test naming a changed file; three timing tests, 0177, 0476 and 0622, failed under that load and pass on their own, in this run)\n- test/owner-0793.test.mjs and test/initiative-set-0791.test.mjs list every initiative setting exactly, so they now include the three new ones.\n- test/support/panel.mjs: the tests' `env` drops SPECK_BUILD_SESSION, SPECK_FOREMAN_RUN and SPECK_OWNER_ROUND inherited from the process, so a test that turns owner.ready on isn't refused when the suite runs inside a build speck run started.\n",
+    "seconds": 29,
+    "usage": {
+      "input_tokens": 174560,
+      "cached_input_tokens": 127819,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 729,
+      "reasoning_output_tokens": 38
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 46741,
+      "cached": 127819,
+      "write": 0,
+      "output": 729
+    },
+    "cost_usd": 0.1135539,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-20T22:29:33.917Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "initiative-settings.mjs defines the three settings, defaults and validation; setInitiative writes them. Passing 0794 AC1 exercises CLI changes and status settings."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "owner-ready.mjs ownerReady validates the live round token, initiative, provenance, draft status, ready check and both limits before writing. Passing AC2 tests cover successful code/task and low/high-risk tickets, refusals and rolling weekly limits."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "ownerReady adds readyLine to Notes; statusData includes ownerDecided with initiative. Passing AC2/AC3 test verifies both."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "checkWidening rejects enabling or widening from build/watch environments; setInitiative refuses round changes. ownerReady checks current approval and active status. Both passing AC4 tests exercise these restrictions and preservation of ready tickets."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "Reviewed docs/brief.md's Gate 1 and 'A standing approval' passages, AGENTS.md, install.mjs's generated guide and the updated owner, setup and ticket skills: they describe the exception and its scope. Reported targeted run passed 231 tests, with no failures and three skips; changed tests retain meaningful behaviour checks."
+      }
+    ],
+    "findings": [],
+    "escalation_question": "",
+    "summary": "The change lets initiative owners ready their own drafts under the user's standing approval, including high-risk work, while enforcing limits and recording decisions. The tests cover the main success and refusal paths. Shipping and independent review remain separate gates. No blocking issues found."
+  }
+}
+```
+
+</details>
