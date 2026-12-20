@@ -1,7 +1,7 @@
 ---
 id: "0794"
 title: "Let an initiative's owner set its own tickets ready"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -22,11 +22,12 @@ created: 2026-12-20
 built_on: "0793"
 started: "2026-12-20T22:03:31.921Z"
 approved: "2026-12-20T22:37:37.546Z"
+finished: "2026-12-20T22:40:39.481Z"
 
 ---
 # 0794 · Let an initiative's owner set its own tickets ready
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 An owner writes its initiative's next tickets, but each one waits for the user to set it ready. For routine, low-risk work the user would always approve, the initiative stops whenever they're away.
