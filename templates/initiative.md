@@ -2,6 +2,7 @@
 id: "name"
 title: ""                # the goal, in a few words
 status: active           # active | done | dropped
+type: goal               # goal: it has an end | standing: work that goes on with no end
 # Optional: a number the goal is judged by. To use it, take the # off the start of each line below.
 # measure:
 #   command: node scripts/count.mjs   # run in the project's folder, it prints the number on its last line

@@ -6,12 +6,13 @@ import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { SpeckError, STATUSES, findRepoRoot, git, listTickets, loadConfig, padId, ticketRounds, totalSpent } from './core.mjs';
-import { FOLDER, USAGE, baseCheckout, cmdInitiative as otherCommands, readInitiatives, ticketInitiative } from './initiatives.mjs';
+import { FOLDER, USAGE, baseCheckout, cmdInitiative as otherCommands, readInitiatives, shippedByWeek, shippedLine, ticketInitiative } from './initiatives.mjs';
 import { setInitiative } from './initiative-set.mjs'; // 0791
-import { addReading, againstTarget, measureView, numberIn, reachedBy, readReadings } from './measures.mjs';
+import { addReading, againstTarget, measureView, metBy, numberIn, readReadings } from './measures.mjs';
 import { markRun, runProcesses } from './procs.mjs';
-import { runsOf, shown, when } from './spend-view.mjs';
+import { runsOf, shown } from './spend-view.mjs';
 import { sharedCacheDir } from './turns.mjs';
+import { lastWeeks, when } from './weeks.mjs';
 
 const CLI = fileURLToPath(new URL('./speck.mjs', import.meta.url));
 // How long a measure's command may take. SPECK_MEASURE_MS is for speck's own tests.
@@ -79,7 +80,7 @@ function find(repo, id) {
 function takeMeasure(repo, id) {
   const cfg = loadConfig(repo), base = cfg.base_branch, at = baseCheckout(repo, cfg);
   if (!at) throw new SpeckError(`${base} isn't checked out in any folder, and a measure is taken there, so none was. Check ${base} out, then run this again.`);
-  const { measure, measureErrors } = find(at, id);
+  const { type, measure, measureErrors } = find(at, id);
   if (measureErrors.length) throw new SpeckError(`"${id}"'s measure needs fixing, so none was taken: run speck check ${id}.`);
   if (!measure) throw new SpeckError(`"${id}" has no measure, so there's nothing to take. Add one to ${FOLDER}/${id}.md, with a command, a target and a direction.`);
   const own = listTickets(at).filter(t => t.fm.status === 'done' && ticketInitiative(t.fm) === id).map(t => ({ id: padId(t.fm.id), finished: t.fm.finished }));
@@ -94,7 +95,7 @@ function takeMeasure(repo, id) {
   }
   const latest = { at: new Date().toISOString(), value, commit, after: tried.after };
   addReading(at, id, latest);
-  console.log(`${id}: ${againstTarget({ measure, latest, reached: reachedBy(measure, latest) })}`);
+  console.log(`${id}: ${againstTarget({ measure, latest, ...metBy(measure, latest, type === 'standing') })}`);
 }
 
 // ---------- speck run ----------
@@ -171,22 +172,26 @@ export function measureQueue({ repo, readConfig, say = console.log, launch = lau
 // ---------- speck initiative show ----------
 
 // The Mondays the last eight weeks started on, this one's last, as YYYY-MM-DD.
-export const lastEightWeeks = (now = new Date()) => Array.from({ length: 8 }, (_, i) => when(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7 * (7 - i), 12)).week);
+export const lastEightWeeks = now => lastWeeks(8, now);
 
 function showInitiative(repo, id, ticketsOf) {
   const it = find(repo, id), cfg = loadConfig(repo), at = baseCheckout(repo, cfg) ?? repo;
-  const own = ticketsOf(repo, cfg).filter(t => ticketInitiative(t.fm) === id), parts = [`${id}  ${it.title} (${it.status || 'no status'})\n\n${it.goal ?? 'No goal written yet.'}`];
+  const standing = it.type === 'standing', own = ticketsOf(repo, cfg).filter(t => ticketInitiative(t.fm) === id), parts = [`${id}  ${it.title} (${standing ? 'standing, ' : ''}${it.status || 'no status'})\n\n${it.goal ?? 'No goal written yet.'}`];
   if (it.measureErrors.length) parts.push(`Its measure needs fixing: run speck check ${id}`);
   else if (!it.measure) parts.push('No measure.');
   else {
-    const readings = readReadings(at, id), view = measureView(at, id, it.measure), tried = lastTry(repo, id), time = iso => { const d = new Date(iso), two = n => String(n).padStart(2, '0'); return `${when(iso).day} ${two(d.getHours())}:${two(d.getMinutes())}`; };
+    const readings = readReadings(at, id), view = measureView(at, id, it.measure, standing), tried = lastTry(repo, id), time = iso => { const d = new Date(iso), two = n => String(n).padStart(2, '0'); return `${when(iso).day} ${two(d.getHours())}:${two(d.getMinutes())}`; };
     parts.push(`${view.latest ? 'Latest: ' : ''}${againstTarget(view)}${tried?.failed ? `\nLast try failed on ${time(tried.at)}: ${tried.failed}` : ''}`);
     const values = readings.map(r => String(r.value)), width = Math.max(...values.map(v => v.length));
     if (readings.length) parts.push(`READINGS (${readings.length})\n${readings.map((r, i) => `  ${time(r.at)}  ${values[i].padStart(width)}  ${r.after ? `after ${r.after}` : 'before any ticket shipped'}`).join('\n')}`);
   }
-  for (const s of STATUSES) {
-    const of = own.filter(t => t.fm.status === s);
-    if (of.length) parts.push(`${s.toUpperCase()} (${of.length})\n${of.map(t => `  ${padId(t.fm.id)}  ${t.fm.title}`).join('\n')}`);
+  const list = (name, of) => { if (of.length) parts.push(`${name} (${of.length})\n${of.map(t => `  ${padId(t.fm.id)}  ${t.fm.title}`).join('\n')}`); };
+  for (const s of STATUSES) if (!(standing && s === 'done')) list(s.toUpperCase(), own.filter(t => t.fm.status === s));
+  if (standing) { // 0792: in place of every ticket it has ever shipped
+    const { current, last } = shippedByWeek(own), those = ids => own.filter(t => ids.includes(padId(t.fm.id)));
+    parts.push(shippedLine(current.length, last.length));
+    list('SHIPPED THIS WEEK', those(current));
+    list('SHIPPED LAST WEEK', those(last));
   }
   if (!own.length) parts.push('No tickets.');
   const runs = runsOf(repo), done = own.filter(t => t.fm.status === 'done' && Number.isFinite(Date.parse(t.fm.finished)));

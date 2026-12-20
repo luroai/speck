@@ -810,17 +810,18 @@ function streamRows(state, tickets) {
 }
 // 0788: the project's active initiatives, each { id, title, done, of, cancelled, measure }: how many of its tickets are done, out
 // of how many, and how many of those were cancelled, so one that can't reach all of them says why. 0789: and its
-// latest reading against its target, '' when it has no measure.
+// latest reading against its target, '' when it has no measure. 0792: a standing one, which has no end, also has
+// `shipped`, how many of its tickets shipped this week, null for any other.
 function initiativeRows(state) {
   return (state && Array.isArray(state.initiatives) ? state.initiatives : []).filter(i => i && typeof i.id === 'string' && i.id && i.status === 'active').map(i => {
     const groups = i.tickets && typeof i.tickets === 'object' ? i.tickets : {}, n = s => (Array.isArray(groups[s]) ? groups[s].length : 0);
-    return { id: i.id, title: String(i.title || i.id), done: n('done'), of: Object.keys(groups).reduce((sum, s) => sum + n(s), 0), cancelled: n('cancelled'), measure: measureLine(i) };
+    return { id: i.id, title: String(i.title || i.id), done: n('done'), of: Object.keys(groups).reduce((sum, s) => sum + n(s), 0), cancelled: n('cancelled'), shipped: i.type === 'standing' ? Number(i.shipped_this_week) || 0 : null, measure: measureLine(i) };
   });
 }
-function measureLine({ measure: m, latest, reached }) {
+function measureLine({ measure: m, latest, reached, on_target: on }) {
   if (!m || typeof m.target !== 'number') return '';
   const unit = typeof m.unit === 'string' ? m.unit : '', amount = n => `${Math.abs(n) < 1000 ? Number(n.toPrecision(4)) : Math.round(n)}${unit && unit !== '%' ? ' ' : ''}${unit}`;
-  return `${latest && typeof latest.value === 'number' ? amount(latest.value) : 'No reading yet'}, target ${amount(m.target)}${reached === true ? ': reached' : ''}`;
+  return `${latest && typeof latest.value === 'number' ? amount(latest.value) : 'No reading yet'}, target ${amount(m.target)}${typeof on === 'boolean' ? `: ${on ? 'on' : 'off'} target` : reached === true ? ': reached' : ''}`;
 }
 // 0188: board `old`, which the panel named `have`, with the update `d` applied (boardDelta's, scripts/board-feed.mjs), or
 // null when it can't be, such as an update to another board. 0783: here, as the full-screen board applies them too.
