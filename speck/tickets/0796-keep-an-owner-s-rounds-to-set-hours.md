@@ -46,6 +46,7 @@ An initiative can keep its owner's rounds to set hours.
 
 ## Notes
 - Needs only 0793. It adds owner settings beside those 0794 and 0795 add, in different lines.
+- Failing before this build: not checked
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
