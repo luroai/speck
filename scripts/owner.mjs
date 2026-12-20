@@ -103,7 +103,8 @@ export const inAnyRound = (env = process.env) => !!env[TOKEN_ENV];
 // ---------- records of past rounds ----------
 
 const recordsFile = (repo, id) => path.join(ownersDir(repo), `${id}.rounds.json`);
-// Initiative `id`'s rounds, newest first: { started, finished, agent, model, cost_usd, tokens, tickets, result, why }.
+// Initiative `id`'s rounds, newest first: { started, finished, agent, model, cost_usd, tokens, tickets, result, why }, and
+// from 0797 on, decided: what its note said it decided.
 export function readRounds(repo, id) {
   const v = readJson(recordsFile(repo, id));
   return Array.isArray(v) ? v.filter(r => isObject(r) && Number.isFinite(Date.parse(r.started))).sort((a, b) => Date.parse(b.started) - Date.parse(a.started)) : [];

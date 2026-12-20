@@ -1,7 +1,7 @@
 'use strict';
 // 0783: the full-screen board, for a wall display or a tablet beside a desk: a column for each status with a card for
 // every ticket in play, kept up to date and the screen kept awake with nobody touching it. It only shows: nothing here
-// changes a ticket. It follows the panel's event stream and board as the panel's own page does (panel.js), and loads
+// changes a ticket, apart from an initiative's view (0797), which changes the initiative's settings. It follows the panel's event stream and board as the panel's own page does (panel.js), and loads
 // after the panel's model (panel-model.js), which says what each ticket is doing and whether it needs you. Everything is
 // inside this function, so none of its names can clash with the model's.
 (() => {
@@ -66,6 +66,16 @@
   // tickets is, or it ends. The buttons are made again only when the initiatives change, so one in use keeps the focus.
   let chosen = '', bar = null;
   const choose = id => { chosen = chosen === id ? '' : id; draw(); };
+  // 0797: and opens its view (initiative-view.js) beside the board, which shows and changes its settings with the key
+  // the panel gave this page, until it's chosen again, All tickets is, the view is closed or the initiative ends.
+  let view = null;
+  async function send(where, body) {
+    const key = $('speck-token').content;
+    const res = await fetch(where, { method: 'POST', cache: 'no-store', headers: { 'X-Speck-Token': key || '' }, body });
+    let got = null;
+    try { got = await res.json(); } catch { /* said as a failure */ }
+    return { ok: !!res.ok, body: got };
+  }
   function drawInitiatives() {
     const rows = initiativeRows(state), box = $('board-initiatives'), key = JSON.stringify(rows.map(r => r.id));
     if (!rows.some(r => r.id === chosen)) chosen = '';
@@ -91,6 +101,8 @@
   function draw() {
     if (!state) return;
     drawInitiatives();
+    if (!view) view = initiativeViewOf($('initiative-view'), { send, close: () => choose(chosen) });
+    view.show(chosen ? list(state.initiatives).find(i => i && i.id === chosen) || null : null);
     const m = panelModel(state), tickets = [...m.drafts, ...m.queue].filter(t => !chosen || t.initiative === chosen), rows = streamRows(state, tickets), box = $('board');
     box.className = rows.length ? 'by-stream' : '';
     if (rows.length) { columns = null; return drawRows(rows, box); }

@@ -12,6 +12,7 @@
 <meta name="theme-color" content="#FFFFFF">
 <title>{{repo}} · speck board</title>
 <meta name="speck-panel" id="speck-panel" content="{{panel}}">
+<meta name="speck-token" id="speck-token" content="{{token}}">
 <script>
 // The look chosen in the panel in this browser, or else the computer's light or dark setting, followed as either changes.
 (() => {
@@ -30,16 +31,19 @@
 </script>
 <link rel="stylesheet" href="panel-base.css">
 <link rel="stylesheet" href="board.css">
+<link rel="stylesheet" href="initiative-view.css">
 </head>
 <body>
 <p id="board-notice" role="status" hidden></p>
 <div id="board-initiatives" role="group" aria-label="Initiatives" hidden></div>
+<aside id="initiative-view" role="region" hidden></aside>
 <div id="board" role="main" aria-label="{{repo}}'s board"></div>
 <div id="board-tools">
   <button id="board-full" type="button" hidden>Full screen</button>
   <a href="./">Back to the panel</a>
 </div>
 <script src="panel-model.js"></script>
+<script src="initiative-view.js"></script>
 <script src="board.js"></script>
 </body>
 </html>

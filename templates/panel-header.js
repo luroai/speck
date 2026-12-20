@@ -312,7 +312,8 @@ function openAskedTicket(m) {
   let v = null;
   try { v = JSON.parse(kept); } catch { return; }
   // 0757: at speck serve's address with this project's panel the only one running, it's the one chosen there
-  if (!v || !state || !(state.projects ? v.port === state.projects.self : atServe)) return;
+  // 0797: one kept by the full-screen board, from an initiative's view, is this panel's own, as the board is
+  if (!v || !state || !(v.from === 'board' || (state.projects ? v.port === state.projects.self : atServe))) return;
   if (typeof v.note === 'string') return openAskedNote(v.note, m);
   if (v.from === 'floor') floorBack = String(v.id);
   openTicket(String(v.id), m);
