@@ -1,7 +1,7 @@
 ---
 id: "0798"
 title: "Prepare release 1.11.0"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -22,11 +22,12 @@ created: 2026-12-20
 built_on: "0797"
 started: "2026-12-20T23:28:30.878Z"
 approved: "2026-12-20T23:36:28.029Z"
+finished: "2026-12-20T23:42:06.804Z"
 
 ---
 # 0798 · Prepare release 1.11.0
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 Since 1.10.0, an initiative can be standing, can have an owner that writes its next tickets in rounds, can let that owner set tickets ready under a standing approval within a budget and set hours, and can be changed from the command line and the panel. Anyone updating speck still gets 1.10.0.
