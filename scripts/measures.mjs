@@ -66,15 +66,23 @@ export function addReading(at, id, reading) {
 // Whether `reading` meets the measure's target in its direction.
 export const reachedBy = (m, reading) => (m.direction === 'up' ? reading.value >= m.target : reading.value <= m.target);
 
+// What the `latest` reading (or null) says: whether it has `reached` the target or, for a standing initiative, which
+// never does, whether it's `on_target`, null with no reading (0792).
+export function metBy(m, latest, standing) {
+  const met = !!latest && reachedBy(m, latest);
+  return standing ? { reached: false, on_target: latest ? met : null } : { reached: met };
+}
+
 // How far initiative `id`'s measure `m` (or null) has got, as `speck status --json` gives it.
 const SHOWN = 50;
-export function measureView(at, id, m) {
+export function measureView(at, id, m, standing = false) {
   const measures = m ? readReadings(at, id).slice(-SHOWN) : [], latest = measures.at(-1) ?? null;
-  return { measure: m, measures, latest, reached: !!latest && reachedBy(m, latest) };
+  return { measure: m, measures, latest, ...metBy(m, latest, standing) };
 }
 
 const amount = (n, unit) => `${n}${unit && unit !== '%' ? ' ' : ''}${unit}`;
 // The latest reading against the target, in words.
-export function againstTarget({ measure: m, latest, reached }) {
-  return `${latest ? amount(latest.value, m.unit) : 'No reading yet'}, target ${m.direction === 'up' ? 'at least' : 'at most'} ${amount(m.target, m.unit)}${reached ? ': reached' : ''}`;
+export function againstTarget({ measure: m, latest, reached, on_target: on }) {
+  const says = typeof on === 'boolean' ? `: ${on ? 'on' : 'off'} target` : reached ? ': reached' : '';
+  return `${latest ? amount(latest.value, m.unit) : 'No reading yet'}, target ${m.direction === 'up' ? 'at least' : 'at most'} ${amount(m.target, m.unit)}${says}`;
 }

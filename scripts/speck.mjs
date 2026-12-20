@@ -496,7 +496,7 @@ const HELP = `speck: Plan in ten minutes. Come back to it shipped.
   speck detect                        print what setup needs to know about this folder and machine, as JSON
   speck agents [--json]               every agent speck knows: whether it's yours, installed and signed in (or has its key), its models and its latest usage; speck agents add|remove <agent> changes this machine's list of your agents
   speck new <title> [--source=path] [--stream=<id>] [--initiative=<id>]   create the next numbered draft ticket (--stream: in that work stream; --initiative: linked to that initiative)
-  speck initiative new "<title>"      create an initiative, a goal tickets link to, in speck/initiatives/ (speck initiative list: list them, with their tickets counted by status)
+  speck initiative new "<title>" [--standing]   create an initiative, a goal tickets link to, in speck/initiatives/ (--standing: work that goes on with no end; speck initiative list: list them, with their tickets counted by status)
   speck initiative show <id>          its goal, its measure's readings, its tickets by status and what shipped in each of the last eight weeks
   speck initiative measure <id>       take a reading of its measure now (speck run takes one after each of its tickets ships, or once a day)
   speck initiative set <id> <key> <value>   change one of its settings, such as status or measure.target, and commit its file (an unknown key lists them all)

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { SpeckError, loadConfig, parseTicket, sh, stripComment, yamlValue } from './core.mjs';
 import { commitTicketOnly } from './close.mjs';
-import { FOLDER, USAGE, readInitiatives } from './initiatives.mjs';
+import { FOLDER, USAGE, initiativeShape, readInitiatives } from './initiatives.mjs';
 import { SETTINGS, refusalOf, settingValue } from './initiative-settings.mjs';
 
 // What a block is given when setting one of its fields makes it, for a field that has a usual value.
@@ -114,6 +114,9 @@ export function setInitiative(repo, [id, key, ...rest]) {
     if (commit.status !== 0) throw new SpeckError(`Couldn't commit ${rel}, so nothing changed:\n${(commit.stderr || commit.stdout || '').trim().split('\n').slice(-5).join('\n')}\nFix that, then run this again.`);
   }
   console.log(text === raw ? `${id} ${key} is already ${value === '' ? 'blank' : value}` : value === '' ? `${id} ${key} is now blank` : `${id} ${key} → ${value}`);
+  // 0792: such as the Done when that a standing initiative made a goal hasn't got.
+  const had = key === 'type' ? initiativeShape(id, raw) : [], needs = key === 'type' ? initiativeShape(id, text).filter(e => !had.includes(e)) : [];
+  if (needs.length) console.log(`It needs fixing in ${rel} now: ${needs.join(' ')}`);
   const missing = field && settingValue(now, { key: name, type: 'remove' }) ? SETTINGS.filter(x => x.key.startsWith(`${name}.`) && !x.blank && settingValue(now, x) === '').map(x => x.key) : [];
   if (missing.length) console.log(`Its ${name} still needs ${missing.join(' and ')} before speck can use it: speck initiative set ${id} ${missing[0]} <value>`);
 }
