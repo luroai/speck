@@ -12,7 +12,7 @@ import { agentRefusal } from './owner-round.mjs';
 import { checkWidening } from './owner-ready.mjs'; // 0794
 
 // A number is written bare: a measure's target, and a limit that isn't blank (0794).
-const bareNumber = (s, value) => s.type === 'number' || (s.type === 'count' && value !== '');
+const bareNumber = (s, value) => s.type === 'number' || (['count', 'money', 'percent'].includes(s.type) && value !== ''); // 0795: and a budget's
 
 // What a block is given when setting one of its fields makes it, for a field that has a usual value.
 const NEW_BLOCK = { measure: { direction: 'up' } };

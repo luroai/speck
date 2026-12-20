@@ -51,6 +51,8 @@ An initiative has a budget: its owner sees what is left, and speck holds the ini
 - A held ticket's wait is shown the way a ticket waiting on `after:` is shown.
 - speck (2026-12-20 22:38 UTC) resumed its build: Run speck start 0795 again. Ticket 0794, which it waits for, is now approved, so if speck start accepts it, build 0795 as normal. If speck start still refuses, change nothing and end, saying exactly what it said.. Why: The build was started while 0794, which this ticket must follow, was still in review, so speck refused to begin it and nothing was changed; 0794 has since been approved, so the build can now start by itself.
 - Failing before this build: none
+- Self-check: `speck check` now names a budget value put in by hand that can't be read (it held nothing silently before), with a test.
+- Pictures: none needed: the panel and pages are unchanged; the budget shows in `speck status`, `speck initiative show`, `speck owner budget` and `speck status --json`.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->

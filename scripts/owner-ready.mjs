@@ -10,6 +10,7 @@ import { lintTicket } from './lint.mjs';
 import { readInitiatives, ticketInitiative } from './initiatives.mjs';
 import { countOf, ownerOf, settingValue } from './initiative-settings.mjs';
 import { inAnyRound, ownerTickets, thisRound } from './owner.mjs';
+import { budgetText, budgetView, clearsText } from './budget.mjs'; // 0795
 
 
 const WEEK_MS = 7 * 864e5;
@@ -74,6 +75,8 @@ export function ownerReady(repo, id, { env = process.env, now = Date.now() } = {
   if (max.max_open !== null && open + 1 > max.max_open) throw new SpeckError(`initiative "${r.initiative}" already has ${open} ticket${open === 1 ? '' : 's'} ready or being built, and owner.max_open is ${max.max_open}, so ${pad} stays a draft. Nothing changed.`);
   const week = ownerReadies(all).filter(x => x.initiative === r.initiative && now - Date.parse(x.at) <= WEEK_MS).length;
   if (max.max_per_week !== null && week + 1 > max.max_per_week) throw new SpeckError(`initiative "${r.initiative}"'s owner has set ${week} ticket${week === 1 ? '' : 's'} ready in the last seven days, and owner.max_per_week is ${max.max_per_week}, so ${pad} stays a draft. Nothing changed.`);
+  const b = budgetView(repo, cfg, it, all, now); // 0795: nor while its budget holds its new work
+  if (b.held) throw new SpeckError(`initiative "${r.initiative}"'s budget holds its new work: ${b.why}, so ${pad} stays a draft and ${clearsText(b)}. Nothing changed.`);
   const branch = sh('git', ['symbolic-ref', '--short', '-q', 'HEAD'], { cwd: repo }).stdout.trim();
   if (branch !== cfg.base_branch) throw new SpeckError(`This checkout is ${branch ? `on "${branch}"` : 'not on a branch'}, not ${cfg.base_branch}, so setting ${pad} ready would commit it to the wrong branch. Nothing changed.`);
 
@@ -89,9 +92,20 @@ export function ownerReady(repo, id, { env = process.env, now = Date.now() } = {
   console.log(`${pad} status → ready, under initiative "${r.initiative}"'s standing approval`);
 }
 
+// 0795: speck owner budget [<initiative>]: what's left of an initiative's budget. In a round, the round's initiative.
+export function ownerBudget(repo, id, { env = process.env, now = Date.now() } = {}) {
+  const r = inAnyRound(env) ? thisRound(repo, { env }) : null, want = id || r?.initiative;
+  if (!want) throw new SpeckError('Usage: speck owner budget <initiative>   (in an owner\'s round, the initiative can be left out)');
+  const it = readInitiatives(repo).find(i => i.id === want);
+  if (!it) throw new SpeckError(`No initiative "${want}" in speck/initiatives/. \`speck initiative list\` lists them.`);
+  console.log(budgetText(want, budgetView(repo, loadConfig(repo), it, listTickets(repo), now), now));
+}
+
+const OWNER_USAGE = 'Usage: speck owner ready <ticket>   (in an owner\'s round, under its initiative\'s standing approval), or speck owner budget [<initiative>]';
 // speck owner <sub> …
 export function cmdOwner(args) {
   const [sub, id, ...rest] = args;
-  if (sub !== 'ready' || rest.length) throw new SpeckError('Usage: speck owner ready <ticket>   (in an owner\'s round, under its initiative\'s standing approval)');
+  if (sub === 'budget' && !rest.length) return ownerBudget(findRepoRoot(), id);
+  if (sub !== 'ready' || rest.length) throw new SpeckError(OWNER_USAGE);
   return ownerReady(findRepoRoot(), id);
 }

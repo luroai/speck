@@ -17,6 +17,7 @@ import { FOREMAN_AGENTS, foremanArgv, foremanCantStart, foremanProvider } from '
 import { providerNamed } from './provider-review.mjs';
 import { knownProviders } from './custom-providers.mjs';
 import { busyOf, heldBack } from './owner-hours.mjs'; // 0796
+import { budgetText, budgetView } from './budget.mjs'; // 0795
 import { TOKEN_ENV, addRound, claimRound, inAnyRound, noteRound, ownerDue, ownerTickets, ownersDir, readRounds, refuseInRound, releaseRound, runningRound, shippedOf, thisRound } from './owner.mjs';
 
 const CLI = fileURLToPath(new URL('./speck.mjs', import.meta.url));
@@ -49,14 +50,23 @@ export function ownerBrief(at, it, since, agent = 'claude') {
     `Its measure's latest readings: ${readings.length ? readings.map(r => `${r.value} (${r.at.slice(0, 10)}${r.after ? `, after ${r.after}` : ''})`).join('; ') : 'none'}`, '',
     `Its tickets by status:\n${byStatus.join('\n') || 'none yet'}`, '',
     `Shipped since ${since === null ? 'it began (this is its first round)' : `your last round started (${utc(since)})`}: ${shipped.length ? shipped.map(t => `${padId(t.fm.id)} ${t.fm.title}`).join('; ') : 'nothing'}`, '',
+    budgetOfBrief(at, it), '', // 0795
     'In this round you may:',
     `- ${cli} new "<title>" --initiative=${it.id}   make a draft ticket towards it, of any kind and risk, then fill it in`,
     '- edit the draft tickets marked (yours) above, and write idea notes in speck/ideas/',
     // 0794: its standing approval, when the user has turned it on
     ...(it.owner?.ready ? [`- ${cli} owner ready <ticket>   set a draft you wrote ready: the user has given this initiative a standing approval (owner.ready on)${[it.owner.max_open !== null ? `, with at most ${it.owner.max_open} of its tickets ready or being built at once` : '', it.owner.max_per_week !== null ? `, at most ${it.owner.max_per_week} set ready in seven days` : ''].join('')}`] : []),
+    `- ${cli} owner budget   see what's left of its budget again`,
     `- end with ${cli} initiative note ${it.id} --read="<what you read>" --decided="<what you decided>" [--none="<why you made no tickets>"]`,
     `speck commits your tickets, notes and the round's entry once you end. Never set a ticket ready${it.owner?.ready ? ' any other way' : ' (its standing approval, owner.ready, is off)'}, ship, cancel a ticket you didn't create, answer a blocked question, change the initiative's settings, merge, push or change any code.`,
   ].join('\n');
+}
+
+// 0795: its budget, as `speck owner budget` prints it.
+function budgetOfBrief(at, it) {
+  let cfg = {};
+  try { cfg = loadConfig(at); } catch { /* the builder's default */ }
+  return budgetText(it.id, budgetView(at, cfg, it, listTickets(at)));
 }
 
 // The command that starts initiative `it`'s owner with `brief`: as speck starts the watch agent (foremanArgv), on the
@@ -243,6 +253,7 @@ export function ownerQueue({ repo, readConfig, say = console.log, launch = launc
       if (!at || runningRound(at)) return;
       for (const i of readInitiatives(at)) {
         if (!i.owner?.agent || !ownerDue(i, readRounds(at, i.id), shippedOf(tickets, i.id), now(), busyOf(tickets)).due || heldAgent(i.owner.agent)) continue; // 0796: and its hours
+        if (budgetView(at, readConfig(), i, listTickets(at), now()).held) continue; // 0795: nor while its budget holds it
         going = i.id;
         say(`Starting the round of initiative "${i.id}", whose owner is ${i.owner.agent}.`);
         try {
