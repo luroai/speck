@@ -1,7 +1,7 @@
 ---
 id: "0793"
 title: "Give an initiative an owner that works in rounds"                # one outcome, no "and"
-status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -19,11 +19,13 @@ reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low 
 source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: ["0792"]                # ticket ids that must be done first
 created: 2026-12-20
+built_on: "0792"
+started: "2026-12-20T21:37:56.116Z"
 
 ---
 # 0793 · Give an initiative an owner that works in rounds
 
-**Status:** 📋 ready
+**Status:** 🔨 building
 
 ## Problem
 An initiative moves only when the user comes back to it: someone has to read what shipped, decide what it means and write the next tickets. Between visits it stands still, however clear the next step is.
