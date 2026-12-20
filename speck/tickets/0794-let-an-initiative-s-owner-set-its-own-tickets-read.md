@@ -50,6 +50,8 @@ The user can give an initiative a standing approval, so its owner sets its own t
 - A week is the last seven days.
 - `speck owner` commands check the round's token, as 0793's refusals do.
 
+- Failing before this build: not checked
+
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
 
