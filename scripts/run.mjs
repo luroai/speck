@@ -9,7 +9,7 @@ import { resumeFor, resumedRecord, handBackQueue } from './hand-back.mjs';
 import { goWithQueue, newBuildKeeps } from './go-with.mjs';
 import { foremanFixQueue } from './foreman-fix.mjs'; import { afterWait, clashTips } from './built-on.mjs'; import { cancelledQueue } from './cancelled-build.mjs'; // 0675. 0686
 import { fullSuiteQueue } from './full-suite.mjs'; import { measureQueue } from './initiative-measure.mjs'; // 0789
-import { foremanAgentQueue, buildStuck } from './foreman-agent.mjs';
+import { foremanAgentQueue, buildStuck } from './foreman-agent.mjs'; import { ownerQueue } from './owner-round.mjs';
 import { readyAgentsEvery } from './your-agents.mjs';
 import { fillSession, timedArgv } from './codex-build.mjs';
 import { countStop, sleepQueue, sleepWatch } from './stop-wait.mjs';
@@ -391,7 +391,7 @@ function runOn(worker) {
   const cancels = cancelledQueue({ repo, readConfig: () => loadConfig(repo) }), handBacks = handBackQueue({ repo, cfg, settings, running, startBuild, saveRecord, resumeHint, runs: () => runsDir(repo), fill, heldBuild }); // 0686: cancels, for a ticket its build cancelled on its branch
   const goWiths = goWithQueue({ repo, cfg, settings, running, startBuild, saveRecord, resumeHint, runs: () => runsDir(repo), heldBuild }); // 0284
   const sleeps = sleepQueue({ repo, readConfig: () => loadConfig(repo), running, runs: () => runsDir(repo), watch: sleepWatch({ pollMs }) }); // 0344
-  const foremanFixes = foremanFixQueue({ repo, running, readConfig: () => loadConfig(repo) }), fullRuns = fullSuiteQueue({ repo, readConfig: () => loadConfig(repo) }), measures = measureQueue({ repo, readConfig: () => loadConfig(repo) }); // 0789. 0286. 0630: the full suite on the base branch
+  const foremanFixes = foremanFixQueue({ repo, running, readConfig: () => loadConfig(repo) }), fullRuns = fullSuiteQueue({ repo, readConfig: () => loadConfig(repo) }), measures = measureQueue({ repo, readConfig: () => loadConfig(repo) }), owners = ownerQueue({ repo, readConfig: () => loadConfig(repo), heldAgent: agent => limits.holdsAgent(agent) }); // 0789. 0793: an initiative owner's rounds. 0286. 0630: the full suite on the base branch
   const agents = foremanAgentQueue({ repo, runs: () => runsDir(repo), readConfig: () => loadConfig(repo), cfg, settings, running, startBuild, ships, heldBuild, heldAgent: agent => limits.holdsAgent(agent), agentLimited: (agent, log) => limits.agentEnded(agent, log), readyAgents: readyAgentsEvery(repo) }); // 0287: the Foreman agent, for stops speck has no steps for. 0637: on another of your agents while its own is held
 
   const switchWhenIdle = codeSwitch({ worker, code, busy: () => ships.running(), launched: () => [...launched], running: () => [...running],
@@ -450,7 +450,7 @@ function runOn(worker) {
     adoptSeen(tickets); sleeps.check(tickets); // 0344: time asleep since the last check isn't build time for builds in hand through it
     limits.check(tickets); standIns.check(); // 0622: once Claude's usage limit has reset, each build that stopped on it, before anything else takes a slot
     if (prs) prs.check(tickets); else ships.check(tickets);
-    measures.check(tickets); fullRuns.check(); foremanFixes.check(tickets); // 0630: a full run of the base branch's newest commit. 0286: the Foreman takes the recommendation of each blocked ticket it may, for goWiths to resume
+    measures.check(tickets); owners.check(tickets); fullRuns.check(); foremanFixes.check(tickets); // 0630: a full run of the base branch's newest commit. 0286: the Foreman takes the recommendation of each blocked ticket it may, for goWiths to resume
     goWiths.check(tickets); // 0284: blocked tickets you went with the recommendation for, before any killed build's resume
     agents.check(tickets); // 0287: the Foreman agent's next look, and the builds it asked to resume
     // Builds that were killed with their ticket in hand: each resumed once.
