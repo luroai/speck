@@ -1,7 +1,7 @@
 ---
 id: "0796"
 title: "Keep an owner's rounds to set hours"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: ["0793"]                # ticket ids that must be done first
 created: 2026-12-20
 built_on: "0793"
 started: "2026-12-20T22:03:21.763Z"
+approved: "2026-12-20T22:20:33.052Z"
 
 ---
 # 0796 · Keep an owner's rounds to set hours
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 Some rounds should run only when the user isn't working, such as housekeeping overnight, so they don't take build slots and usage during the day. An owner's rounds can't be kept to a time of day.
@@ -62,9 +63,15 @@ Worth keeping an eye on: an owner's round now also saves the changes it makes to
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): changes requested: F1 The owner is told to leave the remaining notes as they are, but the next paragraph says it still counts as in step 5.; F2 The documentation example test requires the exact heading '## How to work towards it' and exact adjacent YAML/Markdown block layout through its regular expression.
+Round 2 (codex): approve.
 
 ## Delivery log
+- Review rounds: 2
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 169,719
+- Elapsed since build started: 17 min
+- Changed lines: 239 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 Follow-ups:
 - Saved to the inbox: speck/ideas/2026-12-20-show-an-owner-s-next-round-in-local-time.md (status gives an owner's times in UTC while its hours are local).
