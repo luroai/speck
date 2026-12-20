@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { spawn } from 'node:child_process';
 import { env } from './panel.mjs';
 import { speckProcess } from './cli.mjs';
 import { initiative } from './initiatives.mjs';
@@ -26,6 +27,7 @@ const speck = (...a) => { const r = spawnSync(process.execPath, [process.env.OWN
 const mode = process.env.OWNER_MODE;
 if (mode === 'fail') process.exit(3);
 if (mode === 'sleep') setTimeout(() => {}, 600000);
+else if (mode === 'cancel') { speck('cancel', process.env.OWNER_CANCEL, 'no longer needed'); speck('initiative', 'note', 'alpha', '--read=its tickets', '--decided=drop one', '--none=it only dropped one'); }
 else if (mode === 'limit') { console.log(JSON.stringify({ type: 'rate_limit_event', rate_limit_info: { status: 'rejected', resetsAt: 4070908800 } })); process.exit(1); }
 else {
   speck('new', 'Next step', '--initiative=alpha');
@@ -47,4 +49,18 @@ export function roundOf(r, id = 'alpha') {
   const token = crypto.randomUUID();
   fs.writeFileSync(path.join(ownersDir(r.dir), 'running.json'), JSON.stringify({ initiative: id, token, pid: process.pid, started: new Date().toISOString(), tickets: [] }));
   return { env: { SPECK_OWNER_ROUND: token }, end: () => releaseRound(r.dir, token) };
+}
+
+// Starts `n` processes that each try, at the same moment, to take the round of `repo`, holding it a while once they
+// have, and resolves with how many got it.
+export async function claimAtOnce(repo, n) {
+  const owner = path.resolve(import.meta.dirname, '..', '..', 'scripts', 'owner.mjs'), at = Date.now() + 1500;
+  const code = `const { claimRound } = await import(${JSON.stringify(owner)}); while (Date.now() < ${at}); const got = claimRound(${JSON.stringify(repo)}, { initiative: 'alpha', token: crypto.randomUUID(), pid: process.pid, started: new Date().toISOString(), tickets: [] }); console.log(got ? 'got' : 'busy'); await new Promise(r => setTimeout(r, 1500));`;
+  const outs = await Promise.all(Array.from({ length: n }, () => new Promise(resolve => {
+    const child = spawn(process.execPath, ['--input-type=module', '-e', code], { env, stdio: ['ignore', 'pipe', 'inherit'] });
+    let out = '';
+    child.stdout.on('data', d => { out += d; });
+    child.on('exit', () => resolve(out.trim()));
+  })));
+  return outs.filter(o => o === 'got').length;
 }

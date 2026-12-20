@@ -5,6 +5,7 @@
 // `speck status` says of it. The round itself is owner-round.mjs's.
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { SpeckError, padId } from './core.mjs';
 import { sharedCacheDir } from './turns.mjs';
 import { pidAlive } from './run-switch.mjs';
@@ -29,20 +30,40 @@ const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
 // held it has ended.
 export function runningRound(repo, alive = pidAlive) {
   const r = readJson(path.join(ownersDir(repo), RUNNING));
-  if (!isObject(r) || typeof r.initiative !== 'string' || typeof r.token !== 'string') return null;
-  return Number.isInteger(r.pid) && alive(r.pid) ? { ...r, tickets: Array.isArray(r.tickets) ? r.tickets.map(String) : [] } : null;
+  return liveRound(r, alive) && typeof r.initiative === 'string' ? { ...r, tickets: Array.isArray(r.tickets) ? r.tickets.map(String) : [] } : null;
 }
 
-// Takes the project's one round for `initiative`: the round it was given, or null when another is running. One whose
-// process has ended is taken over.
+// Takes the project's one round for `initiative`: the round it was given, or null when another is running. The file is
+// written whole beside it and linked into place, so no one ever reads it half written, and a link fails when another
+// claimant got there first. One left by a process that has ended is removed under a second lock, and only while it's
+// still the one that was seen, so no claimant ever removes another's live round.
 export function claimRound(repo, round, alive = pidAlive) {
-  const file = path.join(ownersDir(repo), RUNNING);
-  for (let i = 0; i < 3; i++) {
-    try { fs.writeFileSync(file, `${JSON.stringify(round, null, 2)}\n`, { flag: 'wx' }); return round; } catch (e) { if (e.code !== 'EEXIST') throw e; }
-    if (runningRound(repo, alive)) return null;
-    fs.rmSync(file, { force: true }); // left by a round whose process has ended
+  const dir = ownersDir(repo), file = path.join(dir, RUNNING), tmp = `${file}.${process.pid}.${crypto.randomUUID()}.tmp`;
+  fs.writeFileSync(tmp, `${JSON.stringify(round, null, 2)}\n`);
+  try {
+    for (let i = 0; i < 3; i++) {
+      try { fs.linkSync(tmp, file); return round; } catch (e) { if (e.code !== 'EEXIST') throw e; }
+      const seen = readJson(file);
+      if (liveRound(seen, alive) || !reapStale(dir, file, seen)) return null;
+    }
+    return null;
+  } finally { fs.rmSync(tmp, { force: true }); }
+}
+const liveRound = (r, alive) => isObject(r) && typeof r.token === 'string' && Number.isInteger(r.pid) && alive(r.pid);
+// Removes `file` when it still holds `seen`, a round whose process has ended, under the lock running.reap: false when
+// another claimant holds that lock. One left for over 30 seconds by a process that ended while holding it is cleared.
+function reapStale(dir, file, seen) {
+  const reap = path.join(dir, 'running.reap');
+  try { fs.mkdirSync(reap); } catch (e) {
+    if (e.code !== 'EEXIST') throw e;
+    try { if (Date.now() - fs.statSync(reap).mtimeMs > 30000) fs.rmdirSync(reap); } catch { /* gone already */ }
+    return false;
   }
-  return null;
+  try {
+    const now = readJson(file);
+    if ((now?.token ?? null) === (seen?.token ?? null)) fs.rmSync(file, { force: true });
+    return true;
+  } finally { fs.rmSync(reap, { recursive: true, force: true }); }
 }
 export function releaseRound(repo, token) {
   const file = path.join(ownersDir(repo), RUNNING), r = readJson(file);

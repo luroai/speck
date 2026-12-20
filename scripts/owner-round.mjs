@@ -111,10 +111,13 @@ const changed = (at, rel) => !!(sh('git', ['status', '--porcelain', '--', rel], 
 function commitRound(at, cfg, id, ideasBefore) {
   const branch = (sh('git', ['symbolic-ref', '--short', '-q', 'HEAD'], { cwd: at }).stdout || '').trim();
   if (branch !== cfg.base_branch) return `the folder is on ${branch || 'no branch'}, not ${cfg.base_branch}`;
-  const mine = ownerTickets(at, id), tickets = listTickets(at).filter(t => mine.includes(padId(t.fm.id)) && t.fm.status === 'draft').map(t => path.relative(at, t.file));
-  const paths = [`${FOLDER}/${id}.md`, ...tickets, ...untrackedIdeas(at).filter(f => !ideasBefore.includes(f))].filter(p => changed(at, p));
+  // The owner's own tickets: each it made or changed while a draft, or cancelled, which moves it, so the path it left goes too.
+  const mine = ownerTickets(at, id), live = new Map(listTickets(at).map(t => [path.relative(at, t.file), t.fm.status]));
+  const tickets = (sh('git', ['status', '--porcelain', '--untracked-files=all', '--', 'speck/tickets'], { cwd: at }).stdout || '').split('\n').filter(Boolean).map(l => l.slice(3))
+    .filter(p => mine.includes(path.basename(p).slice(0, 4)) && (live.has(p) ? ['draft', 'cancelled'].includes(live.get(p)) : !fs.existsSync(path.join(at, p))));
+  const paths = [...new Set([`${FOLDER}/${id}.md`, ...tickets, ...untrackedIdeas(at).filter(f => !ideasBefore.includes(f))])].filter(p => changed(at, p) || tickets.includes(p));
   if (!paths.length) return '';
-  const add = sh('git', ['add', '--', ...paths], { cwd: at });
+  const add = sh('git', ['add', '-A', '--', ...paths], { cwd: at });
   const commit = add.status === 0 ? sh('git', ['commit', '-q', '-m', `speck: initiative ${id}: round`, '--', ...paths], { cwd: at }) : add;
   return commit.status === 0 ? '' : oneLine(commit.stderr || commit.stdout).slice(0, 300) || 'git refused';
 }

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './support/panel.mjs';
 import { initiative, repoWith } from './support/initiatives.mjs';
-import { owned, round, roundOf } from './support/owner.mjs';
+import { claimAtOnce, owned, round, roundOf } from './support/owner.mjs';
 import { readInitiatives } from '../scripts/initiatives.mjs';
 import { statusData } from '../scripts/speck.mjs';
 import { claimRound, ownerDue, ownerLine, readRounds, releaseRound } from '../scripts/owner.mjs';
@@ -85,6 +85,13 @@ test('0793 AC2: one round runs at a time in a project', () => {
   releaseRound(r.dir, 'd');
 });
 
+test('0793 AC2: of processes claiming the round at the same moment, only one gets it, a round left by an ended process or not', async () => {
+  const r = repo();
+  assert.equal(await claimAtOnce(r.dir, 8), 1, 'with none held');
+  fs.writeFileSync(path.join(r.dir, 'speck', '.cache', 'owners', 'running.json'), JSON.stringify({ initiative: 'beta', token: 'old', pid: 2 ** 22 + 7, started: iso(T0), tickets: [] }));
+  assert.equal(await claimAtOnce(r.dir, 8), 1, 'with one left by a process that has ended');
+});
+
 test('0793 AC2: speck run starts a round when one is due, one at a time, and nothing it does throws', () => {
   const r = repo(owned({ after_ship: 'true' }));
   const started = [], said = [], cfg = () => ({ base_branch: 'main' });
@@ -153,6 +160,18 @@ test('0793 AC2: a round that fails or times out is recorded, and one stopped by 
   assert.match(x.stdout, /failed: speck couldn't run it \(EISDIR\)/);
   assert.equal(readRounds(r.dir, 'alpha')[0].result, 'failed');
   assert.ok(!fs.existsSync(path.join(r.dir, 'speck', '.cache', 'owners', 'running.json')), 'and gave up its turn');
+});
+
+test('0793 AC4: a ticket the owner cancels in a later round is committed with that round, from where it was and where it went', () => {
+  const r = repo(owned());
+  ok(round(r, 'ok'));
+  const [id] = readRounds(r.dir, 'alpha')[0].tickets, was = r.g('ls-files', 'speck/tickets').split('\n').find(f => path.basename(f).startsWith(`${id}-`));
+  ok(round(r, 'cancel', { OWNER_CANCEL: id }));
+  assert.equal(r.g('status', '--porcelain', '--', 'speck'), '', 'nothing of the round is left uncommitted');
+  const files = r.g('show', '--name-status', '--no-renames', '--format=', 'HEAD');
+  assert.match(files, new RegExp(`^D\\s+${was}$`, 'm'));
+  assert.match(files, new RegExp(`^A\\s+speck/tickets/done/${id}-`, 'm'));
+  assert.match(r.text(), /- Tickets: none, because it only dropped one/);
 });
 
 test('0793 AC3: a round runs on speck-owner with the initiative\'s file, readings, tickets by status and what shipped since', () => {

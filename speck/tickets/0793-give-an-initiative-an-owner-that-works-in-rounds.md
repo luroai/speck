@@ -1,7 +1,7 @@
 ---
 id: "0793"
 title: "Give an initiative an owner that works in rounds"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -25,7 +25,7 @@ started: "2026-12-20T21:37:56.116Z"
 ---
 # 0793 · Give an initiative an owner that works in rounds
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 An initiative moves only when the user comes back to it: someone has to read what shipped, decide what it means and write the next tickets. Between visits it stands still, however clear the next step is.
@@ -66,3 +66,97 @@ An initiative can name an owner, an agent that speck starts in rounds to read wh
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · changes_requested</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "613aeb1629d661877b707075a0cddfde30a9e67c",
+    "session": "fresh",
+    "thread_id": "01a29575-9200-7c63-b055-b86a3202ded2",
+    "builder_response": "- Tests run: test/owner-0793.test.mjs test/initiative-set-0791.test.mjs test/setup-0107.test.mjs test/built-on-0674.test.mjs test/core.test.mjs test/initiatives-0788.test.mjs test/initiatives-0789.test.mjs test/panel-0481.test.mjs test/panel-decided-0568.test.mjs test/repo-speck-0122.test.mjs test/restart-0219.test.mjs test/worktrees.test.mjs (after one `--related` run, which brought in most of the suite because this branch carries 0792's approved work; its failures were from this change and are fixed, apart from a browser test, panel-0481, that passed on the re-run)\n- Existing tests changed, because this ticket extends what they pin exactly: test/initiative-set-0791.test.mjs (the list of initiative settings now has the five owner.* keys), test/initiatives-0788.test.mjs (each initiative's JSON now has `owner`), test/core.test.mjs (nine skills, with speck-owner), test/setup-0107.test.mjs (speck-owner is agent-only, like speck-watch).\n- Design: owner settings are owner.* in the initiative's frontmatter (initiative-settings.mjs). A round is a process, `speck initiative round <id>` (owner-round.mjs), which speck run starts detached when due (ownerQueue, one line in run.mjs) and you can run in the foreground. It takes the project's one round with an exclusive file (speck/.cache/owners/running.json, held by its pid), starts the owner as the watch agent is started (foremanArgv, on owner.agent/model/effort, with Claude Code also allowed to edit speck/tickets and speck/ideas), with a token in SPECK_OWNER_ROUND, ends it at 30 minutes, then writes the ## Rounds entry, commits the round's tickets, idea notes and entry on the base branch, and records the round in speck/.cache/owners/<id>.rounds.json. The token is checked against the running round (owner.mjs thisRound), never the agent's word.\n- Pictures: none, as nothing in the panel changes (0797 is the panel's view).\n",
+    "seconds": 29,
+    "usage": {
+      "input_tokens": 203184,
+      "cached_input_tokens": 149268,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 773,
+      "reasoning_output_tokens": 48
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 53916,
+      "cached": 149268,
+      "write": 0,
+      "output": 773
+    },
+    "cost_usd": 0.1304888,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-20T21:57:49.257Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "changes_requested",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "initiative-settings.mjs SETTINGS and initiative-set.mjs setInitiative implement all five settings; AC1 tests passed."
+      },
+      {
+        "id": 2,
+        "status": "fail",
+        "evidence": "owner.mjs claimRound has a concurrency race during lock creation and stale-lock removal; existing tests exercise sequential claims only."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "ownerBrief, speck-owner/SKILL.md and token-based checks implement the brief and command restrictions; AC3 tests passed."
+      },
+      {
+        "id": 4,
+        "status": "fail",
+        "evidence": "owner-round.mjs commitRound selects only draft tickets, so permitted cancellations are left uncommitted."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "ownerView and ownerLine supply JSON and textual status; docs/brief.md includes the owner example. Relevant reported tests passed."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "scripts/owner.mjs",
+        "issue": "claimRound creates running.json before its contents have been fully written. A concurrent claimant can read an empty or incomplete file, treat it as stale and remove it, allowing both rounds to run. Stale-file removal also has a check/remove race between competing claimants.",
+        "suggested_fix": "Use a locking protocol whose acquisition and stale-lock recovery cannot remove another claimant's live lock, and add a concurrent-process test.",
+        "state": "open"
+      },
+      {
+        "id": "F2",
+        "severity": "blocking",
+        "file": "scripts/owner-round.mjs",
+        "issue": "commitRound includes only owner-created tickets whose current status is draft. An owner may cancel its own ticket, but cmdCancel moves it without committing. The round therefore commits its entry while leaving the cancellation uncommitted, including the deletion of the original path for a previously committed draft.",
+        "suggested_fix": "Commit permitted cancellations, including both the original and destination paths, and test cancelling a draft created in an earlier round.",
+        "state": "open"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "Owner settings, round execution and status reporting are implemented with useful tests. Two issues need fixing: simultaneous starts can bypass the one-round limit, and an owner's ticket cancellations are left out of the round's commit."
+  }
+}
+```
+
+</details>
