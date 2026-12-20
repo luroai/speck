@@ -39,7 +39,7 @@ import { handedBack } from './hand-back.mjs'; import { buildSession, buildExit, 
 import { changesPending } from './changes-asked.mjs'; import { cmdChanges } from './changes.mjs';
 import { cmdApp } from './app.mjs'; import { checkStream, streamArg, streamsOf, ticketStream } from './streams.mjs'; /* 0784 */ import { SET_USAGE, BLANKABLE, setSeveralReady } from './set-ready.mjs'; // 0634, 0681
 import { startWaits, startedOn, mergeBuiltOn, markBuiltOn, builtOnWaiting, CancelledWhy } from './built-on.mjs'; // 0674
-import { baseCheckout, checkTicketInitiative, cmdLintInitiatives, initiativeArg, initiativesView, printActive, readInitiatives, ticketInitiative } from './initiatives.mjs'; import { cmdInitiative } from './initiative-measure.mjs'; import { NOT_READINGS } from './measures.mjs'; // 0788, 0789
+import { baseCheckout, checkTicketInitiative, cmdLintInitiatives, initiativeArg, initiativesView, printActive, readInitiatives, ticketInitiative } from './initiatives.mjs'; import { cmdInitiative } from './initiative-measure.mjs'; import { checkRoundCancel, checkRoundNew, checkRoundSet, noteRoundTicket, roundTicketText } from './owner.mjs'; /* 0793 */ import { NOT_READINGS } from './measures.mjs'; // 0788, 0789
 import { cmdBuiltOn } from './built-on-cancelled.mjs'; // 0710
 import { beginBoardCheck } from './closed-board.mjs'; // 0721
 
@@ -75,7 +75,7 @@ function cmdNew(args) {
   const types = args.filter(a => a === '--type' || a.startsWith('--type=')).map(a => a.slice(7));
   const badType = types.find(v => !TYPES.includes(v) || v !== types[0]);
   if (badType !== undefined) throw new SpeckError(`--type must be --type=bug or --type=fix, given once (got "${badType}"). Leave it out for any other ticket.`);
-  const type = types[0] || '', stream = streamArg(args, cfg), initiative = initiativeArg(args, repo); // 0784, 0788
+  const type = types[0] || '', stream = streamArg(args, cfg), initiative = initiativeArg(args, repo); checkRoundNew(repo, initiative); // 0784, 0788. 0793: a round's tickets serve its initiative
   // The source is checked before anything is written, so a mistyped path creates no ticket.
   // A note in speck/ideas/ that has already been filed in speck/ideas/done/ is found there.
   let sourceFile = source && path.resolve(repo, source);
@@ -98,13 +98,13 @@ function cmdNew(args) {
   text = setField(text, 'source', JSON.stringify(target && target !== path.resolve(repo, source) ? repoPath(repo, target) : source));
   if (type) text = setField(text, 'type', type);
   if (stream) text = setField(text, 'stream', stream);
-  if (initiative) text = setField(text, 'initiative', initiative);
+  if (initiative) text = roundTicketText(setField(text, 'initiative', initiative), initiative); // 0793: noted as its owner's in a round
   // A fix ticket mends a broken base branch, which holds up every ship, so it starts at priority 0, ahead of everything.
   if (type === 'fix') text = setField(text, 'priority', 0);
   text = syncHeader(setField(text, 'created', new Date().toISOString().slice(0, 10)));
   const file = path.join(ticketsDir(repo), `${id}-${slugify(title)}.md`);
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, text);
+  fs.writeFileSync(file, text); noteRoundTicket(repo, id); // 0793
   if (sourceFile) {
     if (STATUS_LINE.test(note)) {
       fs.writeFileSync(sourceFile, note.replace(STATUS_LINE, (_, head, value) => head + ticketedStatus(value, id)));
@@ -135,7 +135,7 @@ function cmdSet(args) {
   checkSetValue(key, value);
   const repo = findRepoRoot();
   const cfg = loadConfig(repo);
-  const t = findTicket(repo, id);
+  const t = findTicket(repo, id); checkRoundSet(repo, t, key); // 0793: in a round, only a draft its owner made
   checkNotBeingBuilt(repo, cfg, t);
   checkSetTicket(t, cfg, key, value);
   // Setting ready commits the ticket, as the panel does, since `speck start` and `speck run` need it committed on the
@@ -196,7 +196,7 @@ function cmdCancel(args) {
   if (!id) throw new SpeckError('Usage: speck cancel <id> "<reason>"');
   const reason = rest.join(' ').trim();
   const repo = findRepoRoot();
-  const t = findTicket(repo, id);
+  const t = findTicket(repo, id); checkRoundCancel(repo, t); // 0793
   // Every refusal comes before the first write, so a refused cancel changes nothing.
   if (blank(reason)) throw new SpeckError(`Give a reason: speck cancel ${t.fm.id} "<reason>".`);
   checkNotBeingBuilt(repo, loadConfig(repo), t, 'cancel');
@@ -500,6 +500,7 @@ const HELP = `speck: Plan in ten minutes. Come back to it shipped.
   speck initiative show <id>          its goal, its measure's readings, its tickets by status and what shipped in each of the last eight weeks
   speck initiative measure <id>       take a reading of its measure now (speck run takes one after each of its tickets ships, or once a day)
   speck initiative set <id> <key> <value>   change one of its settings, such as status or measure.target, and commit its file (an unknown key lists them all)
+  speck initiative round <id>         run a round of its owner now (owner.agent), which reads what shipped and writes the next tickets as drafts
   speck check <id>                    the ready check: check a ticket against the size rules, or an initiative's file by its id (no id: every initiative's)
   speck lint <id>                     another name for speck check, which still works
   speck set <id> <field> <value>      update a ticket field (status ready runs the ready check first and commits the ticket; priority "" clears it)

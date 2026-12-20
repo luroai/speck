@@ -1,0 +1,240 @@
+// 0793: an owner's round. `speck initiative round <id>` runs one in the foreground, and `speck run` starts the same
+// command in its own process when one is due (ownerQueue). A round takes the project's one round (owner.mjs), starts
+// the owner on the speck-owner skill with a brief, and ends it at the time limit. Then it writes the round's entry in
+// the initiative's ## Rounds section, commits that and the tickets and idea notes the round made, and records the round.
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { spawn, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { SpeckError, STATUSES, findRepoRoot, listTickets, loadConfig, padId, sh } from './core.mjs';
+import { FOLDER, baseCheckout, readInitiatives, ticketInitiative } from './initiatives.mjs';
+import { readReadings } from './measures.mjs';
+import { markRun, runProcesses } from './procs.mjs';
+import { builderSpend } from './spend.mjs';
+import { limitOfLog, keepUsageOfLog, RETRY_MS } from './usage-limit.mjs';
+import { FOREMAN_AGENTS, foremanArgv, foremanCantStart, foremanProvider } from './foreman-agent.mjs';
+import { providerNamed } from './provider-review.mjs';
+import { knownProviders } from './custom-providers.mjs';
+import { TOKEN_ENV, addRound, claimRound, inAnyRound, noteRound, ownerDue, ownerTickets, ownersDir, readRounds, refuseInRound, releaseRound, runningRound, shippedOf, thisRound } from './owner.mjs';
+
+const CLI = fileURLToPath(new URL('./speck.mjs', import.meta.url));
+// A round's time limit. SPECK_OWNER_ROUND_MS is for speck's own tests.
+const LIMIT_MS = 30 * 60000;
+const limitMs = () => (Number(process.env.SPECK_OWNER_ROUND_MS) > 0 ? Number(process.env.SPECK_OWNER_ROUND_MS) : LIMIT_MS);
+export const SKILL = agent => `${agent === 'codex' ? '.agents' : '.claude'}/skills/speck-owner/SKILL.md`;
+const oneLine = v => String(v ?? '').replace(/\s+/g, ' ').trim();
+const utc = ms => `${new Date(ms).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+// ---------- the brief ----------
+
+// What the owner of initiative `it` starts with, from the checkout `at`: its file, its measure's readings, its tickets
+// by status and what shipped since its last round started (`since`, ms, or null before its first).
+export function ownerBrief(at, it, since, agent = 'claude') {
+  const cli = 'node .speck/scripts/speck.mjs', file = `${FOLDER}/${it.id}.md`;
+  let text = '';
+  try { text = fs.readFileSync(path.join(at, file), 'utf8').trim(); } catch { /* said below */ }
+  const own = listTickets(at).filter(t => ticketInitiative(t.fm) === it.id), mine = ownerTickets(at, it.id);
+  const byStatus = STATUSES.map(s => [s, own.filter(t => t.fm.status === s)]).filter(([, l]) => l.length)
+    .map(([s, l]) => `${s.toUpperCase()} (${l.length})\n${l.map(t => `  ${padId(t.fm.id)}  ${t.fm.title}${mine.includes(padId(t.fm.id)) ? '  (yours)' : ''}`).join('\n')}`);
+  const shipped = own.filter(t => t.fm.status === 'done' && Number.isFinite(Date.parse(t.fm.finished)) && (since === null || Date.parse(t.fm.finished) > since));
+  const readings = readReadings(at, it.id).slice(-10);
+  return [
+    `You are the owner of initiative "${it.id}" (${it.title}). speck started this round for you to read what has shipped and write the next tickets towards it, as drafts the user reads before anything is built.`,
+    `Follow the speck-owner skill (${SKILL(agent)}). Its "## How to work towards it" section, in the file below, is your own instructions, when it has one.`,
+    '',
+    `The initiative's file, ${file}:`, text || '(it can\'t be read)', '',
+    `Its measure's latest readings: ${readings.length ? readings.map(r => `${r.value} (${r.at.slice(0, 10)}${r.after ? `, after ${r.after}` : ''})`).join('; ') : 'none'}`, '',
+    `Its tickets by status:\n${byStatus.join('\n') || 'none yet'}`, '',
+    `Shipped since ${since === null ? 'it began (this is its first round)' : `your last round started (${utc(since)})`}: ${shipped.length ? shipped.map(t => `${padId(t.fm.id)} ${t.fm.title}`).join('; ') : 'nothing'}`, '',
+    'In this round you may:',
+    `- ${cli} new "<title>" --initiative=${it.id}   make a draft ticket towards it, of any kind and risk, then fill it in`,
+    '- edit the draft tickets marked (yours) above, and write idea notes in speck/ideas/',
+    `- end with ${cli} initiative note ${it.id} --read="<what you read>" --decided="<what you decided>" [--none="<why you made no tickets>"]`,
+    'speck commits your tickets, notes and the round\'s entry once you end. Never set a ticket ready, ship, cancel a ticket you didn\'t create, answer a blocked question, change the initiative\'s settings, merge, push or change any code.',
+  ].join('\n');
+}
+
+// The command that starts initiative `it`'s owner with `brief`: as speck starts the watch agent (foremanArgv), on the
+// owner's agent, model and effort, with Claude Code also allowed to write tickets and idea notes.
+export function ownerArgv(cfg, owner, brief, providers) {
+  const argv = foremanArgv({ ...cfg, watch_agent: owner.agent, watch_model: owner.model, watch_effort: owner.effort }, brief, undefined, providers);
+  const at = argv.indexOf('--allowedTools');
+  if (at >= 0) argv.push('Edit(speck/tickets/**)', 'Write(speck/tickets/**)', 'Edit(speck/ideas/**)', 'Write(speck/ideas/**)');
+  return argv;
+}
+
+// owner.agent's value checked: one of the agents speck can run, or a model provider of yours.
+export function agentRefusal(repo, value, providers = null) {
+  if (FOREMAN_AGENTS.includes(value)) return null;
+  try { if (providerNamed(value, providers ?? knownProviders(repo))) return null; } catch { /* none can be read */ }
+  return `owner.agent must be one of your agents: ${FOREMAN_AGENTS.join(', ')}, or a model provider you've added (got "${value}"). Nothing changed.`;
+}
+
+// ---------- the round's entry ----------
+
+// Initiative file `raw` with `entry` first in its ## Rounds section, which is added at its end when it has none.
+export function withRound(raw, entry) {
+  const lines = raw.split('\n'), at = lines.findIndex(l => /^## Rounds\s*$/.test(l));
+  if (at < 0) return `${raw.replace(/\s*$/, '')}\n\n## Rounds\n\n${entry}\n`;
+  let end = at + 1;
+  while (end < lines.length && !/^## /.test(lines[end])) end++;
+  const first = lines.findIndex((l, i) => i > at && i < end && /^### /.test(l));
+  if (first >= 0) lines.splice(first, 0, ...entry.split('\n'), '');
+  else {
+    let k = end;
+    while (k > at + 1 && !lines[k - 1].trim()) k--;
+    lines.splice(k, 0, ...(k === at + 1 ? [''] : []), ...entry.split('\n'), ...(k < lines.length && lines[k].trim() ? [''] : []));
+  }
+  return lines.join('\n');
+}
+
+const RESULT_SAYS = { ok: 'done', failed: 'failed', timeout: 'timed out', limit: 'stopped by the usage limit' };
+export function roundEntry({ started, result, why, note, tickets }) {
+  const n = note && typeof note === 'object' ? note : {};
+  return [
+    `### ${utc(Date.parse(started))} · ${RESULT_SAYS[result] ?? result}`,
+    ...(why ? [`- Why: ${why}`] : []),
+    `- Read: ${oneLine(n.read) || 'it left no note of what it read'}`,
+    `- Decided: ${oneLine(n.decided) || 'it left no note of what it decided'}`,
+    `- Tickets: ${tickets.length ? tickets.join(', ') : `none${oneLine(n.none) ? `, because ${oneLine(n.none)}` : ''}`}`,
+  ].join('\n');
+}
+
+// ---------- the round ----------
+
+const untrackedIdeas = at => (sh('git', ['ls-files', '--others', '--exclude-standard', '--', 'speck/ideas'], { cwd: at }).stdout || '').split('\n').filter(Boolean);
+const changed = (at, rel) => !!(sh('git', ['status', '--porcelain', '--', rel], { cwd: at }).stdout || '').trim();
+
+// Commits the round's entry, the tickets its owner made or changed and the idea notes it wrote: '' or why it couldn't.
+function commitRound(at, cfg, id, ideasBefore) {
+  const branch = (sh('git', ['symbolic-ref', '--short', '-q', 'HEAD'], { cwd: at }).stdout || '').trim();
+  if (branch !== cfg.base_branch) return `the folder is on ${branch || 'no branch'}, not ${cfg.base_branch}`;
+  const mine = ownerTickets(at, id), tickets = listTickets(at).filter(t => mine.includes(padId(t.fm.id)) && t.fm.status === 'draft').map(t => path.relative(at, t.file));
+  const paths = [`${FOLDER}/${id}.md`, ...tickets, ...untrackedIdeas(at).filter(f => !ideasBefore.includes(f))].filter(p => changed(at, p));
+  if (!paths.length) return '';
+  const add = sh('git', ['add', '--', ...paths], { cwd: at });
+  const commit = add.status === 0 ? sh('git', ['commit', '-q', '-m', `speck: initiative ${id}: round`, '--', ...paths], { cwd: at }) : add;
+  return commit.status === 0 ? '' : oneLine(commit.stderr || commit.stdout).slice(0, 300) || 'git refused';
+}
+
+// Runs one round of initiative `id`'s owner, from `repo`, and returns its record. `say` prints its progress.
+export function runRound(repo, id, { say = console.log, providers = null } = {}) {
+  refuseInRound('start a round');
+  const cfg = loadConfig(repo), at = baseCheckout(repo, cfg);
+  if (!at) throw new SpeckError(`${cfg.base_branch} isn't checked out in any folder, and a round runs there, so none was started. Check ${cfg.base_branch} out, then run this again.`);
+  const it = readInitiatives(at).find(i => i.id === id);
+  if (!it) throw new SpeckError(`No initiative "${id}" in ${FOLDER}/. \`speck initiative list\` lists them.`);
+  if (it.status !== 'active') throw new SpeckError(`initiative "${id}" is ${it.status || 'without a status'}, and only an active one has rounds, so none was started.`);
+  if (!it.owner.agent) throw new SpeckError(`initiative "${id}" has no owner, so there's no one to run a round. Give it one with \`speck initiative set ${id} owner.agent claude\`.`);
+  const known = providers ?? knownProviders(repo), ocfg = { ...cfg, watch_agent: it.owner.agent, watch_model: it.owner.model, watch_effort: it.owner.effort };
+  const cant = foremanCantStart(repo, ocfg, { providers: known });
+  if (cant) throw new SpeckError(`The owner can't start: ${cant}`);
+  const token = crypto.randomUUID();
+  let round = null, told = false;
+  while (!(round = claimRound(at, { initiative: id, token, pid: process.pid, started: new Date().toISOString(), tickets: [], note: null }))) {
+    if (!told) say(`Waiting for the round of initiative "${runningRound(at)?.initiative ?? '?'}" to finish, as one runs at a time.`);
+    told = true;
+    sleep(2000);
+  }
+  try {
+    const since = readRounds(at, id)[0]?.started, ideasBefore = untrackedIdeas(at);
+    const brief = ownerBrief(at, it, since ? Date.parse(since) : null, it.owner.agent), argv = ownerArgv(cfg, it.owner, brief, known);
+    const log = path.join(ownersDir(at), `${id}.log`), fd = fs.openSync(log, 'w'), { run, env } = markRun('SPECK_OWNER_RUN', { ...process.env, [TOKEN_ENV]: token }), ms = limitMs();
+    say(`Round of initiative "${id}" started on ${it.owner.agent}. Log: ${path.relative(at, log)}`);
+    let r;
+    try { r = spawnSync(argv[0], argv.slice(1), { cwd: at, env, stdio: ['ignore', fd, fd], timeout: ms, killSignal: 'SIGKILL' }); } finally { fs.closeSync(fd); }
+    if (r.error?.code === 'ETIMEDOUT') for (const pid of runProcesses(r.pid, 'SPECK_OWNER_RUN', run)) try { process.kill(pid, 'SIGKILL'); } catch { /* gone */ }
+    let text = '';
+    try { text = fs.readFileSync(log, 'utf8'); } catch { /* none */ }
+    const agent = foremanProvider(ocfg, known) ? 'claude' : it.owner.agent, hit = limitOfLog(agent, text);
+    let result = 'ok', why = '', retry = null;
+    if (r.error?.code === 'ETIMEDOUT') { result = 'timeout'; why = `it was still running at the time limit of ${ms >= 60000 ? `${ms / 60000} minutes` : `${ms / 1000} seconds`}, so it was stopped`; }
+    else if (hit) { result = 'limit'; retry = hit.resets && hit.resets > Date.now() ? hit.resets : Date.now() + RETRY_MS; why = `the usage limit stopped it, so the next round waits until ${utc(retry)}`; }
+    else if (r.error) { result = 'failed'; why = `the owner couldn't start (${r.error.message})`; }
+    else if (r.status !== 0) { result = 'failed'; why = `the owner ended with ${r.signal ? `signal ${r.signal}` : `exit code ${r.status}`}`; }
+    try { keepUsageOfLog(at, agent, log); } catch { /* counted on the next one */ }
+    const spent = builderSpend(text, { command: argv.filter(w => w !== brief) }), now = runningRound(at) ?? round;
+    const mine = (now.token === token ? now.tickets : []).filter(t => listTickets(at).some(x => padId(x.fm.id) === t));
+    const record = { started: round.started, finished: new Date().toISOString(), agent: it.owner.agent, model: it.owner.model || null, cost_usd: spent?.cost_usd ?? null, tokens: spent?.tokens ?? null, tickets: mine, result, why: why || null, ...(retry ? { retry_at: new Date(retry).toISOString() } : {}) };
+    const file = path.join(at, FOLDER, `${id}.md`);
+    try { fs.writeFileSync(file, withRound(fs.readFileSync(file, 'utf8'), roundEntry({ ...record, note: now.note }))); } catch (e) { record.why = `${record.why ? `${record.why}; ` : ''}its entry couldn't be written (${e.code || e.message})`; }
+    const unsaved = commitRound(at, cfg, id, ideasBefore);
+    if (unsaved) record.commit = `not committed: ${unsaved}`;
+    addRound(at, id, record);
+    say(`Round of initiative "${id}" ${RESULT_SAYS[result]}${why ? `: ${why}` : ''}. Tickets: ${mine.join(', ') || 'none'}.${unsaved ? ` Its changes weren't committed: ${unsaved}.` : ''}`);
+    return record;
+  } catch (e) { // anything unforeseen fails the round, recorded, rather than ending in a stack trace
+    const record = { started: round.started, finished: new Date().toISOString(), agent: it.owner.agent, model: it.owner.model || null, cost_usd: null, tokens: null, tickets: [], result: 'failed', why: `speck couldn't run it (${e.code || e.message})` };
+    try { addRound(at, id, record); } catch { /* said below */ }
+    say(`Round of initiative "${id}" failed: ${record.why}. It's tried again when next due.`);
+    return record;
+  } finally { releaseRound(at, token); }
+}
+
+// speck initiative round <id>
+export function cmdRound([id, ...rest]) {
+  if (!id || rest.length) throw new SpeckError('Usage: speck initiative round <id>');
+  const rec = runRound(findRepoRoot(), id);
+  if (rec.result !== 'ok') throw new SpeckError('', 1);
+}
+
+// speck initiative note <id> --read="…" --decided="…" [--none="…"]: the round's own account of itself, only from it.
+export function cmdNote(repo, [id, ...rest], env = process.env) {
+  const flag = name => oneLine((rest.find(a => a.startsWith(`--${name}=`)) || '').slice(name.length + 3));
+  const r = inAnyRound(env) ? thisRound(repo, { env }) : null;
+  if (!r) throw new SpeckError('Only an initiative\'s owner, in a round speck started, may leave a round\'s note, and none is running as this one.');
+  if (!id || r.initiative !== id) throw new SpeckError(`This round is initiative "${r.initiative}"'s: speck initiative note ${r.initiative} --read="…" --decided="…".`);
+  const note = { read: flag('read'), decided: flag('decided'), none: flag('none') };
+  if (!note.read || !note.decided) throw new SpeckError(`Say what you read and what you decided: speck initiative note ${id} --read="…" --decided="…" [--none="<why you made no tickets>"].`);
+  noteRound(repo, r.token, note);
+  console.log('Noted. speck writes the round\'s entry and commits your tickets once you end. Stop here.');
+}
+
+// ---------- speck run ----------
+
+// Starts `speck initiative round <id>` in its own process group, so stopping speck run leaves it running. done(code)
+// is called once as it ends.
+export function launchRound(repo, id, log, done) {
+  let over = false;
+  const end = code => { if (!over) { over = true; done(code); } }, fd = fs.openSync(log, 'w');
+  try {
+    const child = spawn(process.execPath, [CLI, 'initiative', 'round', id], { cwd: repo, detached: true, stdio: ['ignore', fd, fd] });
+    child.on('error', () => end(null));
+    child.on('exit', code => end(code));
+    child.unref();
+  } finally { fs.closeSync(fd); }
+}
+
+// speck run's owners. check(tickets), on each of its checks, starts the round of the first active initiative whose
+// round is due, while no round runs and its agent isn't held by a usage limit. Nothing here throws, so a round never
+// stops speck run or a ship.
+export function ownerQueue({ repo, readConfig, say = console.log, launch = launchRound, now = Date.now, heldAgent = () => false }) {
+  let going = null, told = '';
+  const check = tickets => {
+    if (going) return;
+    try {
+      const at = baseCheckout(repo, readConfig());
+      if (!at || runningRound(at)) return;
+      for (const i of readInitiatives(at)) {
+        if (!i.owner?.agent || !ownerDue(i, readRounds(at, i.id), shippedOf(tickets, i.id), now()).due || heldAgent(i.owner.agent)) continue;
+        going = i.id;
+        say(`Starting the round of initiative "${i.id}", whose owner is ${i.owner.agent}.`);
+        try {
+          launch(repo, i.id, path.join(ownersDir(at), `${i.id}.run.log`), code => {
+            going = null;
+            const last = readRounds(at, i.id)[0];
+            say(code === 0 ? `The round of initiative "${i.id}" is done. Tickets: ${last?.tickets?.join(', ') || 'none'}.` : `The round of initiative "${i.id}" didn't finish (${last?.why || 'see its log'}), which holds nothing up: it's tried again when next due.`);
+          });
+        } catch (e) { going = null; throw e; }
+        return;
+      }
+      told = '';
+    } catch (e) {
+      if (told !== e.message) say(`speck run couldn't start an initiative's round (${e.message}).`);
+      told = e.message;
+    }
+  };
+  return { check };
+}
