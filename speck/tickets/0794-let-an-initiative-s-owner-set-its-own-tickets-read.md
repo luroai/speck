@@ -21,7 +21,7 @@ after: ["0793"]                # ticket ids that must be done first
 created: 2026-12-20
 built_on: "0793"
 started: "2026-12-20T22:03:31.921Z"
-approved: "2026-12-20T22:30:03.567Z"
+approved: "2026-12-20T22:37:37.546Z"
 
 ---
 # 0794 · Let an initiative's owner set its own tickets ready
@@ -66,13 +66,14 @@ Worth keeping an eye on: only you can turn it on or loosen its limits, from your
 
 ## Review log
 Round 1 (codex): approve.
+Round 2 (codex, merge round): approve.
 
 ## Delivery log
-- Review rounds: 1
+- Review rounds: 2, 1 of them a merge round
 - Reviewer: codex, model gpt-6.1-sol, effort default
-- Reviewer tokens: 175,289
-- Elapsed since build started: 27 min
-- Changed lines: 173 (limit 5000)
+- Reviewer tokens: 364,639
+- Elapsed since build started: 34 min
+- Changed lines: 172 (limit 5000)
 - Follow-up (inbox): speck/ideas/2026-12-20-say-in-decided-for-you-which-calls-an-owner-made.md. The panel's Decided for you list shows the owner's readies as speck's own calls.
 - Follow-up for 0797: initiative settings now have a `count` type (owner.max_open, owner.max_per_week), which its controls need to handle.
 - Known limit: only a build `speck run` started is told apart from the user. A build run by hand has no mark, so it isn't refused.
@@ -150,6 +151,81 @@ Round 1 (codex): approve.
     "findings": [],
     "escalation_question": "",
     "summary": "The change lets initiative owners ready their own drafts under the user's standing approval, including high-risk work, while enforcing limits and recording decisions. The tests cover the main success and refusal paths. Shipping and independent review remain separate gates. No blocking issues found."
+  }
+}
+```
+
+</details>
+
+<details><summary>Round 2 · codex · approve · merge round</summary>
+
+```json
+{
+  "meta": {
+    "round": 2,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "f8fb9ce18601996622fa921f15749f5d0a16746a",
+    "merge": true,
+    "session": "continued",
+    "thread_id": "01a29592-a3a8-7db0-9a44-ed5c5a550bfa",
+    "builder_response": "Merge round: main brought in 0796 (an owner's rounds kept to set hours), which added owner.hours, owner.days and owner.when_idle beside this ticket's owner.ready, owner.max_open and owner.max_per_week. Every conflict was both sides adding to the same list; merge-check classed each `logic`.\n- scripts/initiative-settings.mjs (logic): SETTINGS keeps 0796's three entries, then this ticket's three. refusalOf keeps 0796's hours and days checks and this ticket's count check. ownerOf returns both sets of fields.\n- scripts/speck.mjs (logic): imports keep 0796's busyOf and this ticket's owner-ready imports; statusData keeps this ticket's decided (with ownerDecided) and 0796's initiativesView(…, new Date(), busyOf(entries)); COMMANDS keeps 0796's cmdInitiative(args, statusTickets, busyTickets) and adds owner: cmdOwner.\n- docs/brief.md (logic): the setting types list names hours, days and count; the owner's YAML example has both sets of fields; the keys sentence lists all eleven owner keys.\n- test/initiative-set-0791.test.mjs (logic): KEYS, the values and the types list have 0796's three settings, then this ticket's three.\n- test/owner-0793.test.mjs (logic): the owner object has both sets of fields; the key-order check keeps 0796's slice form.\n- Tests run: test/owner-ready-0794.test.mjs test/owner-0793.test.mjs test/initiative-set-0791.test.mjs test/owner-hours-0796.test.mjs (184 pass, 0 fail, 3 skipped)\n",
+    "seconds": 20,
+    "usage": {
+      "input_tokens": 363258,
+      "cached_input_tokens": 297115,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1381,
+      "reasoning_output_tokens": 48
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 19402,
+      "cached": 169296,
+      "write": 0,
+      "output": 652
+    },
+    "cost_usd": 0.0622536,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-20T22:37:35.888Z"
+  },
+  "verdict": {
+    "round": 2,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "scripts/initiative-settings.mjs retains all three standing approval settings, their defaults, count validation and settingsOf output alongside the scheduling settings. Passing 0794 AC1 and updated initiative-set-0791 tests exercise setting and listing them."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "scripts/owner-ready.mjs ownerReady retains token, provenance, initiative, draft, ready-check and limit checks before writing. All three AC2 tests passed, covering successful code/task and low/high-risk examples, unchanged refusals and seven-day counting."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "ownerReady records readyLine in Notes; scripts/speck.mjs statusData retains ownerDecided entries with initiative while also passing scheduling information to initiativesView. The AC2/AC3 test passed."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "scripts/initiative-set.mjs still calls refuseInRound and checkWidening; ownerReady checks current active status and approval. Both AC4 tests passed, including refusal to widen limits and preservation of already-ready tickets."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "Reviewed AGENTS.md, the generated guide in scripts/install.mjs, docs/brief.md's Gate 1 and standing approval passages, and the owner/setup/ticket skills. The exception remains documented; the merged brief preserves scheduling settings too. Reported combined run: 184 passed, zero failed, three skipped."
+      }
+    ],
+    "findings": [],
+    "escalation_question": "",
+    "summary": "The merge preserves both standing approval and owner scheduling behaviour. Owners can still ready only their own eligible drafts within the user's limits, and decisions remain recorded. The combined tests passed with no failures. No blocking issues found."
   }
 }
 ```
