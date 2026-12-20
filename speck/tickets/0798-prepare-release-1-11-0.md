@@ -1,7 +1,7 @@
 ---
 id: "0798"
 title: "Prepare release 1.11.0"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: ["0791","0792","0793","0794","0795","0796","0797"]                # ticke
 created: 2026-12-20
 built_on: "0797"
 started: "2026-12-20T23:28:30.878Z"
+approved: "2026-12-20T23:36:28.029Z"
 
 ---
 # 0798 · Prepare release 1.11.0
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 Since 1.10.0, an initiative can be standing, can have an owner that writes its next tickets in rounds, can let that owner set tickets ready under a standing approval within a budget and set hours, and can be changed from the command line and the panel. Anyone updating speck still gets 1.10.0.
@@ -63,9 +64,15 @@ Worth keeping an eye on: this includes the board's initiative view, which is app
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): changes requested: F1 The new test 'the 1.10.0 section is still there beside the 1.11.0 one' asserts the order of document headings with indexOf.
+Round 2 (codex): approve.
 
 ## Delivery log
+- Review rounds: 2
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 126,518
+- Elapsed since build started: 8 min
+- Changed lines: 140 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 - Follow-ups: none. Nothing in the review or the build needs a ticket of its own.
 
