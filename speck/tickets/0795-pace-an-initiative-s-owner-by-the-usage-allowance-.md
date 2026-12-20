@@ -55,7 +55,11 @@ An initiative has a budget: its owner sees what is left, and speck holds the ini
 - Pictures: none needed: the panel and pages are unchanged; the budget shows in `speck status`, `speck initiative show`, `speck owner budget` and `speck status --json`.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+An initiative can now have a budget, so its owner can't use up your whole allowance. You can cap what its work may cost in a week, and hold it while your agents' weekly usage is above a share you choose. While it's held, its owner can't set tickets ready, and speck run starts no round of it and builds none of its tickets: they stay ready and say what they're waiting for. Builds already running carry on, and tickets of no initiative are never held.
+
+To see it, give an initiative a cap with `speck initiative set <id> budget.weekly_cost 20` and a hold with `speck initiative set <id> budget.hold_above 80`, then run `speck owner budget <id>` or `speck status`. The owner sees the same in each round's brief.
+
+Worth keeping an eye on: the hold reads the usage speck last saw for each agent, so when it has no reading, or only one over a day old, the hold does nothing (the cap still works) and `speck status` says the usage is unknown. The panel doesn't show the budget yet: ticket 0797 adds that.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -65,6 +69,11 @@ An initiative has a budget: its owner sees what is left, and speck holds the ini
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+- Follow-ups (Delivery log only):
+  - Showing the budget in the panel: skipped as a note, as ticket 0797 already covers it.
+  - The hold checks the settings' builder (`builder` in speck/config.yml), not a ticket's own builder or level's.
+  - Raising `budget.weekly_cost` or `budget.hold_above` isn't refused from the watch agent or a build, as widening `owner.ready`'s limits is (an owner's round can't change settings at all).
+  - The tests were written alongside the code rather than strictly first.
 
 ## Review rounds
 <!-- Written by speck after each review round. Don't edit it by hand. -->
@@ -146,6 +155,89 @@ An initiative has a budget: its owner sees what is left, and speck holds the ini
     ],
     "escalation_question": "",
     "summary": "The budget settings and displays are implemented, and the reported tests pass. However, the owner can miss review costs from work still awaiting shipment and continue starting work after its budget is exhausted. That needs fixing before approval."
+  }
+}
+```
+
+</details>
+
+<details><summary>Round 2 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 2,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "024780dafaf6d55edcee30febdb4f088f1aa4478",
+    "session": "continued",
+    "thread_id": "01a295b5-5698-73b2-9c2f-5b6dd85f5a81",
+    "builder_response": "- Tests run: test/budget-0795.test.mjs test/initiative-set-0791.test.mjs test/initiative-standing-0792.test.mjs test/initiatives-0788.test.mjs (with the commands.checks files)\n- F1: fixed. scripts/budget.mjs has budgetTickets(repo, cfg), which reads the tickets as statusData's statusTickets does: listTickets overlaid with ticketsElsewhere, so a ticket being built in another worktree is read from there, with the review rounds saved in it. ownerQueue (owner-round.mjs), the brief (budgetOfBrief), ownerReady and ownerBudget (owner-ready.mjs) all use it now; statusData and speck initiative show already passed the overlaid tickets. New test \"0795 AC3 F1: a review round saved only in its ticket's worktree counts…\" puts a $6 round only in a real worktree's copy of a linked ticket, with a $5 cap, and checks status's cost and hold, speck owner budget, the brief, that ownerQueue launches no round, and that speck owner ready refuses. New test \"0795 AC3 F1: speck run builds no ticket of a held initiative…\" starts a real speck run with a stand-in build command, a ready ticket of a held initiative and a ready ticket of none: only the second is built, and speck run's record says the first waits, with kind budget and why.\n",
+    "seconds": 21,
+    "usage": {
+      "input_tokens": 431586,
+      "cached_input_tokens": 355783,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1867,
+      "reasoning_output_tokens": 217
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 7064,
+      "cached": 142771,
+      "write": 0,
+      "output": 629
+    },
+    "cost_usd": 0.0346951,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-20T23:09:26.527Z"
+  },
+  "verdict": {
+    "round": 2,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "initiative-settings.mjs defines both editable budget settings. budgetView counts linked ticket spend and owner rounds; budgetTickets now includes worktree review records. Passing AC1 and F1 regression tests cover these paths."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "ownerBudget and budgetOfBrief use budgetTickets and budgetText. Passing AC2 and worktree regression tests verify usage windows, reading age, resets, cost against cap and shipped-ticket average."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "ownerReady and ownerQueue enforce budgetView's hold; run.mjs checks budgetWait before launch. Passing AC3 tests cover cost and usage holds, worktree review costs, refusal and clearance messages. The new real speck run test verifies that a held ticket waits while an unrelated ticket builds."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "agentUsage treats absent or day-old readings as unknown without imposing a usage hold. The passing AC4 test verifies status reporting and independent cost-cap enforcement."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "Passing AC5 tests cover JSON budget fields, status/show lines and the documented example. The supplied run reports 191 passed, zero failed and three skipped; whole-suite verification remains the ship check."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "scripts/budget.mjs",
+        "issue": "Owner budget calculations previously omitted completed review costs held in ticket worktrees.",
+        "suggested_fix": "Completed: budgetTickets overlays worktree tickets for all affected owner paths. Passing regression tests cover worktree costs and actual build scheduling.",
+        "state": "resolved"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The budget now consistently counts review costs before work ships. Tests verify that exhausted budgets prevent new owner rounds, ready approvals and builds, while unrelated tickets can proceed. The previous blocking issue is resolved."
   }
 }
 ```
