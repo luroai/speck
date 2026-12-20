@@ -3,7 +3,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { SpeckError, STATUSES, TEMPLATES, findRepoRoot, loadConfig, padId, parseTicket, sectionText, setField, slugify, worktreeList } from './core.mjs';
-import { INITIATIVE_STATUSES, INITIATIVE_TYPES, ownerOf, settingsOf, typeOf } from './initiative-settings.mjs';
+import { INITIATIVE_STATUSES, INITIATIVE_TYPES, SETTINGS, budgetOf, ownerOf, refusalOf, settingValue, settingsOf, typeOf } from './initiative-settings.mjs';
+import { budgetLine, budgetView } from './budget.mjs'; // 0795
 import { checkLink, ownerLine, ownerView } from './owner.mjs'; // 0793
 import { againstTarget, measureOf, measureView } from './measures.mjs';
 import { lastWeeks, when } from './weeks.mjs';
@@ -31,6 +32,7 @@ export function initiativeShape(id, raw) {
   if (!INITIATIVE_TYPES.includes(type)) errors.push(`type must be goal or standing (got "${type}").`); // 0792
   if (!realDate(text(fm.created))) errors.push(`created must be a date, as YYYY-MM-DD (got "${text(fm.created)}").`);
   errors.push(...measureOf(fm).errors); // 0789
+  for (const s of SETTINGS.filter(x => x.key.startsWith('budget.'))) { const v = settingValue(fm, s); if (typeof v !== 'number' && v !== '') errors.push(refusalOf(s, String(v))); } // 0795
   for (const s of SECTIONS) {
     if (s === 'Done when' && type === 'standing') continue;
     const lines = sections[s.toLowerCase()];
@@ -48,10 +50,10 @@ export function readInitiatives(repo) {
   return names.map(f => {
     const id = f.slice(0, -3);
     let raw;
-    try { raw = fs.readFileSync(path.join(dir, f), 'utf8'); } catch (e) { return { id, title: '', type: 'goal', status: '', created: '', goal: null, done_when: null, measure: null, measureErrors: [], settings: [], owner: ownerOf({}), errors: [`It can't be read (${e.code || e.message}).`] }; }
+    try { raw = fs.readFileSync(path.join(dir, f), 'utf8'); } catch (e) { return { id, title: '', type: 'goal', status: '', created: '', goal: null, done_when: null, measure: null, measureErrors: [], settings: [], owner: ownerOf({}), budget: budgetOf({}), errors: [`It can't be read (${e.code || e.message}).`] }; }
     const { fm, sections } = parsed(raw) ?? { fm: {}, sections: {} };
     const m = measureOf(fm); // 0789
-    return { id, title: text(fm.title), type: typeOf(fm), status: text(fm.status), created: text(fm.created), goal: sectionText(sections.goal), done_when: sectionText(sections['done when']), measure: m.measure, measureErrors: m.errors, settings: settingsOf(fm), owner: ownerOf(fm), errors: initiativeShape(id, raw) };
+    return { id, title: text(fm.title), type: typeOf(fm), status: text(fm.status), created: text(fm.created), goal: sectionText(sections.goal), done_when: sectionText(sections['done when']), measure: m.measure, measureErrors: m.errors, settings: settingsOf(fm), owner: ownerOf(fm), budget: budgetOf(fm), errors: initiativeShape(id, raw) };
   }).sort((a, b) => a.created.localeCompare(b.created) || a.id.localeCompare(b.id));
 }
 
@@ -118,22 +120,32 @@ export function shippedByWeek(own, now = new Date()) {
 // `all` as `speck status --json` gives them, with the ids of their tickets among `tickets` in each status. One whose
 // frontmatter can't be read is left out: `speck check` names it. `at` is the checkout that has their readings (0789).
 // `busy`: the ids of the tickets being built or reviewed, for an owner's owner.when_idle (0796).
+// 0795: and each one's budget, with a round that's due waiting while its budget holds it.
 export function initiativesView(all, tickets, at, now = new Date(), busy = []) {
-  return all.filter(i => i.status).map(({ id, title, type, status, goal, done_when, created, measure, settings, owner: o }) => {
+  let cfg = {};
+  try { cfg = loadConfig(at); } catch { /* the builder's default */ }
+  return all.filter(i => i.status).map(({ id, title, type, status, goal, done_when, created, measure, settings, owner: o, budget: b }) => {
     const own = tickets.filter(t => ticketInitiative(t.fm) === id), of = s => own.filter(t => t.fm.status === s);
-    const owner = ownerView(at, { id, status, owner: o ?? ownerOf({}) }, of('done').filter(t => Number.isFinite(Date.parse(t.fm.finished))).map(t => ({ id: padId(t.fm.id), finished: t.fm.finished })), now.getTime(), busy); // 0793
+    const budget = budgetView(at, cfg, { id, owner: o, budget: b }, tickets, now.getTime());
+    const owner = heldRound(ownerView(at, { id, status, owner: o ?? ownerOf({}) }, of('done').filter(t => Number.isFinite(Date.parse(t.fm.finished))).map(t => ({ id: padId(t.fm.id), finished: t.fm.finished })), now.getTime(), busy), budget); // 0793
     const standing = type === 'standing', weeks = standing && shippedByWeek(own, now);
-    return { id, title, type, status, goal, done_when, created, ...measureView(at, id, measure, standing), ...(standing ? { shipped_this_week: weeks.current.length, shipped_last_week: weeks.last.length } : {}), settings, owner, tickets: Object.fromEntries(STATUSES.map(s => [s, of(s).map(t => (s === 'done' ? { id: padId(t.fm.id), finished: text(t.fm.finished) || null } : padId(t.fm.id)))])) };
+    return { id, title, type, status, goal, done_when, created, ...measureView(at, id, measure, standing), ...(standing ? { shipped_this_week: weeks.current.length, shipped_last_week: weeks.last.length } : {}), settings, owner, budget, tickets: Object.fromEntries(STATUSES.map(s => [s, of(s).map(t => (s === 'done' ? { id: padId(t.fm.id), finished: text(t.fm.finished) || null } : padId(t.fm.id)))])) };
   });
 }
 
+// 0795: an owner's round that's due waits while its initiative's budget holds it.
+const heldRound = (o, b) => (o && b.held && o.due_now ? { ...o, due_now: false, waiting: `its budget holds it: ${b.why}` } : o);
+
 export const shippedLine = (current, last) => `${current} shipped this week, ${last} last week`;
+
+// 0795: a budget is said once one is set.
+export const showBudget = b => !!b && (b.cap_usd !== null || b.hold_above !== null);
 
 function line(i) {
   const standing = i.type === 'standing', counts = STATUSES.filter(s => i.tickets[s].length && !(standing && s === 'done')).map(s => `${i.tickets[s].length} ${s}`);
   if (standing) counts.push(shippedLine(i.shipped_this_week, i.shipped_last_week));
   const reached = i.reached && i.status === 'active' ? `. If the goal is met, mark it done: set status to done in ${FOLDER}/${i.id}.md` : '';
-  return `  ${i.id}  ${i.title}${standing ? ' (standing)' : ''}: ${counts.join(', ') || 'no tickets'}${i.measure ? `\n    ${againstTarget(i)}${reached}` : ''}${i.owner ? `\n    ${ownerLine(i.owner)}` : ''}`;
+  return `  ${i.id}  ${i.title}${standing ? ' (standing)' : ''}: ${counts.join(', ') || 'no tickets'}${i.measure ? `\n    ${againstTarget(i)}${reached}` : ''}${i.owner ? `\n    ${ownerLine(i.owner)}` : ''}${showBudget(i.budget) ? `\n    ${budgetLine(i.budget)}` : ''}`;
 }
 
 // speck status's part on them, printed only when there are active ones. `busy` as initiativesView takes it.

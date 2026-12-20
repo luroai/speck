@@ -7,7 +7,7 @@ import { logSpend, recordDelegatedSpend, ticketsElsewhere, ticketRounds, waitFie
 import { SpeckError, sh, findRepoRoot, loadConfig, setField, syncHeader, findTicket, worktreeList, readableLog, buildPaused, statusData, replaceSection, commitTicketOnly, shipQueue } from './speck.mjs';
 import { resumeFor, resumedRecord, handBackQueue } from './hand-back.mjs';
 import { goWithQueue, newBuildKeeps } from './go-with.mjs';
-import { foremanFixQueue } from './foreman-fix.mjs'; import { afterWait, clashTips } from './built-on.mjs'; import { cancelledQueue } from './cancelled-build.mjs'; // 0675. 0686
+import { foremanFixQueue } from './foreman-fix.mjs'; import { afterWait, clashTips } from './built-on.mjs'; import { budgetWait } from './budget.mjs'; import { cancelledQueue } from './cancelled-build.mjs'; // 0675. 0686
 import { fullSuiteQueue } from './full-suite.mjs'; import { measureQueue } from './initiative-measure.mjs'; // 0789
 import { foremanAgentQueue, buildStuck } from './foreman-agent.mjs'; import { ownerQueue } from './owner-round.mjs';
 import { readyAgentsEvery } from './your-agents.mjs';
@@ -406,7 +406,7 @@ function runOn(worker) {
   // 0299: a ready ticket's own hold-up ({ kind, why } or null), checked before what holds up every build
   const ownWait = t => {
     if (limits.waiting(t.id)) return { kind: 'limit', why: 'its build stopped on its agent\'s usage limit, and speck run will carry it on' }; // 0622; 0644: Claude's, Codex's or Cursor's
-    if (afterWait(t)) return { kind: 'after', why: afterWait(t) }; // 0675: not one that can start on the approved ticket it waits for
+    if (afterWait(t)) return { kind: 'after', why: afterWait(t) }; if (budgetWait(t)) return budgetWait(t); // 0675: not one that can start on the approved ticket it waits for. 0795: nor one its initiative's budget holds
     const runs = runsDir(repo);
     // 0327: committed since its build ended still ready. 0376: or committed ready since `speck stop` ended its build.
     if (launched.has(t.id) && (readyAgain(repo, runs, t) || readyAfterStop(repo, runs, t) || clashWaited(runs, t, on => clashTips(repo, cfg, on)))) launched.delete(t.id); // 0737: or it ended unstarted on clashing work that has moved since
