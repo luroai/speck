@@ -10,6 +10,7 @@ import { speckNameOf } from './core.mjs';
 import { TEMPLATES, SpeckError, sh, findRepoRoot, loadConfig, findTicket, checkSetValue, checkSetTicket, setTicketField, worktreeList, padId, readableLog, ticketShown, runsOf, commitTicketOnly } from './speck.mjs';
 import { stopBuild } from './run.mjs';
 import { panelShip, panelChanges, panelAppPost, requestBody, panelRunOn, panelRunOff, panelRunState, runSince, runLogPart, runLogAnswer } from './panel-run.mjs';
+import { panelInitiativeRound, panelInitiativeSet } from './initiative-view.mjs'; // 0797
 export { panelRunOn } from './panel-run.mjs';
 import { boardReader } from './panel-board.mjs'; import { statusTimes } from './status-since.mjs'; // 0783
 import { panelPack } from './pack.mjs';
@@ -363,6 +364,17 @@ export async function panelServer() {
       try { return wrote(res, panelStarNote(repo, name, star[2] === 'star')); }
       catch (e) { return wrote(res, { status: 500, body: { error: e instanceof SpeckError ? e.message : String(e?.message || e) } }); }
     }
+    const initiativePost = req.method === 'POST' && where.match(/^\/api\/initiatives\/([a-z][a-z0-9-]*)\/(?:settings\/([^/]+)|(round))$/); // 0797: from an initiative's view on the board
+    if (initiativePost) {
+      if (!origins.has(String(req.headers.origin || '').toLowerCase()) || !sameToken(req.headers['x-speck-token'], token))
+        return send(res, 403, 'application/json', JSON.stringify({ error: 'Forbidden: only a page this server sent can do that. Reload it.' }));
+      if (initiativePost[3]) return wrote(res, panelInitiativeRound(repo, initiativePost[1]));
+      let key;
+      try { key = decodeURIComponent(initiativePost[2]); } catch { key = initiativePost[2]; }
+      requestBody(req).then(body => (body === null ? { status: 413, body: { error: 'That value is too long, so nothing changed.' } } : panelInitiativeSet(repo, initiativePost[1], key, body)))
+        .catch(e => ({ status: 500, body: { error: `Couldn't change it, so nothing changed: ${e?.message || e}` } })).then(out => wrote(res, out));
+      return;
+    }
     const setting = req.method === 'POST' && where.match(/^\/api\/settings\/([^/]+)\/([^/]*)$/); // 0258: one setting
     const saveAll = req.method === 'POST' && where === '/api/settings/save'; // 0274: the Settings view's one Save
     if ((setting || saveAll) && (!origins.has(String(req.headers.origin || '').toLowerCase()) || !sameToken(req.headers['x-speck-token'], token)))
@@ -454,9 +466,9 @@ export async function panelServer() {
       try { return send(res, 200, 'text/html', page()); }
       catch (e) { return send(res, 500, 'text/plain', `Couldn't read the panel page, ${pageFile}: ${e.message}\nPut the file back, then reload.\n`); }
     }
-    if (where === '/board') { // 0783: the full-screen board, which only shows, so it's given no key
+    if (where === '/board') { // 0783: the full-screen board. 0797: with the key, for an initiative's view, which changes its settings
       const file = path.join(TEMPLATES, 'board.html');
-      try { return send(res, 200, 'text/html', fs.readFileSync(file, 'utf8').replaceAll('{{repo}}', () => repoName).replace('{{panel}}', () => panelId)); }
+      try { return send(res, 200, 'text/html', fs.readFileSync(file, 'utf8').replaceAll('{{repo}}', () => repoName).replace('{{panel}}', () => panelId).replace('{{token}}', () => token)); }
       catch (e) { return send(res, 500, 'text/plain', `Couldn't read the board page, ${file}: ${e.message}\nPut the file back, then reload.\n`); }
     }
     if (panelFile(where, res, stopping ? { Connection: 'close' } : {})) return; // its styles, scripts, typefaces and icons (0757: shared with speck serve's address)

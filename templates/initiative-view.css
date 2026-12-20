@@ -1,0 +1,63 @@
+/* 0797: an initiative's view on the full-screen board (initiative-view.js): a pane over the board's right side, the
+   whole screen at a phone's width, in the look of the panel's Settings view: each group a small muted label over a block
+   a shade off the page, its rows a name and short line on the left and the control on the right, or under them when
+   there isn't room. Sizes are in rem, as the board's are. */
+#initiative-view { position: fixed; top: 0; right: 0; bottom: 0; z-index: 5; box-sizing: border-box; width: min(34rem, 100%); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  padding: max(.75rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) 1rem; color: var(--text); background: var(--panel); border-left: 1px solid var(--line); box-shadow: -4px 0 16px rgba(20, 20, 19, .12); }
+#initiative-view[hidden] { display: none; }
+#initiative-view .iv-top { position: sticky; top: calc(-1 * max(.75rem, env(safe-area-inset-top))); z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .5rem 0; background: var(--panel); }
+#initiative-view .iv-title { min-width: 0; margin: 0; font-size: 1.25rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+#initiative-view .iv-group { margin-top: 1.25rem; padding: 0; background: none; border: 0; } /* as the Settings view's groups: no border round each */
+#initiative-view h3 { margin: 0; padding: 0 .25rem .5rem; font-size: 1rem; font-weight: 600; color: var(--muted); }
+#initiative-view .iv-block { margin: 0; padding: .25rem 1rem; background: var(--raise); border-radius: .75rem; }
+#initiative-view .iv-fact { display: flex; flex-wrap: wrap; gap: .125rem 1rem; padding: .5rem 0; }
+#initiative-view dt { flex: 0 0 11rem; color: var(--muted); }
+#initiative-view dd { flex: 1 1 14rem; min-width: 0; margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+#initiative-view .iv-start { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .5rem 0; }
+#initiative-view .iv-said { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+#initiative-view .iv-said:empty { display: none; }
+#initiative-view .iv-rounds { margin: 0; padding: 0; list-style: none; }
+#initiative-view .iv-round { padding: .5rem 0; border-top: 1px solid var(--line); }
+#initiative-view .iv-round-head { font-weight: 600; }
+#initiative-view .iv-round p { margin: .125rem 0 0; overflow-wrap: anywhere; }
+#initiative-view .iv-why { color: var(--muted); }
+#initiative-view .iv-ticket { font-family: var(--font-mono); color: var(--accent); }
+#initiative-view .iv-none { color: var(--muted); }
+#initiative-view .iv-none[hidden], #initiative-view .iv-button[hidden] { display: none; }
+#initiative-view p.iv-none { margin: 0; padding: .5rem 0; }
+
+/* A setting's row, as the Settings view's */
+#initiative-view .setting { padding: .5rem 0; }
+#initiative-view .setting .row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+#initiative-view .setting .label { flex: 1 1 40%; min-width: 0; display: grid; gap: .125rem; }
+#initiative-view .setting .name { font-family: var(--font-mono); overflow-wrap: anywhere; }
+#initiative-view .setting .desc { font-size: 1rem; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+#initiative-view .setting .control { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .25rem .5rem; min-width: 0; max-width: 100%; margin-left: auto; }
+#initiative-view .iv-pair { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .25rem .5rem; max-width: 100%; }
+#initiative-view .setting p.bad { margin: .25rem 0 0; color: var(--bad); white-space: pre-wrap; overflow-wrap: anywhere; }
+#initiative-view .setting p.bad[hidden], #initiative-view .iv-ask[hidden] { display: none; }
+#initiative-view .iv-ask { margin-top: .5rem; padding: .75rem; background: var(--panel); border: 1px solid var(--needs-you, var(--line)); border-radius: .5rem; }
+#initiative-view .iv-ask p { margin: 0 0 .5rem; }
+#initiative-view .iv-ask .iv-button + .iv-button { margin-left: .5rem; }
+
+/* Its controls: boxes and lists as the Settings view's, and its switch */
+#initiative-view input.edit, #initiative-view select { box-sizing: border-box; min-height: 44px; max-width: 100%; padding: 0 .5rem; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: .375rem; }
+#initiative-view input.edit { width: 12rem; }
+#initiative-view input.edit:disabled, #initiative-view select:disabled { opacity: .6; }
+#initiative-view .iv-button { min-height: 44px; padding: 0 1rem; font: 500 1rem/1.2 var(--font-ui); color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: .5rem; cursor: pointer; }
+#initiative-view .iv-button.iv-primary { color: var(--bg); background: var(--text); border-color: var(--text); }
+#initiative-view .iv-button:disabled { cursor: default; opacity: .6; }
+#initiative-view [role="switch"] { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: 0; font: inherit; color: var(--text); background: none; border: 0; cursor: pointer; }
+#initiative-view [role="switch"]:disabled { cursor: default; opacity: .6; }
+#initiative-view [role="switch"] .track { position: relative; flex: none; box-sizing: border-box; width: 2.125rem; height: 1.125rem; border: 1px solid var(--switch-off); border-radius: .5625rem; background: var(--switch-off); }
+#initiative-view [role="switch"] .knob { position: absolute; top: .125rem; left: .125rem; width: .75rem; height: .75rem; border-radius: 50%; background: var(--switch-knob); transition: left .15s; }
+#initiative-view [role="switch"][aria-checked="true"] .track { border-color: var(--switch); background: var(--switch); }
+#initiative-view [role="switch"][aria-checked="true"] .knob { left: 1.125rem; }
+@media (prefers-reduced-motion: reduce) { #initiative-view [role="switch"] .knob { transition: none; } }
+
+/* At a phone's width, the whole screen, and a row's name over its control */
+@media (max-width: 599.98px) {
+  #initiative-view { width: 100%; border-left: 0; box-shadow: none; }
+  #initiative-view dt { flex-basis: 100%; }
+  #initiative-view input.edit { width: min(12rem, 60vw); }
+}
