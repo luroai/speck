@@ -1,7 +1,7 @@
 ---
 id: "0791"
 title: "Change an initiative's settings with a command"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: blocked            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-20
 started: "2026-12-20T15:28:00.154Z"
+blocked_at: "2026-12-20T15:37:25.175Z"
 
 ---
 # 0791 · Change an initiative's settings with a command
 
-**Status:** 🔨 building
+**Status:** ⛔ blocked
 
 ## Problem
 An initiative's settings can be changed only by editing its file by hand. The panel, or any tool that shows speck's work, has no checked way to change one, and a slip in the file is found only by `speck lint`.
@@ -55,10 +56,105 @@ An initiative's settings can be changed only by editing its file by hand. The pa
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
 
 ## Blocked question
-<!-- Filled in by speck only when status is blocked. -->
+When an initiative has no measure, may its first measure setting be saved before the rest are there? Criterion 3 says setting one field adds the measure, and also that a measure without a command or a target is refused. The command sets one field at a time, so both can't hold for the first field.
+- Save it (as built): the first field is saved, speck says what's still needed, and it takes no readings until there's both a command and a target. `speck check` reports the initiative until then. Neither can be blanked afterwards.
+- Refuse it: nothing is saved until both are there, so adding a measure needs a form of the command that takes the command and the target together, and the panel needs the same.
+
+I recommend saving it: each setting can then be changed on its own, which is how the panel ticket (0797) plans to change them.
+
+Recommended: Save the first field and say what's still needed
+Other options: Refuse until the command and target are given together
+Changes what you'd notice: yes
+Clear winner: yes
 
 ## Review log
 <!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · escalate</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "6736b40e1d6cd6a68c0d0fc1371564e83bb9601c",
+    "session": "fresh",
+    "thread_id": "01a29419-5332-7ae2-9d91-a658e44ad90e",
+    "builder_response": "- Tests run: first `speck test --related test/initiative-set-0791.test.mjs test/initiatives-0788.test.mjs` (267 related files). 319 tests failed in that run, most of them reporting ENOSPC: /tmp, a small in-memory disk shared with other work on this machine, had run out of inodes. Then, with TMPDIR on a disk with room and no change to the code, `speck test --files` with the ticket's own files and every file that had failed: 1283 passed, 0 failed, 3 skipped. The test output given is that second run. Its files: test/initiative-set-0791.test.mjs test/initiatives-0788.test.mjs test/build-take-over-0711.test.mjs test/built-on-0674.test.mjs test/core.test.mjs test/criteria-0565.test.mjs test/docs-0267.test.mjs test/first-person-0591.test.mjs test/foreman-0285.test.mjs test/foreman-0317.test.mjs test/foreman-agent-0287.test.mjs test/foreman-answer-0318.test.mjs test/go-with-0284.test.mjs test/pr-ship-0296.test.mjs test/priority-0075.test.mjs test/pull-request-0295.test.mjs test/related-0676.test.mjs test/repo-copy-0230.test.mjs test/results-0677.test.mjs test/review-0280.test.mjs test/review-cursor-0332.test.mjs test/review-limit-0680.test.mjs test/review-model-0382.test.mjs test/review-provider-0390.test.mjs test/review-running-0223.test.mjs test/review-running-0540.test.mjs test/review-stand-in-0649.test.mjs test/review-wait-0384.test.mjs test/review.test.mjs test/reviewer-limit-0623.test.mjs test/reviewing.test.mjs test/round-cost-0529.test.mjs test/round-tokens-0546.test.mjs test/run-0193.test.mjs test/run-0194.test.mjs test/run-0245.test.mjs test/run-after-0675.test.mjs test/run-builder-0312.test.mjs test/run-builder-0324.test.mjs test/run-cancelled-0686.test.mjs test/run-codex-0289.test.mjs test/run-cursor-0290.test.mjs test/run-lock-0321.test.mjs test/run-provider-0391.test.mjs test/run-reads-0682.test.mjs test/run-settings-0549.test.mjs test/same-model-0313.test.mjs test/same-model-0330.test.mjs test/seen-builds-0300.test.mjs test/seen-builds-0319.test.mjs test/serve-0756-old.test.mjs test/serve-0756.test.mjs test/serve-0757.test.mjs test/serve-front-panel-0757.test.mjs test/set-0074.test.mjs test/set-0114.test.mjs test/set-0681.test.mjs test/settings-same-model-0511.test.mjs test/ship-0048.test.mjs test/ship-0196.test.mjs test/ship-0212.test.mjs test/ship-0355.test.mjs test/ship.test.mjs test/size-guard-0563.test.mjs test/sleep-0344.test.mjs test/speck-name-0575.test.mjs test/speck-name-0576.test.mjs test/spend-0527.test.mjs test/spend-0528.test.mjs test/spend-0530.test.mjs test/spend-0534.test.mjs test/split-0078.test.mjs test/status-0325.test.mjs test/stopped-needs-0616.test.mjs test/stopped-wait-0217.test.mjs test/streams-0784.test.mjs test/tagline-0255.test.mjs test/ticket-builder-0659.test.mjs test/ticket-builder-0660.test.mjs test/ticket-file.test.mjs test/tmp-cleanup.test.mjs test/total-cost-0526.test.mjs test/turns-0239.test.mjs test/type-0049.test.mjs test/waiting-0166.test.mjs test/waiting-0724.test.mjs test/watch-0486.test.mjs test/watch-at-0625.test.mjs test/watch-decide-0564.test.mjs test/watch-decide-0567.test.mjs test/watch-fallback-0637.test.mjs test/watch-resume-0618.test.mjs test/watch-spend-0525.test.mjs test/worktrees.test.mjs\n- test/initiatives-0788.test.mjs changed only because its exact list of an initiative's keys in `speck status --json` gained `settings` (criterion 4).\n- Criterion 3: one command sets one field, so a first field must be able to make a measure that isn't whole yet, or no measure could ever be added. The command says what it still needs, `speck check` and `speck initiative measure` refuse it until it has both, and clearing the command or the target is refused. See the ticket's Notes.\n",
+    "seconds": 19,
+    "usage": {
+      "input_tokens": 66008,
+      "cached_input_tokens": 31168,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 617,
+      "reasoning_output_tokens": 73
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 34840,
+      "cached": 31168,
+      "write": 0,
+      "output": 617
+    },
+    "cost_usd": 0.0789668,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-20T15:37:16.403Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "escalate",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "scripts/initiative-set.mjs setInitiative and withSetting preserve other fields and commit only the initiative. Passing AC1 tests cover individual lines, comments, CRLF, values and commits."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "refusalOf in scripts/initiative-settings.mjs validates keys' values; setInitiative checks existence. Passing AC2 tests verify refusals leave the file and history unchanged."
+      },
+      {
+        "id": 3,
+        "status": "unclear",
+        "evidence": "setInitiative deliberately writes an incomplete measure and prints what is missing. The passing AC3 creation test requires this behaviour, whereas the numbered criterion says a measure left without a command or target is refused. The builder-added Notes change that requirement."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "settingsOf and initiativesView expose all accepted keys with values, types, choices, blank permission and explanations. The passing AC4 test exercises the metadata and command together."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "docs/brief.md documents the command beside other initiative commands; the AC5 test checks command and setting facts. Reported verification has 1283 passes and zero failures."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "scripts/initiative-set.mjs",
+        "issue": "The implementation permits and commits incomplete measures, contrary to criterion 3's explicit refusal requirement. The builder's rationale explains the conflict but does not establish product-owner approval to change the requirement.",
+        "suggested_fix": "Obtain the owner's decision on whether incomplete measures may be committed, then align criterion 3, implementation and tests with that decision.",
+        "state": "open"
+      }
+    ],
+    "escalation_question": "May setting the first measure field commit an incomplete measure, with a warning and validation refusing its use until both command and target exist?",
+    "summary": "The command, validation, file preservation and settings metadata are well covered by passing tests. One product decision blocks approval: adding a measure currently commits an incomplete configuration, while the acceptance criterion says to refuse it."
+  }
+}
+```
+
+</details>
