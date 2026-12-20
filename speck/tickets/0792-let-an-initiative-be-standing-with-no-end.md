@@ -46,6 +46,7 @@ An initiative can be standing: work that goes on with no end, shown as that.
 
 ## Notes
 - A week starts on Monday, in the machine's local time.
+- Failing before this build: not checked
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
