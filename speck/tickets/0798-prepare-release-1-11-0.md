@@ -1,7 +1,7 @@
 ---
 id: "0798"
 title: "Prepare release 1.11.0"                # one outcome, no "and"
-status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -19,11 +19,13 @@ reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low 
 source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: ["0791","0792","0793","0794","0795","0796","0797"]                # ticket ids that must be done first
 created: 2026-12-20
+built_on: "0797"
+started: "2026-12-20T23:28:30.878Z"
 
 ---
 # 0798 · Prepare release 1.11.0
 
-**Status:** 📋 ready
+**Status:** 🔨 building
 
 ## Problem
 Since 1.10.0, an initiative can be standing, can have an owner that writes its next tickets in rounds, can let that owner set tickets ready under a standing approval within a budget and set hours, and can be changed from the command line and the panel. Anyone updating speck still gets 1.10.0.
