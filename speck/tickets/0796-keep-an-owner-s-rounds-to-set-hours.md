@@ -52,7 +52,11 @@ An initiative can keep its owner's rounds to set hours.
 - Self-check: added the `hours` and `days` setting types to the docs' list of types; no other changes.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+An initiative's owner can now be kept to set times. You can give it hours, such as 22:00-06:00 (overnight, in this computer's own time), days, such as mon-fri, and ask it to start only while nothing is being built or reviewed. A round that comes due outside those times waits and starts as soon as they allow, and `speck status` says when that is and what it's waiting for. Starting a round yourself still works at any time, and says so when it's outside the owner's hours.
+
+To try it, run `speck initiative set <id> owner.hours 22:00-06:00` on an initiative with an owner, then `speck status`: its owner line says it's waiting for 22:00. The docs now include an example of an initiative whose owner tidies the ideas inbox each night, dropping what's already covered and turning up to three notes into draft tickets.
+
+Worth keeping an eye on: an owner's round now also saves the changes it makes to existing idea notes, such as marking one dropped. A build you run by hand counts as busy only while its review is running.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -62,6 +66,11 @@ An initiative can keep its owner's rounds to set hours.
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+Follow-ups:
+- Saved to the inbox: speck/ideas/2026-12-20-show-an-owner-s-next-round-in-local-time.md (status gives an owner's times in UTC while its hours are local).
+- Saved to the inbox: speck/ideas/2026-12-20-count-builds-run-by-hand-as-busy-for-owner-when-idle.md (a hand build counts as busy only during its review rounds).
+- Known limit: hours or days put in an initiative's file by hand that can't be read hold nothing back, and `speck check` doesn't name them.
+- Changed existing tests that pin exact lists this ticket extends: 0791 (the initiative settings and their types) and 0793 (the owner object, the owner keys); the stand-in owner in test/support/owner.mjs gained a triage mode.
 
 ## Review rounds
 <!-- Written by speck after each review round. Don't edit it by hand. -->
@@ -151,6 +160,97 @@ An initiative can keep its owner's rounds to set hours.
     ],
     "escalation_question": "",
     "summary": "The scheduling settings and manual override appear to work, with passing tests. Two fixes are needed: nightly triage must leave unselected ideas alone, and the documentation test must allow normal editorial changes."
+  }
+}
+```
+
+</details>
+
+<details><summary>Round 2 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 2,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "82534fd165d69f44867a001ccddd217f7e61fc21",
+    "session": "continued",
+    "thread_id": "01a29589-2261-7030-b71f-745d29735aa7",
+    "builder_response": "- Tests run: test/owner-hours-0796.test.mjs test/owner-0793.test.mjs test/initiative-set-0791.test.mjs\n- F1: fixed. skills/speck-ticket/SKILL.md: an owner's triage now skips step 5 outright: it adds no `Triaged:` line and drops nothing for being triaged before, so a note it didn't pick stays exactly as it was.\n- F2: fixed. test/owner-hours-0796.test.mjs: the docs test now finds the YAML block whose frontmatter has `id: \"ideas-inbox\"` anywhere in docs/brief.md and checks only its facts (it reads as a valid standing initiative with owner.hours 22:00-06:00 and every 1d), without the section heading or the blocks' layout.\n",
+    "seconds": 18,
+    "usage": {
+      "input_tokens": 168458,
+      "cached_input_tokens": 122550,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1261,
+      "reasoning_output_tokens": 21
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 4724,
+      "cached": 84751,
+      "write": 0,
+      "output": 585
+    },
+    "cost_usd": 0.0237731,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-20T22:19:47.696Z"
+  },
+  "verdict": {
+    "round": 2,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "scripts/initiative-settings.mjs registers, validates and exposes owner.hours, owner.days and owner.when_idle. Both AC1 tests passed, covering updates, blanks, invalid values and settings output."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "ownerDue and ownerQueue defer scheduled rounds using hours, days and busy ticket ids; ownerView exposes next_due and waiting. All three AC2 tests passed, covering midnight, allowed days, busy builds/reviews and status output."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "cmdRound distinguishes user starts from queued starts; runRound explains when restrictions are overridden. The AC3 test passed with a successful round outside its hours."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "skills/speck-ticket/SKILL.md now explicitly drops covered notes, creates up to three drafts, leaves the rest unchanged and skips counting. docs/brief.md provides the nightly standing initiative example. The example validation and changed-note commit tests passed."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "The latest specified test run reports 178 passed, zero failed and three skipped. The earlier related run also reported zero failures."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "skills/speck-ticket/SKILL.md",
+        "issue": "Owner triage previously inherited counting and automatic dropping of unselected notes.",
+        "suggested_fix": "Explicitly skip step 5 for owner triage.",
+        "state": "resolved"
+      },
+      {
+        "id": "F2",
+        "severity": "blocking",
+        "file": "test/owner-hours-0796.test.mjs",
+        "issue": "The documentation test previously pinned an exact heading and adjacent block layout.",
+        "suggested_fix": "Locate the configuration example independently and test its facts and validity.",
+        "state": "resolved"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "Both requested fixes are complete. Owners can keep scheduled rounds to local hours, days and idle periods, while users can start rounds immediately. Nightly triage now preserves unselected ideas. All reported tests pass, with no blocking findings remaining."
   }
 }
 ```
