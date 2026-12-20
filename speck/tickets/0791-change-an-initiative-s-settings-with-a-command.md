@@ -48,6 +48,8 @@ An initiative's settings can be changed only by editing its file by hand. The pa
 - Later tickets add keys: write the list of keys so one entry gives a key its check, allowed values and explanation.
 - A dotted key (`measure.target`) names a field inside a block.
 - Failing before this build: none
+- Criterion 3, as built: one command sets one field, so the first field set on an initiative with no measure makes a measure that still lacks a command or a target. The command says what it still needs, `speck check` and `speck initiative measure` refuse it until it's whole, and clearing either of the two is refused. A new measure's direction starts as `up`.
+- Self-check: compares every other frontmatter field before writing, replaces a list written by hand where text belongs, and a blank unit that isn't there adds no line.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->

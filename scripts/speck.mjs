@@ -499,6 +499,7 @@ const HELP = `speck: Plan in ten minutes. Come back to it shipped.
   speck initiative new "<title>"      create an initiative, a goal tickets link to, in speck/initiatives/ (speck initiative list: list them, with their tickets counted by status)
   speck initiative show <id>          its goal, its measure's readings, its tickets by status and what shipped in each of the last eight weeks
   speck initiative measure <id>       take a reading of its measure now (speck run takes one after each of its tickets ships, or once a day)
+  speck initiative set <id> <key> <value>   change one of its settings, such as status or measure.target, and commit its file (an unknown key lists them all)
   speck check <id>                    the ready check: check a ticket against the size rules, or an initiative's file by its id (no id: every initiative's)
   speck lint <id>                     another name for speck check, which still works
   speck set <id> <field> <value>      update a ticket field (status ready runs the ready check first and commits the ticket; priority "" clears it)
