@@ -1,7 +1,7 @@
 ---
 id: "0794"
 title: "Let an initiative's owner set its own tickets ready"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: ["0793"]                # ticket ids that must be done first
 created: 2026-12-20
 built_on: "0793"
 started: "2026-12-20T22:03:31.921Z"
+approved: "2026-12-20T22:30:03.567Z"
 
 ---
 # 0794 · Let an initiative's owner set its own tickets ready
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 An owner writes its initiative's next tickets, but each one waits for the user to set it ready. For routine, low-risk work the user would always approve, the initiative stops whenever they're away.
@@ -64,9 +65,14 @@ Worth keeping an eye on: only you can turn it on or loosen its limits, from your
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 175,289
+- Elapsed since build started: 27 min
+- Changed lines: 173 (limit 5000)
 - Follow-up (inbox): speck/ideas/2026-12-20-say-in-decided-for-you-which-calls-an-owner-made.md. The panel's Decided for you list shows the owner's readies as speck's own calls.
 - Follow-up for 0797: initiative settings now have a `count` type (owner.max_open, owner.max_per_week), which its controls need to handle.
 - Known limit: only a build `speck run` started is told apart from the user. A build run by hand has no mark, so it isn't refused.
