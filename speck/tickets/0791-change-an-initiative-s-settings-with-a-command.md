@@ -46,6 +46,7 @@ An initiative's settings can be changed only by editing its file by hand. The pa
 ## Notes
 - Later tickets add keys: write the list of keys so one entry gives a key its check, allowed values and explanation.
 - A dotted key (`measure.target`) names a field inside a block.
+- speck (2026-12-20 15:47 UTC) asked you: This machine's /tmp is full (no free inodes), so every test fails to make its temporary folder. Can you clear the old speck-test and other leftover folders from /tmp, then ship 0791 again? I recommend that, as nothing is wrong with the ticket itself.. Why: The ship's tests did not fail on the ticket's work: the ship log shows every test stopping with 'no space left on device' when making a folder under /tmp, and shipping again would fail the same way until /tmp has room.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
