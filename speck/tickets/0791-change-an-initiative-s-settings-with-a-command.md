@@ -1,7 +1,7 @@
 ---
 id: "0791"
 title: "Change an initiative's settings with a command"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -22,11 +22,12 @@ created: 2026-12-20
 started: "2026-12-20T15:28:00.154Z"
 blocked_at: ""
 waited_seconds: 9
+approved: "2026-12-20T15:38:31.039Z"
 
 ---
 # 0791 · Change an initiative's settings with a command
 
-**Status:** 🔨 building
+**Status:** 👍 approved
 
 ## Problem
 An initiative's settings can be changed only by editing its file by hand. The panel, or any tool that shows speck's work, has no checked way to change one, and a slip in the file is found only by `speck lint`.
@@ -74,9 +75,15 @@ Changes what you'd notice: yes
 Clear winner: yes
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): escalate: F1 The implementation permits and commits incomplete measures, contrary to criterion 3's explicit refusal requirement.
+Round 2 (codex): approve.
 
 ## Delivery log
+- Review rounds: 2
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 142,463
+- Elapsed since build started: 11 min
+- Changed lines: 180 (limit 5000)
 - Follow-ups, none saved to the inbox:
   - Wording: when a measure reaches its target, `speck status` still says to mark the initiative done by editing its file. It could name `speck initiative set <id> status done`.
   - The first run of the related tests failed because this machine's `/tmp` had run out of inodes, not because of a test. The same files passed with temporary files on another disk.
