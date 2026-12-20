@@ -1,7 +1,7 @@
 ---
 id: "0791"
 title: "Change an initiative's settings with a command"                # one outcome, no "and"
-status: blocked            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,12 +20,13 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-20
 started: "2026-12-20T15:28:00.154Z"
-blocked_at: "2026-12-20T15:37:25.175Z"
+blocked_at: ""
+waited_seconds: 9
 
 ---
 # 0791 · Change an initiative's settings with a command
 
-**Status:** ⛔ blocked
+**Status:** 🔨 building
 
 ## Problem
 An initiative's settings can be changed only by editing its file by hand. The panel, or any tool that shows speck's work, has no checked way to change one, and a slip in the file is found only by `speck lint`.
@@ -51,6 +52,7 @@ An initiative's settings can be changed only by editing its file by hand. The pa
 - Failing before this build: none
 - Criterion 3, as built: one command sets one field, so the first field set on an initiative with no measure makes a measure that still lacks a command or a target. The command says what it still needs, `speck check` and `speck initiative measure` refuse it until it's whole, and clearing either of the two is refused. A new measure's direction starts as `up`.
 - Self-check: compares every other frontmatter field before writing, replaces a list written by hand where text belongs, and a blank unit that isn't there adds no line.
+- Went with the recommendation: Save the first field and say what's still needed (chosen by speck, as watch is decide, 2026-12-20 15:37 UTC).
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
