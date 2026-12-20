@@ -1,7 +1,7 @@
 ---
 id: "0791"
 title: "Change an initiative's settings with a command"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -23,11 +23,12 @@ started: "2026-12-20T15:28:00.154Z"
 blocked_at: ""
 waited_seconds: 9
 approved: "2026-12-20T21:35:23.933Z"
+finished: "2026-12-20T21:35:30.212Z"
 
 ---
 # 0791 · Change an initiative's settings with a command
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 An initiative's settings can be changed only by editing its file by hand. The panel, or any tool that shows speck's work, has no checked way to change one, and a slip in the file is found only by `speck lint`.
