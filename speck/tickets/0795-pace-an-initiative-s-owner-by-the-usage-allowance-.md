@@ -32,9 +32,9 @@ An owner with a standing approval can keep creating and starting work until the 
 An initiative has a budget: its owner sees what is left, and speck holds the initiative's work when its budget or the usage allowance is used up.
 
 ## Acceptance criteria
-1. An initiative has `budget.weekly_cost` (the most its tickets and rounds may cost in the last seven days, at the price table's rates; blank: no cap) and `budget.hold_above` (a percentage: the initiative starts no new work while the weekly usage window of its owner's agent or of the builder is above it; blank: no hold). Each is changed with `speck initiative set` and listed in `settings`.
+1. An initiative has `budget.weekly_cost` (the most its work may cost in the last seven days, at the price table's rates; blank: no cap; its work is every ticket linked to it, whoever created it or set it ready, and every round) and `budget.hold_above` (a percentage: the initiative starts no new work while the weekly usage window of its owner's agent or of the builder is above it; blank: no hold). Each is changed with `speck initiative set` and listed in `settings`.
 2. A round's brief gives the owner, and `speck owner budget` prints: each of those agents' usage windows with the share used, when each resets and how old the reading is; the initiative's cost in the last seven days against its cap; and its average cost for a shipped ticket.
-3. While an initiative is over its cap or held by `budget.hold_above`, `speck owner ready` refuses, saying which and when it clears, and `speck run` starts no round for it and no build of a ticket its owner set ready: that ticket stays ready and says what it waits for. Tickets the user set ready are never held by a budget.
+3. While an initiative is over its cap or held by `budget.hold_above`, `speck owner ready` refuses, saying which and when it clears, and `speck run` starts no round for it and no build of any of its tickets, whoever set them ready: each stays ready and says what it waits for. A ticket of no initiative is never held by a budget.
 4. When an agent's usage can't be read, or its latest reading is over a day old, `budget.hold_above` holds nothing, the cost cap still applies, and `speck status` says the usage is unknown.
 5. `speck status --json` gives each initiative `budget`: the cost so far, the cap, whether it is held, why, and when it clears. `speck status` and `speck initiative show` say the same in a line. The budget is documented with an example, and no test that passed before this change fails.
 
@@ -44,7 +44,8 @@ An initiative has a budget: its owner sees what is left, and speck holds the ini
 - Stopping a build that has already started.
 
 ## Notes
-- Usage windows come from what `speck agents` already reads for each agent.
+- A budget covers all of an initiative's work, whoever created it (the user's decision, 20 December 2026).
+- Usage windows come from what `speck agents` already reads for each agent, so they count everything that agent has done on the user's account, not only this initiative's work.
 - Cost is what speck already records for each ticket's build and review, plus each round's.
 - A held ticket's wait is shown the way a ticket waiting on `after:` is shown.
 
