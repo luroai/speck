@@ -1,7 +1,7 @@
 ---
 id: "0797"
 title: "Run an initiative's owner from the panel"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: ["0794","0795","0796"]                # ticket ids that must be done firs
 created: 2026-12-20
 built_on: "0795"
 started: "2026-12-20T23:10:01.658Z"
+approved: "2026-12-20T23:28:15.607Z"
 
 ---
 # 0797 · Run an initiative's owner from the panel
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 An initiative's owner, its standing approval and its budget can be seen and changed only from the command line. Someone who works from the panel can't see what an owner did, why an initiative is waiting, or change how it runs.
@@ -63,9 +64,15 @@ To see it, open the board from the panel's Settings, choose an initiative and tr
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): changes requested: F1 Start a round now can report 'Round started.' when no round starts.
+Round 2 (codex): approve.
 
 ## Delivery log
+- Review rounds: 2
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 242,280
+- Elapsed since build started: 18 min
+- Changed lines: 503 (limit 5000)
 - Follow-ups (Delivery log only, none to the inbox): the pane's times are local while `speck status` says UTC, which speck/ideas/2026-12-20-show-an-owner-s-next-round-in-local-time.md already covers. A round started from the panel that fails later shows only in its rounds list, not as a message. The initiative's own facts are added in statusData rather than initiativesView, as importing from initiatives.mjs made a module cycle.
 
 ## Review rounds
