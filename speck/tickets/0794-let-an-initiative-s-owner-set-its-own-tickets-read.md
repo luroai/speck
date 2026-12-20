@@ -1,6 +1,6 @@
 ---
 id: "0794"
-title: "Let an initiative's owner set its own tickets ready within limits"                # one outcome, no "and"
+title: "Let an initiative's owner set its own tickets ready"                # one outcome, no "and"
 status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
@@ -21,7 +21,7 @@ after: ["0793"]                # ticket ids that must be done first
 created: 2026-12-20
 
 ---
-# 0794 · Let an initiative's owner set its own tickets ready within limits
+# 0794 · Let an initiative's owner set its own tickets ready
 
 **Status:** 📋 ready
 
@@ -29,22 +29,22 @@ created: 2026-12-20
 An owner writes its initiative's next tickets, but each one waits for the user to set it ready. For routine, low-risk work the user would always approve, the initiative stops whenever they're away.
 
 ## Outcome
-The user can give an initiative a standing approval, so its owner sets its own tickets ready within limits the user sets.
+The user can give an initiative a standing approval, so its owner sets its own tickets ready, whatever their kind or risk.
 
 ## Acceptance criteria
-1. An initiative has `owner.ready` (`off`, the default, or `on`) and its limits: `owner.ready_kinds` (the ticket kinds it covers, `task` by default), `owner.max_open` (how many of its tickets may be ready or being built at once, 1 by default) and `owner.max_per_week` (how many it may set ready in a week, 5 by default). Each is changed with `speck initiative set` and listed in `settings`.
-2. In a round, `speck owner ready <ticket>` sets a draft ticket ready when the standing approval is on, the ticket is linked to the round's initiative and was created by an owner's round, it passes the ready check, its kind is covered, its risk is low and neither limit would be passed. Otherwise it refuses with the reason and the ticket is unchanged. A ticket the user or another agent wrote, and a high-risk ticket, is never set ready this way.
+1. An initiative has `owner.ready` (`off`, the default, or `on`) and two optional limits, each blank by default for no limit: `owner.max_open` (how many of its tickets may be ready or being built at once) and `owner.max_per_week` (how many it may set ready in a week). Each is changed with `speck initiative set` and listed in `settings`.
+2. In a round, `speck owner ready <ticket>` sets a draft ticket ready when the standing approval is on, the ticket is linked to the round's initiative and was created by an owner's round, it passes the ready check and no limit that is set would be passed. Code and task tickets, low-risk and high-risk, are all covered. Otherwise it refuses with the reason and the ticket is unchanged. A ticket of another initiative, or of none, is never set ready this way.
 3. A ticket set ready this way says so in its Notes and is listed in what speck decided for you (`decided` in `speck status --json`), with the initiative it belongs to.
 4. Only the user turns a standing approval on or widens its limits: speck refuses those changes from within an owner's round, the watch agent's run and a build. Turning it off, or the initiative no longer being active, stops the owner setting anything ready, and tickets already ready stay ready.
 5. The brief, the agent guide's rule on setting tickets ready and the skills that repeat it name the standing approval as the one exception, and say what it covers (checked by review). No test that passed before this change fails.
 
 ## Out of scope
 - A budget for what those tickets cost: 0795.
-- Shipping: `auto_ship` and its risk setting decide that, as now.
+- Shipping: `auto_ship` and its risk setting decide that, as now, so a high-risk ticket still waits for the user to ship it unless `auto_ship_risk` covers it.
 - Approving work: the reviewer still approves every ticket.
 
 ## Notes
-- This changes Gate 1 for the tickets it covers, on the user's decision of 20 December 2026: a standing approval is the user saying yes beforehand to a kind of ticket, within limits, for one initiative.
+- This changes Gate 1 for the tickets it covers, on the user's decision of 20 December 2026: a standing approval is the user saying yes beforehand to whatever its owner writes for one initiative, high-risk tickets included. The user governs what those tickets may do with their own guards, outside speck.
 - A week is the last seven days.
 - `speck owner` commands check the round's token, as 0793's refusals do.
 

@@ -32,7 +32,7 @@ An initiative's owner, its standing approval and its budget can be seen and chan
 The panel shows each initiative's owner, rounds, standing approval and budget, and changes any of its settings.
 
 ## Acceptance criteria
-1. Choosing an initiative on the board opens its view: its type, goal and measure; its owner's agent and schedule, the last round's time and result, and when the next is due or what it waits for; its standing approval with each limit and how much of it is used; and its budget, with the cost so far, the cap and whether it is held and why.
+1. Choosing an initiative on the board opens its view: its type, goal and measure; its owner's agent and schedule, the last round's time and result, and when the next is due or what it waits for; its standing approval with any limit set and how much of it is used; and its budget, with the cost so far, the cap and whether it is held and why.
 2. The view lists every setting in the initiative's `settings` with its explanation and a control that fits the values it allows. Changing one runs `speck initiative set`, and a refusal is shown beside the control with the setting left as it was.
 3. Turning a standing approval on asks the user to confirm first, saying what the owner will then do without asking.
 4. The view lists the initiative's last ten rounds, each with its date, what it decided and links to the tickets it created, and has a button that starts a round now.
