@@ -46,6 +46,7 @@ speck is ready to be released as 1.11.0.
 
 ## Notes
 - Follows 0790, the 1.10.0 release.
+- Failing before this build: not checked
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
