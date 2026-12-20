@@ -1,7 +1,7 @@
 ---
 id: "0797"
 title: "Run an initiative's owner from the panel"                # one outcome, no "and"
-status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -19,11 +19,13 @@ reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low 
 source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: ["0794","0795","0796"]                # ticket ids that must be done first
 created: 2026-12-20
+built_on: "0795"
+started: "2026-12-20T23:10:01.658Z"
 
 ---
 # 0797 · Run an initiative's owner from the panel
 
-**Status:** 📋 ready
+**Status:** 🔨 building
 
 ## Problem
 An initiative's owner, its standing approval and its budget can be seen and changed only from the command line. Someone who works from the panel can't see what an owner did, why an initiative is waiting, or change how it runs.
