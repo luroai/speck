@@ -55,7 +55,11 @@ An initiative's settings can be changed only by editing its file by hand. The pa
 - Went with the recommendation: Save the first field and say what's still needed (chosen by speck, as watch is decide, 2026-12-20 15:37 UTC).
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+You can now change an initiative's title, status or measure with one command instead of editing its file. speck checks the new value first, changes only that setting, and saves the change to the project's history. If something isn't allowed, it says what is and changes nothing.
+
+To see it, run `speck initiative set <id> status done` on one of your initiatives, or give it a made-up setting name to see the full list.
+
+Worth knowing: a measure is added one setting at a time, so after the first one it isn't complete. speck tells you what it still needs and takes no readings until it has both a command and a target. Run the command with your main branch checked out, as it refuses anywhere else.
 
 ## Blocked question
 When an initiative has no measure, may its first measure setting be saved before the rest are there? Criterion 3 says setting one field adds the measure, and also that a measure without a command or a target is refused. The command sets one field at a time, so both can't hold for the first field.
@@ -73,7 +77,9 @@ Clear winner: yes
 <!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
 
 ## Delivery log
-<!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+- Follow-ups, none saved to the inbox:
+  - Wording: when a measure reaches its target, `speck status` still says to mark the initiative done by editing its file. It could name `speck initiative set <id> status done`.
+  - The first run of the related tests failed because this machine's `/tmp` had run out of inodes, not because of a test. The same files passed with temporary files on another disk.
 
 ## Review rounds
 <!-- Written by speck after each review round. Don't edit it by hand. -->
@@ -155,6 +161,89 @@ Clear winner: yes
     ],
     "escalation_question": "May setting the first measure field commit an incomplete measure, with a warning and validation refusing its use until both command and target exist?",
     "summary": "The command, validation, file preservation and settings metadata are well covered by passing tests. One product decision blocks approval: adding a measure currently commits an incomplete configuration, while the acceptance criterion says to refuse it."
+  }
+}
+```
+
+</details>
+
+<details><summary>Round 2 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 2,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "21a8ef18afda87f583308b018d17b602c009722e",
+    "session": "continued",
+    "thread_id": "01a29419-5332-7ae2-9d91-a658e44ad90e",
+    "builder_response": "- Tests run: test/initiative-set-0791.test.mjs test/initiatives-0788.test.mjs (with the files in commands.checks, which every run adds)\n- F1: settled by a product decision, with no code change. The question was put as the ticket's blocked question and answered: \"Save the first field and say what's still needed\". speck chose it under the project's `watch: decide` setting, which the owner set so that speck answers such questions, and recorded it in the ticket's Notes (\"Went with the recommendation\", commit 21a8ef18). The implementation and its AC3 tests already do exactly that: setInitiative saves the first field and prints what the measure still needs, `speck check` and `speck initiative measure` refuse it until it has both, and blanking the command or the target is refused. The criterion's own text is left as it was set ready, since a builder shouldn't reword it; the Notes say how it is read.\n",
+    "seconds": 22,
+    "usage": {
+      "input_tokens": 141289,
+      "cached_input_tokens": 102807,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1174,
+      "reasoning_output_tokens": 73
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 3642,
+      "cached": 71639,
+      "write": 0,
+      "output": 557
+    },
+    "cost_usd": 0.0200179,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-20T15:38:21.853Z"
+  },
+  "verdict": {
+    "round": 2,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "setInitiative and withSetting in scripts/initiative-set.mjs change the selected field, verify other frontmatter values and commit the initiative alone. Passing AC1 tests cover line preservation, comments, CRLF, values and commits."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "setInitiative checks existence and supported keys; refusalOf validates values. Passing AC2 tests verify clear refusals with no file or history changes."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "Commit 21a8ef18 records the authorised watch decision to save the first field and report missing fields. setInitiative implements this; measureOf rejects incomplete measures and takeMeasure refuses their use. Passing AC3 tests cover creation, completion, removal and refusing blank command or target."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "settingsOf in scripts/initiative-settings.mjs supplies every accepted key, current value, type, choices, blank permission and explanation through initiativesView. The passing AC4 test checks metadata and accepted values."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "docs/brief.md documents the command beside the other initiative commands; the passing AC5 test verifies command and setting facts and CLI help. This round reports 172 passed, zero failed and three skipped; the previous broader run also had zero failures."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "scripts/initiative-set.mjs",
+        "issue": "The conflict over saving incomplete measures has been settled by the recorded watch decision in commit 21a8ef18.",
+        "suggested_fix": "No further change required: the implementation and tests match the recorded decision.",
+        "state": "resolved"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The command validates and commits initiative settings while preserving the rest of the file, and exposes settings for other tools. The recorded decision resolves the incomplete-measure question. Tests pass, and no blocking concerns remain."
   }
 }
 ```
