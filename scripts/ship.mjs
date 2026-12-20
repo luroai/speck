@@ -1,6 +1,6 @@
 // speck ship: the user's gate, merging an approved ticket into the base branch (or --auto, when config allows it).
 
-import fs from 'node:fs';
+import fs from 'node:fs'; import { refuseInRound } from './owner.mjs'; // 0793
 import os from 'node:os';
 import path from 'node:path';
 import { SpeckError, sh, git, findRepoRoot, loadConfig, findTicket, placeTicket, writeField, isAncestor, ticketBranches, ticketKind } from './core.mjs';
@@ -566,7 +566,7 @@ function endShip(took, auto, error) {
 
 export function cmdShip(args) {
   const id = args.find(a => !a.startsWith('--'));
-  if (!id) throw new SpeckError('Usage: speck ship <id> [--auto]');
+  if (!id) throw new SpeckError('Usage: speck ship <id> [--auto]'); refuseInRound('ship'); // 0793: never from an initiative owner's round
   const repo = findRepoRoot();
   const auto = args.includes('--auto');
   // Read once and removed, so nothing the ship runs, such as the tests, inherits it.

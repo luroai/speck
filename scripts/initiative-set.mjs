@@ -7,6 +7,8 @@ import { SpeckError, loadConfig, parseTicket, sh, stripComment, yamlValue } from
 import { commitTicketOnly } from './close.mjs';
 import { FOLDER, USAGE, initiativeShape, readInitiatives } from './initiatives.mjs';
 import { SETTINGS, refusalOf, settingValue } from './initiative-settings.mjs';
+import { refuseInRound } from './owner.mjs'; // 0793
+import { agentRefusal } from './owner-round.mjs';
 
 // What a block is given when setting one of its fields makes it, for a field that has a usual value.
 const NEW_BLOCK = { measure: { direction: 'up' } };
@@ -73,6 +75,7 @@ function withSetting(raw, key, written) {
 
 // speck initiative set <id> <key> <value>
 export function setInitiative(repo, [id, key, ...rest]) {
+  refuseInRound('change an initiative\'s settings'); // 0793
   if (!id || !key || !rest.length) throw new SpeckError(USAGE);
   const value = key === 'title' ? rest.join(' ').replace(/\s+/g, ' ').trim() : rest.join(' ').trim();
   const s = SETTINGS.find(x => x.key === key), rel = `${FOLDER}/${id}.md`, file = path.join(repo, FOLDER, `${id}.md`);
@@ -80,6 +83,8 @@ export function setInitiative(repo, [id, key, ...rest]) {
   if (!s) throw new SpeckError(`An initiative has no setting "${key}", so nothing changed. Use one of ${SETTINGS.map(x => x.key).join(', ')}.`);
   const why = refusalOf(s, value);
   if (why) throw new SpeckError(`${why} Nothing changed.`);
+  const agentWhy = key === 'owner.agent' && value !== '' ? agentRefusal(repo, value) : null; // 0793
+  if (agentWhy) throw new SpeckError(agentWhy);
   // As with setting a ticket ready: the change is committed, and builds and speck run read the base branch.
   const base = loadConfig(repo).base_branch, branch = sh('git', ['symbolic-ref', '--short', '-q', 'HEAD'], { cwd: repo }).stdout?.trim();
   if (branch !== base) throw new SpeckError(`This checkout is ${branch ? `on "${branch}"` : 'not on a branch'}, not ${base}, so the change would be committed to the wrong branch and nothing changed. Switch to ${base}, then run this again.`);

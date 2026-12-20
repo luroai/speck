@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { SpeckError, STATUSES, findRepoRoot, git, listTickets, loadConfig, padId, ticketRounds, totalSpent } from './core.mjs';
 import { FOLDER, USAGE, baseCheckout, cmdInitiative as otherCommands, readInitiatives, shippedByWeek, shippedLine, ticketInitiative } from './initiatives.mjs';
 import { setInitiative } from './initiative-set.mjs'; // 0791
+import { cmdNote, cmdRound } from './owner-round.mjs'; // 0793
+import { ownerLine, ownerView } from './owner.mjs';
 import { addReading, againstTarget, measureView, metBy, numberIn, readReadings } from './measures.mjs';
 import { markRun, runProcesses } from './procs.mjs';
 import { runsOf, shown } from './spend-view.mjs';
@@ -177,6 +179,8 @@ export const lastEightWeeks = now => lastWeeks(8, now);
 function showInitiative(repo, id, ticketsOf) {
   const it = find(repo, id), cfg = loadConfig(repo), at = baseCheckout(repo, cfg) ?? repo;
   const standing = it.type === 'standing', own = ticketsOf(repo, cfg).filter(t => ticketInitiative(t.fm) === id), parts = [`${id}  ${it.title} (${standing ? 'standing, ' : ''}${it.status || 'no status'})\n\n${it.goal ?? 'No goal written yet.'}`];
+  const done = own.filter(t => t.fm.status === 'done' && Number.isFinite(Date.parse(t.fm.finished))), owner = ownerView(at, it, done.map(t => ({ id: padId(t.fm.id), finished: t.fm.finished }))); // 0793
+  if (owner) parts.push(ownerLine(owner));
   if (it.measureErrors.length) parts.push(`Its measure needs fixing: run speck check ${id}`);
   else if (!it.measure) parts.push('No measure.');
   else {
@@ -194,7 +198,7 @@ function showInitiative(repo, id, ticketsOf) {
     list('SHIPPED LAST WEEK', those(last));
   }
   if (!own.length) parts.push('No tickets.');
-  const runs = runsOf(repo), done = own.filter(t => t.fm.status === 'done' && Number.isFinite(Date.parse(t.fm.finished)));
+  const runs = runsOf(repo);
   const rows = lastEightWeeks().map(week => {
     const spent = done.filter(t => when(t.fm.finished).week === week).map(t => totalSpent(runs, t.fm.id, ticketRounds(t.raw).rounds));
     const known = spent.filter(x => x.total_cost_usd !== null);
@@ -208,6 +212,8 @@ function showInitiative(repo, id, ticketsOf) {
 export function cmdInitiative(args, ticketsOf) {
   const [sub, id, ...rest] = args;
   if (sub === 'set') return setInitiative(findRepoRoot(), args.slice(1)); // 0791
+  if (sub === 'round') return cmdRound(args.slice(1)); // 0793
+  if (sub === 'note') return cmdNote(findRepoRoot(), args.slice(1));
   if (sub !== 'measure' && sub !== 'show') return otherCommands(args, ticketsOf);
   if (!id || rest.length) throw new SpeckError(USAGE);
   return sub === 'measure' ? takeMeasure(findRepoRoot(), id) : showInitiative(findRepoRoot(), id, ticketsOf);

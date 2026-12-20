@@ -16,11 +16,23 @@ export const SETTINGS = [
   { key: 'measure.target', type: 'number', about: 'The number to reach or, for standing work, to keep to.', refusal: 'A measure needs a target, so measure.target must be a number, such as 50 or 0.95. To remove the whole measure, set measure "".' },
   { key: 'measure.direction', type: 'choice', choices: ['up', 'down'], about: 'up when a higher number is better, down when a lower one is.' },
   { key: 'measure.unit', type: 'text', blank: true, about: 'What the number counts, such as ms or %, shown after it.' },
+  // 0793: the owner, an agent speck starts in rounds to read what shipped and write the next tickets as drafts.
+  { key: 'owner.agent', type: 'agent', blank: true, about: 'The agent that owns it and works towards it in rounds, such as claude or codex. Blank: no owner.' },
+  { key: 'owner.model', type: 'text', blank: true, about: 'The model the owner runs on. Blank: its agent\'s default.' },
+  { key: 'owner.effort', type: 'choice', choices: ['low', 'medium', 'high', 'xhigh', 'max'], blank: true, about: 'How hard the owner thinks. Blank: its agent\'s default.' },
+  { key: 'owner.after_ship', type: 'choice', choices: ['true', 'false'], blank: true, about: 'true: a round follows each of its tickets shipping.' },
+  { key: 'owner.every', type: 'interval', blank: true, about: 'How long after its last round started the next one is due, such as 6h, 1d or 7d. Blank: none on a timer.', refusal: 'owner.every must be a whole number of hours or days, such as 6h, 1d or 7d, or "" for none on a timer.' },
 ];
+
+// 0793: an interval such as 6h or 7d in ms, or null when it isn't one.
+export function everyMs(v) {
+  const m = /^([1-9]\d{0,3})([hd])$/.exec(String(v ?? '').trim());
+  return m ? Number(m[1]) * (m[2] === 'h' ? 36e5 : 864e5) : null;
+}
 
 // Why `value`, as typed, isn't allowed for setting `s`, or null when it is.
 export function refusalOf(s, value) {
-  if (value === '' ? s.blank : s.type === 'text' || (s.type === 'number' && numberOf(value) !== null) || (s.type === 'choice' && s.choices.includes(value))) return null;
+  if (value === '' ? s.blank : s.type === 'text' || s.type === 'agent' || (s.type === 'interval' && everyMs(value) !== null) || (s.type === 'number' && numberOf(value) !== null) || (s.type === 'choice' && s.choices.includes(value))) return null;
   return s.refusal ?? `${s.key} must be ${s.choices.slice(0, -1).join(', ')} or ${s.choices.at(-1)} (got "${value}").`;
 }
 
@@ -45,3 +57,9 @@ export function typeOf(fm) {
 
 // Every setting with its current value, what it allows and what it is, as `speck status --json` gives them.
 export const settingsOf = fm => SETTINGS.map(s => ({ key: s.key, value: settingValue(fm, s), type: s.type, choices: s.choices ?? null, blank: !!s.blank, about: s.about }));
+
+// 0793: the owner `fm` names: { agent, model, effort, after_ship, every }, agent '' when it has none.
+export function ownerOf(fm) {
+  const v = key => settingValue(fm, { key: `owner.${key}` });
+  return { agent: v('agent'), model: v('model'), effort: v('effort'), after_ship: v('after_ship') === 'true', every: v('every') };
+}
