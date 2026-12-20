@@ -53,7 +53,11 @@ The panel shows each initiative's owner, rounds, standing approval and budget, a
 - Self-check: added a test for the view closing when its initiative ends; the initiative's facts are added in statusData rather than in initiativesView, which made a module cycle.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+On the full-screen board, choosing an initiative now opens a pane beside it (the whole screen on a phone). It shows what the initiative is, who owns it and when its owner works, when its last round ran and when the next one is due or what it's waiting for, its standing approval and how much of it is used, and its budget. Below that are its last ten rounds, each with what it decided and links that open its tickets in the panel, and a button that starts a round now.
+
+Every one of the initiative's settings is listed with what it means and a switch, list or box to change it. A change you're not allowed to make is explained beside it, and nothing changes. Turning the standing approval on asks you first, saying what its owner will then do without asking.
+
+To see it, open the board from the panel's Settings, choose an initiative and try changing a setting. Worth keeping an eye on: the board can now change settings, so it's given the same key as the panel; and times in the pane are in your own time zone, while the terminal still says UTC.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -62,7 +66,7 @@ The panel shows each initiative's owner, rounds, standing approval and budget, a
 <!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
 
 ## Delivery log
-<!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+- Follow-ups (Delivery log only, none to the inbox): the pane's times are local while `speck status` says UTC, which speck/ideas/2026-12-20-show-an-owner-s-next-round-in-local-time.md already covers. A round started from the panel that fails later shows only in its rounds list, not as a message. The initiative's own facts are added in statusData rather than initiativesView, as importing from initiatives.mjs made a module cycle.
 
 ## Review rounds
 <!-- Written by speck after each review round. Don't edit it by hand. -->
@@ -144,6 +148,89 @@ The panel shows each initiative's owner, rounds, standing approval and budget, a
     ],
     "escalation_question": "",
     "summary": "The initiative pane shows the requested information, edits settings and confirms standing approval. The tests cover most behaviour well. The round button still needs fixing: it can tell the user a round started when the owner cannot run, hiding the failure in a log."
+  }
+}
+```
+
+</details>
+
+<details><summary>Round 2 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 2,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "072df95911169b229e3aa4b65538c47ffb86ee3c",
+    "session": "continued",
+    "thread_id": "01a295c7-2833-74a1-8902-bd479c52b68d",
+    "builder_response": "- Tests run: test/initiative-view-0797.test.mjs test/initiatives-0788.test.mjs test/panel-0118.test.mjs\n- F1: fixed. panelInitiativeRound (scripts/initiative-view.mjs) now runs, before it starts anything, the check runRound runs (foremanCantStart, on the owner's agent, model and effort), and also checks that the program the owner's command line starts (ownerArgv's first word) is installed, which for claude, codex or cursor runRound only finds out once it's spawned. Either refusal is a 409 with the reason, shown beside the button in the pane, and nothing is launched. New test \"the panel refuses a round whose owner can't start…\": once with a stand-in check, and once with the real onPath on a PATH that has git but no claude.\n",
+    "seconds": 17,
+    "usage": {
+      "input_tokens": 240996,
+      "cached_input_tokens": 186717,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1284,
+      "reasoning_output_tokens": 67
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 6413,
+      "cached": 99227,
+      "write": 0,
+      "output": 580
+    },
+    "cost_usd": 0.0285487,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-20T23:28:04.604Z"
+  },
+  "verdict": {
+    "round": 2,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "templates/initiative-view.js renders the initiative, owner schedule and round status, approval usage and budget through its facts functions. Passing AC1 tests cover these fields and selecting and closing the pane."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "controlOf builds controls from settings; change posts values and restores refused changes with an adjacent error. Passing AC2 tests cover dynamic settings, real CLI changes and commits, refusals and authenticated HTTP requests."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "ask in templates/initiative-view.js explains standing approval and requires confirmation before sending owner.ready=on. Passing AC3 tests verify confirmation, cancellation and that no request precedes confirmation."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "lastRounds and roundItem supply ten rounds with dates, decisions and ticket links. panelInitiativeRound now checks foremanCantStart and the owner's executable before launching. Passing AC4 tests cover history, links, launch requests and refusal with the real PATH check when Claude is absent."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "initiative-view.css provides the full-width phone layout. The passing AC5 test checks responsive rules and unchanged board behaviour without initiatives. The targeted run reports 183 passed, three skipped and no failures."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "scripts/initiative-view.mjs",
+        "issue": "The round button previously reported success when the configured owner could not start.",
+        "suggested_fix": "Completed: panelInitiativeRound checks provider requirements and executable availability before launching; the added regression test verifies refusal and that nothing launches.",
+        "state": "resolved"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The pane shows initiative details, edits settings, confirms standing approval and displays round history with ticket links. The round button now reports unavailable owners instead of claiming success. All criteria pass, with no blocking findings remaining."
   }
 }
 ```
