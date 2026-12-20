@@ -51,6 +51,7 @@ An initiative can name an owner, an agent that speck starts in rounds to read wh
 - Start the owner the way the watch agent is started, so its usage, limits and cost are counted the same way.
 - Only the owner creates an initiative's tickets (the user's decision, 20 December 2026): anyone else who wants work done towards it writes an idea note, which the owner reads at its next round. Tickets linked before the initiative had an owner stay linked.
 - A round that finds a ticket of its initiative blocked reads the question but doesn't answer it: that stays with the user and the `watch` setting.
+- Failing before this build: not checked
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
