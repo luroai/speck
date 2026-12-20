@@ -1,7 +1,7 @@
 ---
 id: "0793"
 title: "Give an initiative an owner that works in rounds"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: ["0792"]                # ticket ids that must be done first
 created: 2026-12-20
 built_on: "0792"
 started: "2026-12-20T21:37:56.116Z"
+approved: "2026-12-20T22:03:14.429Z"
 
 ---
 # 0793 · Give an initiative an owner that works in rounds
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 An initiative moves only when the user comes back to it: someone has to read what shipped, decide what it means and write the next tickets. Between visits it stands still, however clear the next step is.
@@ -66,9 +67,16 @@ Worth keeping an eye on: once an initiative has an owner, you can no longer link
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): changes requested: F1 claimRound creates running.json before its contents have been fully written.; F2 commitRound includes only owner-created tickets whose current status is draft.
+Round 2 (codex): changes requested.
+Round 3 (codex): approve.
 
 ## Delivery log
+- Review rounds: 3
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 388,766
+- Elapsed since build started: 25 min
+- Changed lines: 800 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 Follow-ups:
 - Saved to the inbox: speck/ideas/2026-12-20-keep-your-own-edits-out-of-an-owner-s-round.md (a round commits uncommitted edits you had in the initiative's file or the owner's drafts).
