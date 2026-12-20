@@ -1,7 +1,7 @@
 ---
 id: "0797"
 title: "Run an initiative's owner from the panel"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -22,11 +22,12 @@ created: 2026-12-20
 built_on: "0795"
 started: "2026-12-20T23:10:01.658Z"
 approved: "2026-12-20T23:28:15.607Z"
+finished: "2026-12-20T23:31:55.490Z"
 
 ---
 # 0797 · Run an initiative's owner from the panel
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 An initiative's owner, its standing approval and its budget can be seen and changed only from the command line. Someone who works from the panel can't see what an owner did, why an initiative is waiting, or change how it runs.
