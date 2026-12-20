@@ -83,7 +83,7 @@
     bar.choices.forEach((c, i) => {
       const r = i ? rows[i - 1] : null;
       c.name.textContent = r ? r.title : 'All tickets';
-      c.count.textContent = r ? `${r.done} of ${r.of} done${r.cancelled ? `, ${r.cancelled} cancelled` : ''}` : '';
+      c.count.textContent = !r ? '' : r.shipped !== null ? `${r.shipped} shipped this week` : `${r.done} of ${r.of} done${r.cancelled ? `, ${r.cancelled} cancelled` : ''}`;
       c.measure.textContent = r ? r.measure : '';
       c.node.setAttribute('aria-pressed', String(c.id === chosen));
     });

@@ -9,7 +9,7 @@ import { initiative, measure, repoWith } from './support/initiatives.mjs';
 import { initiativeShape, readInitiatives } from '../scripts/initiatives.mjs';
 import { statusData } from '../scripts/speck.mjs';
 
-const KEYS = ['title', 'status', 'measure', 'measure.command', 'measure.target', 'measure.direction', 'measure.unit'];
+const KEYS = ['title', 'status', 'type', 'measure', 'measure.command', 'measure.target', 'measure.direction', 'measure.unit'];
 const measured = (m = {}, o = {}) => initiative({ measure: measure(m), ...o });
 // A repo whose alpha initiative holds `text`, committed.
 function repo(text = measured({ unit: '"%"' })) {
@@ -178,12 +178,12 @@ test('0791 AC3: a first measure goes below the template\'s commented example, wh
 test('0791 AC4: speck status --json gives every setting with its value, what it allows and what it is', () => {
   const r = repo(), settings = () => statusData(r.dir).initiatives[0].settings, values = () => Object.fromEntries(settings().map(s => [s.key, s.value]));
   assert.deepEqual(settings().map(s => s.key), KEYS);
-  assert.deepEqual(values(), { title: 'Alpha goal', status: 'active', measure: { command: 'cat number.txt', target: 50, direction: 'up', unit: '%' }, 'measure.command': 'cat number.txt', 'measure.target': 50, 'measure.direction': 'up', 'measure.unit': '%' });
+  assert.deepEqual(values(), { title: 'Alpha goal', status: 'active', type: '', measure: { command: 'cat number.txt', target: 50, direction: 'up', unit: '%' }, 'measure.command': 'cat number.txt', 'measure.target': 50, 'measure.direction': 'up', 'measure.unit': '%' });
   for (const s of settings()) {
     assert.deepEqual(Object.keys(s), ['key', 'value', 'type', 'choices', 'blank', 'about']);
     assert.ok(s.about && !s.about.includes('\n'), s.key);
   }
-  assert.deepEqual(settings().map(s => [s.type, s.choices, s.blank]), [['text', null, false], ['choice', ['active', 'done', 'dropped'], false], ['remove', null, true], ['text', null, false], ['number', null, false], ['choice', ['up', 'down'], false], ['text', null, true]]);
+  assert.deepEqual(settings().map(s => [s.type, s.choices, s.blank]), [['text', null, false], ['choice', ['active', 'done', 'dropped'], false], ['choice', ['goal', 'standing'], true], ['remove', null, true], ['text', null, false], ['number', null, false], ['choice', ['up', 'down'], false], ['text', null, true]]);
   // What the list says it allows is what the command takes.
   for (const s of settings()) {
     for (const c of s.choices ?? []) ok(r.set('alpha', s.key, c), `${s.key} ${c}`);

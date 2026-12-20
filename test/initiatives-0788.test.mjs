@@ -165,7 +165,7 @@ test('0788 AC3: its JSON has every initiative with its goal, when it\'s done and
   r.put('broken.md', 'nothing here');
   const out = statusData(r.dir);
   assert.deepEqual(out.initiatives.map(i => [i.id, i.status]), [['alpha', 'active'], ['beta', 'done'], ['gamma', 'dropped']]);
-  assert.deepEqual(out.initiatives[0], { id: 'alpha', title: 'Alpha goal', status: 'active', goal: 'Get there.', done_when: 'We are there.', created: '2026-12-01', measure: null, measures: [], latest: null, reached: false, settings: settingsOf({ title: 'Alpha goal', status: 'active' }), // settings added by 0791
+  assert.deepEqual(out.initiatives[0], { id: 'alpha', title: 'Alpha goal', type: 'goal', status: 'active', goal: 'Get there.', done_when: 'We are there.', created: '2026-12-01', measure: null, measures: [], latest: null, reached: false, settings: settingsOf({ title: 'Alpha goal', status: 'active' }), // settings added by 0791, type by 0792
     tickets: { draft: ['0002'], ready: ['0001'], building: [], reviewing: [], blocked: [], approved: [], done: [{ id: '0003', finished: FIN }], cancelled: [] } });
   assert.deepEqual(Object.fromEntries(out.tickets.map(t => [t.id, t.initiative])), { '0001': 'alpha', '0002': 'alpha', '0003': 'alpha', '0004': 'beta', '0005': null });
   assert.deepEqual(statusData(repoWith().dir).initiatives, []);

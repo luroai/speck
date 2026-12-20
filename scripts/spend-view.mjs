@@ -4,6 +4,8 @@ import path from 'node:path';
 import { SpeckError, findRepoRoot, loadConfig, listTickets, ticketsElsewhere, ticketRounds, worktreeList, padId } from './core.mjs';
 import { spendParts, sumParts } from './spend.mjs';
 import { backfill, backfillLines } from './backfill.mjs';
+import { when } from './weeks.mjs'; // 0792
+export { when };
 
 const VIEWS = ['ticket', 'model', 'week', 'month'];
 const USAGE = 'Usage: speck spend [--by=ticket|model|week|month] [--since=YYYY-MM-DD] [--until=YYYY-MM-DD] [--json], or speck spend --backfill';
@@ -26,15 +28,6 @@ function allTickets(repo) {
   }
   return tickets;
 }
-
-const two = n => String(n).padStart(2, '0');
-const day = d => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
-// The local day `iso` ended on, its week's Monday and its month, or nulls when it isn't known.
-export const when = iso => {
-  if (!iso) return { day: null, week: null, month: null };
-  const d = new Date(iso), monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
-  return { day: day(d), week: day(monday), month: day(d).slice(0, 7) };
-};
 
 // A YYYY-MM-DD date that's a real day, or a SpeckError saying why not.
 function dateArg(name, v) {
