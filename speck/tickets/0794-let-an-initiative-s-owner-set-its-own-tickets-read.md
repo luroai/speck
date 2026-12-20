@@ -51,6 +51,7 @@ The user can give an initiative a standing approval, so its owner sets its own t
 - `speck owner` commands check the round's token, as 0793's refusals do.
 
 - Failing before this build: not checked
+- Self-check: a build is told apart from the user only when `speck run` started it, so the brief now says so.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->

@@ -28,10 +28,10 @@ function repo(text = initiative()) {
 test('0793 AC1: each owner setting is changed with speck initiative set and listed in settings', () => {
   const r = repo();
   for (const [key, value] of [['owner.agent', 'claude'], ['owner.model', 'opus'], ['owner.effort', 'high'], ['owner.after_ship', 'true'], ['owner.every', '6h'], ['owner.every', '7d'], ['owner.every', '1d']]) ok(r.run('initiative', 'set', 'alpha', key, value), `${key} ${value}`);
-  assert.deepEqual(r.alpha().owner, { agent: 'claude', model: 'opus', effort: 'high', after_ship: true, every: '1d' });
+  assert.deepEqual(r.alpha().owner, { agent: 'claude', model: 'opus', effort: 'high', after_ship: true, every: '1d', ready: false, max_open: null, max_per_week: null }); // 0794: its standing approval, off
   assert.deepEqual(r.alpha().errors, []);
   const settings = statusData(r.dir).initiatives.find(i => i.id === 'alpha').settings, of = k => settings.find(s => s.key === k);
-  assert.deepEqual(settings.filter(s => s.key.startsWith('owner.')).map(s => s.key), OWNER_KEYS);
+  assert.deepEqual(settings.filter(s => OWNER_KEYS.includes(s.key)).map(s => s.key), OWNER_KEYS); // 0794 adds the standing approval's after them
   assert.equal(of('owner.agent').value, 'claude');
   assert.equal(of('owner.agent').type, 'agent');
   assert.equal(of('owner.every').type, 'interval');

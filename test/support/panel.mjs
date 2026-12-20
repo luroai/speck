@@ -28,7 +28,9 @@ export const SCRIPT = path.join(ROOT, 'templates', 'panel.js'); // 0433: the res
 export const POPUPS = path.join(ROOT, 'templates', 'panel-popups.js'); // 0473: the pop-ups' script, which it loads from /panel-popups.js
 export const HEADER = path.join(ROOT, 'templates', 'panel-header.js'); // 0474: the header's script, which it loads from /panel-header.js
 export const gitEnv = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
-export const env = { ...process.env, ...gitEnv };
+// 0794: without the marks of a build speck run started, the watch agent's run or an owner's round, which speck
+// refuses some changes to, so the tests run the same inside a build as outside one.
+export const env = { ...process.env, ...gitEnv, SPECK_BUILD_SESSION: undefined, SPECK_FOREMAN_RUN: undefined, SPECK_OWNER_ROUND: undefined };
 export const good = `## Problem\nUsers cannot export.\n## Outcome\nUsers can export CSV.\n## Acceptance criteria\n1. Export button downloads a CSV.\n## Out of scope\n- PDF export\n`;
 export const fm = (o = {}) => Object.entries({ id: '"0001"', title: 'Export bookings as CSV', status: 'draft', size: 'S', risk: 'low', builder: 'claude', reviewer: 'codex', ...o }).map(([k, v]) => `${k}: ${v}`).join('\n');
 

@@ -119,7 +119,7 @@ export function ownerTickets(repo, id) {
 
 // Refuses what no round may do: setting a ticket ready, shipping and changing an initiative's settings.
 export function refuseInRound(what, env = process.env) {
-  if (inAnyRound(env)) throw new SpeckError(`An initiative's owner can't ${what} in its round, so nothing changed. Every ticket it writes waits as a draft for the user. Say what you'd do in your round's note instead.`);
+  if (inAnyRound(env)) throw new SpeckError(`An initiative's owner can't ${what} in its round, so nothing changed. Under its initiative's standing approval it sets its own drafts ready with speck owner ready; otherwise they wait for the user. Say what you'd do in your round's note instead.`);
 }
 
 // `speck set <id> <key>` in a round: only on a draft its owner created, and never its status.
@@ -209,6 +209,8 @@ export function ownerView(repo, it, shipped, now = Date.now()) {
 export function ownerLine(o) {
   if (!o) return '';
   const on = [o.model, o.effort].filter(Boolean).join(', '), parts = [`Owner: ${o.agent}${on ? ` (${on})` : ''}`];
+  // 0794: its standing approval, with any limits
+  if (o.ready) parts.push(`sets its own tickets ready${[o.max_open != null ? `, at most ${o.max_open} open` : '', o.max_per_week != null ? `, ${o.max_per_week} a week` : ''].join('')}`);
   if (o.running) parts.push(`a round is running, since ${utc(Date.parse(o.running_since))}`);
   if (o.last) parts.push(`last round ${utc(Date.parse(o.last.started))}: ${o.last.result}${o.last.tickets.length ? `, tickets ${o.last.tickets.join(', ')}` : ', no tickets'}`);
   else if (!o.running) parts.push('no rounds yet');

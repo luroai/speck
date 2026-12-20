@@ -9,6 +9,10 @@ import { FOLDER, USAGE, initiativeShape, readInitiatives } from './initiatives.m
 import { SETTINGS, refusalOf, settingValue } from './initiative-settings.mjs';
 import { refuseInRound } from './owner.mjs'; // 0793
 import { agentRefusal } from './owner-round.mjs';
+import { checkWidening } from './owner-ready.mjs'; // 0794
+
+// A number is written bare: a measure's target, and a limit that isn't blank (0794).
+const bareNumber = (s, value) => s.type === 'number' || (s.type === 'count' && value !== '');
 
 // What a block is given when setting one of its fields makes it, for a field that has a usual value.
 const NEW_BLOCK = { measure: { direction: 'up' } };
@@ -93,6 +97,7 @@ export function setInitiative(repo, [id, key, ...rest]) {
   try { raw = fs.readFileSync(file, 'utf8'); } catch { /* said below, with a file that has no frontmatter */ }
   const was = fmOf(raw), [name, field] = key.split('.');
   if (!was) throw new SpeckError(`${rel} can't be read as an initiative, so nothing changed. Run speck check ${id} to see why.`);
+  checkWidening(was, key, value); // 0794: only you turn a standing approval on or widen its limits
   const block = field && settingValue(was, { key: name, type: 'remove' });
   if (block && (typeof block !== 'object' || Array.isArray(block))) throw new SpeckError(`${name} in ${rel} isn't a block with ${field} on a line of its own below it, so nothing changed. Remove it with \`speck initiative set ${id} ${name} ""\`, then run this again.`);
 
@@ -101,7 +106,7 @@ export function setInitiative(repo, [id, key, ...rest]) {
   let text = raw;
   if (s.type === 'remove') text = without(raw, name);
   else if (field && !block && value === '') { /* a blank field adds no block */ }
-  else if (isList || String(settingValue(was, s)) !== value) text = withSetting(raw, key, s.type === 'number' ? value : value === '' ? '""' : yamlValue(value));
+  else if (isList || String(settingValue(was, s)) !== value) text = withSetting(raw, key, bareNumber(s, value) ? value : value === '' ? '""' : yamlValue(value));
   const now = fmOf(text);
   // Read back before it's written: a file laid out in a way this doesn't expect is left for a person to change.
   const others = fm => {
@@ -110,7 +115,7 @@ export function setInitiative(repo, [id, key, ...rest]) {
     return rest;
   };
   const read = now && settingValue(now, s);
-  if (!now || (s.type === 'number' ? read !== Number(value) : read !== value) || !isDeepStrictEqual(others(now), others(was)))
+  if (!now || (bareNumber(s, value) ? read !== Number(value) : read !== value) || !isDeepStrictEqual(others(now), others(was)))
     throw new SpeckError(`Couldn't change ${key} in ${rel} without changing something else, so nothing changed. Change it in the file, then run speck check ${id}.`);
 
   if (text !== raw) try { fs.writeFileSync(file, text); } catch (e) { throw new SpeckError(`Couldn't write ${rel} (${e.code || e.message}), so nothing changed. Check that you can write there, then run this again.`); }
