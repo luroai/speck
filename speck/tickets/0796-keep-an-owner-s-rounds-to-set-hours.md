@@ -1,7 +1,7 @@
 ---
 id: "0796"
 title: "Keep an owner's rounds to set hours"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -25,7 +25,7 @@ started: "2026-12-20T22:03:21.763Z"
 ---
 # 0796 · Keep an owner's rounds to set hours
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 Some rounds should run only when the user isn't working, such as housekeeping overnight, so they don't take build slots and usage during the day. An owner's rounds can't be kept to a time of day.
@@ -62,3 +62,97 @@ An initiative can keep its owner's rounds to set hours.
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · changes_requested</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "7ccd7c3ecfcdf93ee3c31789877e2dd1a7fe069a",
+    "session": "fresh",
+    "thread_id": "01a29589-2261-7030-b71f-745d29735aa7",
+    "builder_response": "- Tests run: test/owner-hours-0796.test.mjs test/owner-0793.test.mjs test/initiative-set-0791.test.mjs (as one `--related` run, which brought in every test file naming a changed file; 3115 passed, none failed)\n- Existing tests changed, because this ticket extends lists they pin exactly: test/initiative-set-0791.test.mjs (the initiative settings now end with owner.hours, owner.days and owner.when_idle), test/owner-0793.test.mjs (the owner object has hours, days and when_idle; the owner keys check takes 0793's five as the first five). test/support/owner.mjs: the stand-in owner gains a `triage` mode.\n- Design: the hours logic is scripts/owner-hours.mjs (parse, hoursAllow, nextAllowed, heldBack). ownerDue takes `busy` (ids being built or reviewed): a due round that its hours/days or when_idle hold back is not due, with `at` the next allowed time and `waiting` saying why; a round not yet due has its `at` moved into its hours. Hours that cross midnight count as the day they start on. busy comes from build_running/review_running (statusData entries, speck run's tickets) or, for `speck status`/`initiative show`/`round`, the same check in speck.mjs (busyTickets), passed in to avoid an import cycle.\n- AC3: speck run's launch adds `--queued`; without it, `speck initiative round` is the user's and says \"Starting it now, as you started it yourself, though …\" when its hours or when_idle would have held it back.\n- AC4: a round's commit now takes in idea notes it changed, moved or removed (git status -z, not only new untracked ones), leaving those that were already changed before it began, so an owner can triage as the docs' example does.\n- Pictures: none, as nothing in the panel changes.\n",
+    "seconds": 19,
+    "usage": {
+      "input_tokens": 78983,
+      "cached_input_tokens": 37799,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 676,
+      "reasoning_output_tokens": 21
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 41184,
+      "cached": 37799,
+      "write": 0,
+      "output": 676
+    },
+    "cost_usd": 0.0929079,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-20T22:19:01.357Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "changes_requested",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "initiative-settings.mjs registers and validates all three settings. The two AC1 tests exercise CLI updates, blank values, invalid values and settings output; builder reports both passed."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "ownerDue applies heldBack; ownerQueue checks busy ticket ids. AC2 tests cover midnight, days, deferred starts, busy builds/reviews and status output; reported passed."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "cmdRound marks user starts with byYou, and runRound explains an override. The AC3 test executes a round outside its hours and checks its successful record; reported passed."
+      },
+      {
+        "id": 4,
+        "status": "fail",
+        "evidence": "The brief supplies the requested nightly standing initiative. However, skills/speck-ticket/SKILL.md says to leave remaining notes unchanged, then requires step 5 counting, which changes them and drops them on their second triage."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "Builder reports 3115 passed, zero failed and three skipped across the related run. No regression is evident in the supplied results."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "skills/speck-ticket/SKILL.md",
+        "issue": "The owner is told to leave the remaining notes as they are, but the next paragraph says it still counts as in step 5. That step increments every remaining inbox note and drops it at two triages. An unattended nightly owner could therefore discard notes it never selected, contrary to AC4.",
+        "suggested_fix": "Explicitly exempt owner triage from step 5's counting and automatic dropping, so unselected notes remain unchanged.",
+        "state": "open"
+      },
+      {
+        "id": "F2",
+        "severity": "blocking",
+        "file": "test/owner-hours-0796.test.mjs",
+        "issue": "The documentation example test requires the exact heading '## How to work towards it' and exact adjacent YAML/Markdown block layout through its regular expression. This pins document wording and structure, which the review rules explicitly prohibit.",
+        "suggested_fix": "Extract the example without requiring exact prose headings or block adjacency, then retain assertions about its configuration facts and validity.",
+        "state": "open"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The scheduling settings and manual override appear to work, with passing tests. Two fixes are needed: nightly triage must leave unselected ideas alone, and the documentation test must allow normal editorial changes."
+  }
+}
+```
+
+</details>

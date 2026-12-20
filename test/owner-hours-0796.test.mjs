@@ -140,14 +140,13 @@ test('0796 AC4: a round that triages commits the notes it changed and filed, and
 test('0796 AC4: the docs\' example is a standing initiative, kept to night hours, that triages the inbox', () => {
   const brief = fs.readFileSync(path.join(ROOT, 'docs', 'brief.md'), 'utf8');
   for (const name of ['`owner.hours`', '`owner.days`', '`owner.when_idle`', '`22:00-06:00`', '`mon-fri`', '`sat,sun`']) assert.ok(brief.includes(name), name);
-  const example = brief.match(/```yaml\n(---\nid: "ideas-inbox"[\s\S]*?---)\n```\n\n```markdown\n(## How to work towards it\n[\s\S]*?)```/);
+  const example = brief.match(/```yaml\n(---\n[\s\S]*?\n---)\n```/g)?.map(b => b.slice(8, -4)).find(b => /^id: "ideas-inbox"$/m.test(b));
   assert.ok(example, 'the example');
-  const r = repoWith({ 'ideas-inbox.md': `${example[1]}\n\n## Goal\nA clear inbox.\n\n## Why\nIt grows.\n\n${example[2]}` }), [i] = readInitiatives(r.dir);
+  const r = repoWith({ 'ideas-inbox.md': `${example}\n\n## Goal\nA clear inbox.\n\n## Why\nIt grows.\n` }), [i] = readInitiatives(r.dir);
   assert.deepEqual(i.errors, []);
   assert.equal(i.type, 'standing');
   assert.equal(i.owner.hours, '22:00-06:00');
   assert.equal(i.owner.every, '1d');
-  assert.match(example[2], /speck-ticket/);
   const skill = fs.readFileSync(path.join(ROOT, 'skills', 'speck-ticket', 'SKILL.md'), 'utf8');
   assert.ok(skill.includes('--initiative=<its id>'), 'the owner\'s tickets are linked to its initiative');
 });
