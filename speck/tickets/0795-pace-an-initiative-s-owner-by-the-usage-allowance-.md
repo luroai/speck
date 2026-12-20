@@ -1,7 +1,7 @@
 ---
 id: "0795"
 title: "Pace an initiative's owner by the usage allowance left"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: ["0794"]                # ticket ids that must be done first
 created: 2026-12-20
 started: "2026-12-20T22:56:58.488Z"
+approved: "2026-12-20T23:09:51.350Z"
 
 ---
 # 0795 · Pace an initiative's owner by the usage allowance left
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 An owner with a standing approval can keep creating and starting work until the user's usage allowance is gone, leaving nothing for the user's own work or for other initiatives.
@@ -65,9 +66,15 @@ Worth keeping an eye on: the hold reads the usage speck last saw for each agent,
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): changes requested: F1 Budget enforcement reads different ticket data from status.
+Round 2 (codex): approve.
 
 ## Delivery log
+- Review rounds: 2
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 433,453
+- Elapsed since build started: 13 min
+- Changed lines: 244 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 - Follow-ups (Delivery log only):
   - Showing the budget in the panel: skipped as a note, as ticket 0797 already covers it.
