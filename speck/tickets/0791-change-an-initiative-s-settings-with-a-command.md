@@ -47,6 +47,7 @@ An initiative's settings can be changed only by editing its file by hand. The pa
 ## Notes
 - Later tickets add keys: write the list of keys so one entry gives a key its check, allowed values and explanation.
 - A dotted key (`measure.target`) names a field inside a block.
+- Failing before this build: none
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
