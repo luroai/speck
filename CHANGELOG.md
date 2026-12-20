@@ -1,5 +1,63 @@
 # Changelog
 
+## 1.11.0 · 20 December 2026
+
+What's new since 1.10.0. A minor release that lets an initiative move while you're away. An initiative can be standing work with no end, and can have an owner: an agent speck starts in rounds to read what shipped and write the next tickets. With a standing approval you give it, the owner sets those tickets ready itself, within limits, a budget and the hours you choose. Every setting can be changed with one command or in the full-screen board. Costs speck works out itself are still estimates at API list prices.
+
+### Getting started
+
+- Install this release with `npx github:luroai/speck#v1.11.0 init`.
+
+### Changing an initiative's settings
+
+- `speck initiative set <id> <key> <value>` changes one of an initiative's settings, such as `title`, `status` or `measure.target`, checks the value first, changes only that line of its file and commits it. Run it with the base branch checked out. A key or value it doesn't allow is refused, with a message naming the ones it does, and nothing changes.
+- Setting a measure field on an initiative with no measure adds one, and speck says what it still needs: a measure is used once it has both a command and a target. `speck initiative set <id> measure ""` removes it.
+- `speck status --json` lists each initiative's `settings`, every key `speck initiative set` accepts with its value, the values it allows and a line about it, so a tool can offer them without knowing them beforehand.
+
+### Standing initiatives
+
+- An initiative can be standing: work that goes on with no end, such as keeping the ideas inbox triaged. `speck initiative new "<title>" --standing` makes one, which needs a Goal and a Why but no Done when, and `speck initiative set <id> type standing` changes one you have.
+- speck never says a standing initiative is reached or suggests marking it done. `speck status`, `speck initiative show` and the full-screen board show how many of its tickets shipped this week in place of how many are done, and, with a measure, whether the latest reading is on target or off it. Weeks start on Monday.
+
+### An initiative's owner
+
+- An initiative can name an owner, one of your agents, with `owner.agent`, and choose when its rounds run: `owner.after_ship` for a round after each of its tickets ships, and `owner.every`, such as `1d`, for one on a timer. `owner.model` and `owner.effort` choose its model and effort. `speck run` starts a round when one is due, and `speck initiative round <id>` starts one now.
+- In a round, the owner works from the agent-only `speck-owner` skill. It reads the initiative's file, its measure's readings, its tickets and what shipped since its last round, and writes the next tickets as drafts linked to the initiative, of any kind and risk. An optional `## How to work towards it` section in the initiative's file is its own instructions. Every ticket it writes waits for you to set it ready, unless you give it a standing approval (below).
+- Each round adds a dated entry to the initiative's `## Rounds` section: what it read, what it decided and the tickets it wrote, or why it wrote none. speck commits the round's tickets and entry. One round runs at a time in a project, with a time limit of 30 minutes. One that fails or times out is tried again when next due, one stopped by a usage limit waits for the reset, and none of them stops `speck run` or a ship.
+- `speck status` and `speck initiative show` say when the owner's last round ran and when the next is due, and `speck status --json` gives each initiative an `owner` with the same.
+- While an initiative has an owner, only its rounds link tickets to it: `speck new --initiative` and `speck set <id> initiative` for it are refused. Leave the owner an idea note instead, which it reads at its next round, or clear `owner.agent` first.
+
+### A standing approval
+
+- `owner.ready` set to `on` gives an initiative a standing approval: its owner sets the drafts it wrote for that initiative ready itself with `speck owner ready <ticket>`, of any kind and risk, once each passes the ready check. It's the one exception to you setting tickets ready, and only you can turn it on.
+- Two optional limits keep it in check: `owner.max_open`, how many of its tickets may be ready or being built at once, and `owner.max_per_week`, how many it may set ready in a week.
+- A ticket set ready this way says so in its Notes, and is listed in what speck decided for you, with its initiative.
+- speck refuses to turn a standing approval on, or to widen its limits, from within an owner's round, the watch agent's run or a build `speck run` started. Turning it off, or the initiative no longer being active, stops it at once, and tickets already ready stay ready. Shipping still follows `auto_ship` and `auto_ship_risk`, and the reviewer still approves every ticket.
+
+### A budget
+
+- `budget.weekly_cost` caps what an initiative's work may cost in the last seven days: every ticket linked to it and every round of its owner. `budget.hold_above` holds its new work while the weekly usage window of its owner's agent, or of the builder, is used above that share.
+- While either holds an initiative, its owner can't set tickets ready, and `speck run` starts no round of it and no build of its tickets: they stay ready and say what they wait for. A build that has started carries on, and a ticket of no initiative is never held.
+- `speck owner budget` prints what's left: the usage windows with when each resets, the initiative's cost in the last seven days against its cap and its average cost for a shipped ticket. Each round's brief gives the owner the same. `speck status` and `speck initiative show` say whether it's held, and `speck status --json` gives each initiative a `budget`.
+- When an agent's usage can't be read, or its latest reading is over a day old, `budget.hold_above` holds nothing, the cap still applies and `speck status` says the usage is unknown.
+
+### Keeping rounds to set hours
+
+- `owner.hours`, such as `22:00-06:00` in the machine's local time, `owner.days`, such as `mon-fri`, and `owner.when_idle`, set to `true` for rounds only while nothing is being built or reviewed, keep an owner's rounds to the times you choose. A round due outside them waits and starts when they next allow, and `speck status` says when that is and what it waits for.
+- `speck initiative round <id>` still starts a round whatever the hours, and says so when they'd have held it back.
+- The triage steps in `/speck-ticket` say what an owner does in place of asking you, and the brief's example is a standing initiative whose owner triages the ideas inbox each night.
+
+### The initiative's view on the board
+
+- Choosing an initiative on the full-screen board now opens its view beside the board, or over the whole screen on a phone: its goal and measure, its owner and schedule, its last round and when the next is due or what it waits for, its standing approval with how much of its limits is used, and its budget, with the cost so far, the cap and whether it's held and why.
+- The view lists every one of the initiative's settings with what it means and a control to change it, which runs `speck initiative set`. A change speck refuses is explained beside the control, which goes back to the setting as it was. Turning a standing approval on asks you first, saying what the owner will then do without asking.
+- It lists the initiative's last ten rounds, each with what it decided and links that open its tickets in the panel, and has a button that starts a round now. Times in the view are in your own time zone.
+
+### Prices
+
+- The shipped price table has been refreshed with this release's rates, taken on 20 December 2026.
+
+
 ## 1.10.0 · 19 December 2026
 
 What's new since 1.9.0. A minor release for goals that take many tickets. A project can define initiatives, each a goal with an end, link its tickets to them and see how far each has got. An initiative can also have a measure, a number that speck records as its tickets ship, so you can see whether the work is getting anywhere. Costs speck works out itself are still estimates at API list prices.

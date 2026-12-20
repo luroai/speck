@@ -1,6 +1,6 @@
 {
   "source": "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json",
-  "taken": "2026-12-19",
+  "taken": "2026-12-20",
   "models": {
     "abliteration/abliterated-model": [0.000001,1e-7,null,0.000003],
     "abliteration/abliterated-model-large": [0.000003,3e-7,null,0.000005],
@@ -2477,6 +2477,7 @@
     "fireworks_ai/accounts/fireworks/routers/glm-5p3-flash-flex": [7.5e-8,1.5e-8,null,2.5e-7],
     "fireworks_ai/accounts/fireworks/routers/glm-5p3-flash-flex-spot": [3.75e-8,7.5e-9,null,1.25e-7],
     "fireworks_ai/accounts/fireworks/routers/glm-5p3-flash-spot": [7.5e-8,1.5e-8,null,2.5e-7],
+    "fireworks_ai/accounts/fireworks/routers/glm-5p3-flash-ultrafast": [1.5e-7,3e-8,null,5e-7],
     "fireworks_ai/accounts/fireworks/routers/glm-5p3-flash-us": [2.25e-7,4.5e-8,null,7.5e-7],
     "fireworks_ai/accounts/fireworks/routers/glm-5p3-flash-us-spot": [1.125e-7,2.25e-8,null,3.75e-7],
     "fireworks_ai/accounts/fireworks/routers/glm-5p3-flex": [7e-7,1.3e-7,null,0.0000022],

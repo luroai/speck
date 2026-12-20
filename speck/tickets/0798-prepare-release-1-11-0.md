@@ -47,6 +47,10 @@ speck is ready to be released as 1.11.0.
 ## Notes
 - Follows 0790, the 1.10.0 release.
 - Failing before this build: not checked
+- `npm run prices` ran on 2026-12-20, and `scripts/prices.json` now says it was taken that day.
+- The figures count the done tickets on the base branch when this was built (main at 0795's ship): 0789 to 0796 are among them, and 0797, approved and waiting to ship, isn't. The changelog and release notes still cover 0797, as this ships only once it has.
+- Self-check: narrowed the changelog's line on who can't turn a standing approval on to a build `speck run` started, as the brief says. The release notes' steps for a first owner were run as written in a throwaway project, apart from `speck initiative round`, which starts a real agent: each worked from a user's terminal. In this build `owner.ready on` is refused, as it should be, since `speck run` started it.
+- Pictures: none, because nothing anyone sees in the panel or on the board changes; the README changes only its status line and figures.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
