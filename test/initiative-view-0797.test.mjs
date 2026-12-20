@@ -319,21 +319,37 @@ test('0797 AC4: Start a round now starts one, says so, and says why when it can\
 test('0797 AC4: the panel starts a round of an active initiative with an owner, and refuses one it can\'t start', () => {
   const r = repoWith({ 'alpha.md': owned(), 'beta.md': initiative({ id: '"beta"', title: '"Beta"' }), 'gone.md': initiative({ id: '"gone"', status: 'dropped', owner: '\n  agent: claude' }) });
   r.g('add', '-A'); r.g('commit', '-qm', 'all');
-  const launched = [], launch = (repo, at, id) => launched.push(id);
-  const ok = panelInitiativeRound(r.dir, 'alpha', launch);
+  const launched = [], launch = (repo, at, id) => launched.push(id), opts = { launch, installed: () => true };
+  const ok = panelInitiativeRound(r.dir, 'alpha', opts);
   assert.equal(ok.status, 200);
   assert.deepEqual(launched, ['alpha']);
   for (const [id, status, re] of [['beta', 409, /has no owner/], ['gone', 409, /only an active one has rounds/], ['nope', 404, /No initiative "nope"/]]) {
-    const no = panelInitiativeRound(r.dir, id, launch);
+    const no = panelInitiativeRound(r.dir, id, opts);
     assert.equal(no.status, status, id);
     assert.match(no.body.error, re, id);
   }
   fs.mkdirSync(ownersDir(r.dir), { recursive: true });
   fs.writeFileSync(path.join(ownersDir(r.dir), 'running.json'), JSON.stringify({ initiative: 'alpha', token: 't', pid: process.pid, started: new Date().toISOString(), tickets: [] }));
-  const busy = panelInitiativeRound(r.dir, 'alpha', launch);
+  const busy = panelInitiativeRound(r.dir, 'alpha', opts);
   assert.equal(busy.status, 409);
   assert.match(busy.body.error, /already running/);
   assert.deepEqual(launched, ['alpha'], 'nothing more was started');
+});
+
+test('0797 AC4: the panel refuses a round whose owner can\'t start, such as one whose program isn\'t installed, and starts nothing', () => {
+  const r = repoWith({ 'alpha.md': owned() });
+  r.g('add', '-A'); r.g('commit', '-qm', 'alpha');
+  const launched = [], launch = (repo, at, id) => launched.push(id);
+  const asked = [], no = panelInitiativeRound(r.dir, 'alpha', { launch, installed: cmd => { asked.push(cmd); return false; } });
+  assert.equal(no.status, 409);
+  assert.match(no.body.error, /The owner can't start, so no round was started: claude isn't installed here \(it isn't on the PATH\)\. Install it, or choose another agent in owner\.agent\./);
+  assert.deepEqual(asked, ['claude']);
+  const path0 = process.env.PATH, empty = fs.mkdtempSync(path.join(path.dirname(r.dir), 'no-bin-'));
+  for (const dir of path0.split(path.delimiter)) if (!fs.existsSync(path.join(empty, 'git')) && fs.existsSync(path.join(dir, 'git'))) fs.symlinkSync(path.join(dir, 'git'), path.join(empty, 'git'));
+  process.env.PATH = empty; // the real check, on a PATH with git but no claude on it
+  try { assert.match(panelInitiativeRound(r.dir, 'alpha', { launch }).body.error, /claude isn't installed here/); }
+  finally { process.env.PATH = path0; }
+  assert.deepEqual(launched, [], 'nothing was started');
 });
 
 test('0797 AC4: a round records what it decided, and an older one\'s is read from its entry', () => {

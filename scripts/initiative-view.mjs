@@ -9,7 +9,9 @@ import { SpeckError, loadConfig, padId } from './core.mjs';
 import { FOLDER, baseCheckout, readInitiatives, ticketInitiative } from './initiatives.mjs';
 import { ownersDir, readRounds, runningRound } from './owner.mjs';
 import { ownerReadies } from './owner-ready.mjs';
-import { FOREMAN_AGENTS } from './foreman-agent.mjs';
+import { FOREMAN_AGENTS, foremanCantStart } from './foreman-agent.mjs';
+import { ownerArgv } from './owner-round.mjs';
+import { onPath } from './install.mjs';
 import { knownProviders } from './custom-providers.mjs';
 
 const CLI = fileURLToPath(new URL('./speck.mjs', import.meta.url));
@@ -106,8 +108,9 @@ function launchRound(repo, at, id) {
 }
 
 // POST /api/initiatives/<id>/round: starts a round of its owner now, as `speck initiative round <id>` does. Refuses,
-// starting nothing, what that would refuse at once. `launch` is for tests.
-export function panelInitiativeRound(repo, id, launch = launchRound) {
+// starting nothing, what that would refuse at once, and an owner whose program isn't installed, which would fail at
+// once with only its log saying so. `launch` and `installed` are for tests.
+export function panelInitiativeRound(repo, id, { launch = launchRound, installed = onPath } = {}) {
   const refuse = (status, error) => ({ status, body: { error } });
   try {
     const cfg = loadConfig(repo), at = baseCheckout(repo, cfg);
@@ -118,6 +121,10 @@ export function panelInitiativeRound(repo, id, launch = launchRound) {
     if (!it.owner.agent) return refuse(409, `initiative "${id}" has no owner, so there's no one to run a round. Give it one with owner.agent first.`);
     const running = runningRound(at);
     if (running && running.initiative === id) return refuse(409, `A round of initiative "${id}" is already running, so another wasn't started.`);
+    const known = knownProviders(repo), cant = foremanCantStart(repo, { ...cfg, watch_agent: it.owner.agent, watch_model: it.owner.model, watch_effort: it.owner.effort }, { providers: known, installed });
+    if (cant) return refuse(409, `The owner can't start, so no round was started: ${cant}`);
+    const program = ownerArgv(cfg, it.owner, '', known)[0];
+    if (typeof program === 'string' && program && !installed(program)) return refuse(409, `The owner can't start, so no round was started: ${program} isn't installed here (it isn't on the PATH). Install it, or choose another agent in owner.agent.`);
     launch(repo, at, id);
     return { status: 200, body: { ok: true, message: running ? `Round started. It begins once the round of initiative "${running.initiative}" finishes, as one runs at a time.` : 'Round started.' } };
   } catch (e) {
