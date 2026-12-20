@@ -117,10 +117,11 @@ export function shippedByWeek(own, now = new Date()) {
 
 // `all` as `speck status --json` gives them, with the ids of their tickets among `tickets` in each status. One whose
 // frontmatter can't be read is left out: `speck check` names it. `at` is the checkout that has their readings (0789).
-export function initiativesView(all, tickets, at, now = new Date()) {
+// `busy`: the ids of the tickets being built or reviewed, for an owner's owner.when_idle (0796).
+export function initiativesView(all, tickets, at, now = new Date(), busy = []) {
   return all.filter(i => i.status).map(({ id, title, type, status, goal, done_when, created, measure, settings, owner: o }) => {
     const own = tickets.filter(t => ticketInitiative(t.fm) === id), of = s => own.filter(t => t.fm.status === s);
-    const owner = ownerView(at, { id, status, owner: o ?? ownerOf({}) }, of('done').filter(t => Number.isFinite(Date.parse(t.fm.finished))).map(t => ({ id: padId(t.fm.id), finished: t.fm.finished })), now.getTime()); // 0793
+    const owner = ownerView(at, { id, status, owner: o ?? ownerOf({}) }, of('done').filter(t => Number.isFinite(Date.parse(t.fm.finished))).map(t => ({ id: padId(t.fm.id), finished: t.fm.finished })), now.getTime(), busy); // 0793
     const standing = type === 'standing', weeks = standing && shippedByWeek(own, now);
     return { id, title, type, status, goal, done_when, created, ...measureView(at, id, measure, standing), ...(standing ? { shipped_this_week: weeks.current.length, shipped_last_week: weeks.last.length } : {}), settings, owner, tickets: Object.fromEntries(STATUSES.map(s => [s, of(s).map(t => (s === 'done' ? { id: padId(t.fm.id), finished: text(t.fm.finished) || null } : padId(t.fm.id)))])) };
   });
@@ -135,9 +136,9 @@ function line(i) {
   return `  ${i.id}  ${i.title}${standing ? ' (standing)' : ''}: ${counts.join(', ') || 'no tickets'}${i.measure ? `\n    ${againstTarget(i)}${reached}` : ''}${i.owner ? `\n    ${ownerLine(i.owner)}` : ''}`;
 }
 
-// speck status's part on them, printed only when there are active ones.
-export function printActive(repo, cfg, tickets) {
-  const active = initiativesView(readInitiatives(repo), tickets, baseCheckout(repo, cfg) ?? repo).filter(i => i.status === 'active');
+// speck status's part on them, printed only when there are active ones. `busy` as initiativesView takes it.
+export function printActive(repo, cfg, tickets, busy = []) {
+  const active = initiativesView(readInitiatives(repo), tickets, baseCheckout(repo, cfg) ?? repo, new Date(), busy).filter(i => i.status === 'active');
   if (active.length) console.log(`\nINITIATIVES (${active.length} active)\n${active.map(line).join('\n')}`);
 }
 

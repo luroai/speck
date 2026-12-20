@@ -10,6 +10,7 @@ import { SpeckError, padId } from './core.mjs';
 import { sharedCacheDir } from './turns.mjs';
 import { pidAlive } from './run-switch.mjs';
 import { everyMs, ownerOf } from './initiative-settings.mjs';
+import { heldBack, nextAllowed } from './owner-hours.mjs'; // 0796
 
 export const TOKEN_ENV = 'SPECK_OWNER_ROUND';
 export const RESULTS = Object.freeze(['ok', 'failed', 'timeout', 'limit']);
@@ -165,7 +166,15 @@ export function noteRound(repo, token, note) { return updateRound(repo, token, r
 // finished }) and the time `now` in ms: { due, at, after_ship, waiting }. `at` is the time a round on the timer is due
 // (ms, or null), `waiting` why one that's due waits. The first round is due as soon as it has an owner and a reason to
 // run; one stopped by a usage limit is tried again once the limit has reset, whatever else is due.
-export function ownerDue(it, rounds, shipped, now = Date.now()) {
+// 0796: a round that's due waits while its hours, days or owner.when_idle hold it back (`busy` the ids of the tickets
+// being built or reviewed), and `at` is the time they next allow.
+export function ownerDue(it, rounds, shipped, now = Date.now(), busy = []) {
+  const d = dueBy(it, rounds, shipped, now), owner = it.owner ?? ownerOf({});
+  if (!d.due) return d.at === null ? d : { ...d, at: nextAllowed(owner, d.at) ?? d.at };
+  const held = heldBack(owner, now, busy);
+  return held ? { ...d, due: false, at: held.at, waiting: held.waiting } : d;
+}
+function dueBy(it, rounds, shipped, now) {
   const owner = it.owner ?? ownerOf({}), every = everyMs(owner.every), none = { due: false, at: null, after_ship: false, waiting: null };
   if (!owner.agent || it.status !== 'active') return none;
   if (!owner.after_ship && every === null) return { ...none, waiting: 'neither owner.after_ship nor owner.every is set, so it runs only when you start a round' };
@@ -190,10 +199,11 @@ const utc = ms => `${new Date(ms).toISOString().slice(0, 16).replace('T', ' ')} 
 
 // `owner` as `speck status --json` gives it for initiative `it`: its settings, whether a round is running, the last
 // round, when the next is due and, when one is waiting, why. Null when it has no owner. `shipped` as ownerDue takes.
-export function ownerView(repo, it, shipped, now = Date.now()) {
+// 0796: `busy` as ownerDue takes it.
+export function ownerView(repo, it, shipped, now = Date.now(), busy = []) {
   const owner = it.owner ?? ownerOf({});
   if (!owner.agent) return null;
-  const rounds = readRounds(repo, it.id), r = runningRound(repo), last = rounds[0] ?? null, d = ownerDue(it, rounds, shipped, now);
+  const rounds = readRounds(repo, it.id), r = runningRound(repo), last = rounds[0] ?? null, d = ownerDue(it, rounds, shipped, now, busy);
   const running = !!r && r.initiative === it.id;
   let waiting = d.waiting;
   if (!running && d.due && r) waiting = `the round of initiative "${r.initiative}" is running, and one runs at a time`;

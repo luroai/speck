@@ -176,10 +176,10 @@ export function measureQueue({ repo, readConfig, say = console.log, launch = lau
 // The Mondays the last eight weeks started on, this one's last, as YYYY-MM-DD.
 export const lastEightWeeks = now => lastWeeks(8, now);
 
-function showInitiative(repo, id, ticketsOf) {
+function showInitiative(repo, id, ticketsOf, busyOf) {
   const it = find(repo, id), cfg = loadConfig(repo), at = baseCheckout(repo, cfg) ?? repo;
-  const standing = it.type === 'standing', own = ticketsOf(repo, cfg).filter(t => ticketInitiative(t.fm) === id), parts = [`${id}  ${it.title} (${standing ? 'standing, ' : ''}${it.status || 'no status'})\n\n${it.goal ?? 'No goal written yet.'}`];
-  const done = own.filter(t => t.fm.status === 'done' && Number.isFinite(Date.parse(t.fm.finished))), owner = ownerView(at, it, done.map(t => ({ id: padId(t.fm.id), finished: t.fm.finished }))); // 0793
+  const all = ticketsOf(repo, cfg), standing = it.type === 'standing', own = all.filter(t => ticketInitiative(t.fm) === id), parts = [`${id}  ${it.title} (${standing ? 'standing, ' : ''}${it.status || 'no status'})\n\n${it.goal ?? 'No goal written yet.'}`];
+  const done = own.filter(t => t.fm.status === 'done' && Number.isFinite(Date.parse(t.fm.finished))), owner = ownerView(at, it, done.map(t => ({ id: padId(t.fm.id), finished: t.fm.finished })), Date.now(), busyOf(repo, all)); // 0793. 0796
   if (owner) parts.push(ownerLine(owner));
   if (it.measureErrors.length) parts.push(`Its measure needs fixing: run speck check ${id}`);
   else if (!it.measure) parts.push('No measure.');
@@ -208,13 +208,14 @@ function showInitiative(repo, id, ticketsOf) {
   console.log(parts.join('\n\n'));
 }
 
-// speck initiative: `ticketsOf(repo, cfg)` gives every ticket, as speck status counts them.
-export function cmdInitiative(args, ticketsOf) {
+// speck initiative: `ticketsOf(repo, cfg)` gives every ticket, as speck status counts them, and `busyOf(repo, tickets)`
+// the ids of those being built or reviewed now (0796).
+export function cmdInitiative(args, ticketsOf, busyOf = () => []) {
   const [sub, id, ...rest] = args;
   if (sub === 'set') return setInitiative(findRepoRoot(), args.slice(1)); // 0791
-  if (sub === 'round') return cmdRound(args.slice(1)); // 0793
+  if (sub === 'round') return cmdRound(args.slice(1), repo => busyOf(repo, ticketsOf(repo, loadConfig(repo)))); // 0793. 0796
   if (sub === 'note') return cmdNote(findRepoRoot(), args.slice(1));
   if (sub !== 'measure' && sub !== 'show') return otherCommands(args, ticketsOf);
   if (!id || rest.length) throw new SpeckError(USAGE);
-  return sub === 'measure' ? takeMeasure(findRepoRoot(), id) : showInitiative(findRepoRoot(), id, ticketsOf);
+  return sub === 'measure' ? takeMeasure(findRepoRoot(), id) : showInitiative(findRepoRoot(), id, ticketsOf, busyOf);
 }
