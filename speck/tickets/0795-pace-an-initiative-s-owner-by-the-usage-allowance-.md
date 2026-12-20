@@ -1,7 +1,7 @@
 ---
 id: "0795"
 title: "Pace an initiative's owner by the usage allowance left"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -24,7 +24,7 @@ started: "2026-12-20T22:56:58.488Z"
 ---
 # 0795 · Pace an initiative's owner by the usage allowance left
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 An owner with a standing approval can keep creating and starting work until the user's usage allowance is gone, leaving nothing for the user's own work or for other initiatives.
@@ -65,3 +65,89 @@ An initiative has a budget: its owner sees what is left, and speck holds the ini
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · changes_requested</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "4f137b92259c8dd49c4375be0c8691859f123233",
+    "session": "fresh",
+    "thread_id": "01a295b5-5698-73b2-9c2f-5b6dd85f5a81",
+    "builder_response": "- Tests run: test/budget-0795.test.mjs test/initiative-set-0791.test.mjs test/initiative-standing-0792.test.mjs test/initiatives-0788.test.mjs (and the commands.checks files, which speck test runs with them). Before this, `speck test --related test/budget-0795.test.mjs` ran 3407 tests: 3 failed because of this change (0791 AC4 and 0788 AC3 list every initiative setting and field exactly, and now include the two budget settings and `budget`; 0792 AC3 passed tickets without raw text, which budget.mjs now handles). Those three files pass now.\n- Design: the budget lives in scripts/budget.mjs. `budgetView` sums the recorded cost (spendParts of each linked ticket, as speck spend counts them, plus the owner's rounds' cost_usd) that ended in the last seven days, and reads usage from readUsage (what `speck agents` shows). The hold is applied in four places: `speck owner ready` (owner-ready.mjs), speck run's round queue (owner-round.mjs ownerQueue), speck run's build starts (run.mjs ownWait, via each ticket's `budget_wait` in `speck status --json`, which withBudgetWaits sets), and the owner's `waiting` in its view.\n- \"at the price table's rates\" in AC1: the cost used is what speck already records for each build, review round and round, per the ticket's Notes (\"Cost is what speck already records\"); Codex and Cursor builds are priced from the price table there, Claude Code's from its own total_cost_usd.\n",
+    "seconds": 37,
+    "usage": {
+      "input_tokens": 281751,
+      "cached_input_tokens": 213012,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1238,
+      "reasoning_output_tokens": 217
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 68739,
+      "cached": 213012,
+      "write": 0,
+      "output": 1238
+    },
+    "cost_usd": 0.1711592,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-20T23:07:35.679Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "changes_requested",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "fail",
+        "evidence": "Settings are covered by the passing AC1 test, but ownerQueue and ownerBudget supply listTickets(base checkout) to budgetView, omitting review costs recorded in active ticket worktrees."
+      },
+      {
+        "id": 2,
+        "status": "fail",
+        "evidence": "The passing AC2 test covers costs stored in one checkout. ownerBrief/budgetOfBrief and ownerBudget omit active worktree review rounds, so their reported cost can be lower than statusData's."
+      },
+      {
+        "id": 3,
+        "status": "fail",
+        "evidence": "ownerQueue and ownerReady can permit new work after worktree review costs exhaust the cap. Existing AC3 tests exercise single-checkout costs and the budgetWait helper, without exercising an actual build-start decision."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "agentUsage ignores missing readings and readings over a day old. The passing AC4 test verifies unknown usage reporting and continued cost-cap enforcement."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "Passing AC5 tests cover JSON fields, status/show lines and documented setting names and example values. Reported tests have no failures; whole-suite verification remains the ship check."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "scripts/owner-round.mjs",
+        "issue": "Budget enforcement reads different ticket data from status. ownerQueue passes listTickets(at), and ownerReady, ownerBudget and budgetOfBrief likewise read only their checkout. Completed review rounds are saved in the ticket's build worktree by saveRound. Until shipping brings those records onto the base branch, these paths omit their costs. Status can therefore report the initiative held while its owner starts another round or sets another ticket ready.",
+        "suggested_fix": "Use a shared ticket reader that overlays active worktree tickets, as statusData and speck spend do, for every budget calculation. Add a regression with a linked ticket whose completed review costs exist only in its worktree: verify consistent totals, round suppression and owner-ready refusal. Also exercise the build-start hold through the scheduling path.",
+        "state": "open"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The budget settings and displays are implemented, and the reported tests pass. However, the owner can miss review costs from work still awaiting shipment and continue starting work after its budget is exhausted. That needs fixing before approval."
+  }
+}
+```
+
+</details>

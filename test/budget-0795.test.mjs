@@ -14,6 +14,9 @@ import { addRound } from '../scripts/owner.mjs';
 import { saveUsage } from '../scripts/agent-usage.mjs';
 import { ownerBrief, ownerQueue } from '../scripts/owner-round.mjs';
 import { budgetWait } from '../scripts/budget.mjs';
+import { spawnSync } from 'node:child_process';
+import { runRepo, startRun, stopRun, until } from './support/run.mjs';
+import { readForeman } from '../scripts/foreman.mjs';
 
 const USER = { SPECK_OWNER_ROUND: undefined, SPECK_FOREMAN_RUN: undefined, SPECK_BUILD_SESSION: undefined };
 const ok = (x, label) => assert.equal(x.status, 0, `${label ?? ''} ${x.stderr}`);
@@ -186,4 +189,50 @@ test('0795 AC1 self-check: a budget put in by hand that can\'t be read holds not
   assert.equal(out.status, 1);
   assert.match(out.stdout, /budget\.weekly_cost must be an amount in US dollars/);
   assert.match(out.stdout, /budget\.hold_above must be a percentage/);
+});
+
+// A review round of `cost` saved `days` ago, as speck saves one in its ticket.
+const reviewRound = (cost, days) => `\n## Review rounds\n<!-- Written by speck after each review round. Don't edit it by hand. -->\n\n<details><summary>Round 1 · codex · changes_requested</summary>\n\n\`\`\`json\n${JSON.stringify({ meta: { round: 1, reviewer: 'codex', saved_at: ago(days), cost_usd: cost, tokens: { input: 10, cached: 0, write: 0, output: 5 } }, verdict: { verdict: 'changes_requested', summary: 'x', findings: [] } })}\n\`\`\`\n\n</details>\n`;
+
+test('0795 AC3 F1: a review round saved only in its ticket\'s worktree counts, for speck owner ready, speck owner budget and speck run\'s rounds', () => {
+  const r = repo(owned({ ready: 'on', every: '1d' }).replace('---\n\n', `budget:${budget({ weekly_cost: 5 })}\n---\n\n`));
+  ticket(r, '0401', 'ready');
+  r.g('add', '-A'); r.g('commit', '-qm', 'ticket');
+  const wt = path.join(path.dirname(r.dir), `${path.basename(r.dir)}-wt-0401`);
+  assert.equal(spawnSync('git', ['worktree', 'add', '-q', '-b', 'speck/0401-x', wt], { cwd: r.dir, encoding: 'utf8' }).status, 0);
+  const there = path.join(wt, 'speck', 'tickets', '0401-x.md');
+  fs.writeFileSync(there, fs.readFileSync(there, 'utf8').replace('status: ready', 'status: reviewing') + reviewRound(6, 1));
+  assert.equal(listTickets(r.dir).find(t => t.fm.id === '0401').raw.includes('Review rounds'), false, 'the base checkout hasn\'t got the round');
+  const v = r.view();
+  assert.equal(v.budget.cost_usd, 6, 'status counts it');
+  assert.equal(v.budget.held, true);
+  assert.match(r.user('owner', 'budget', 'alpha').stdout, /\$6\.00 of its cap, \$5\.00[\s\S]*Held:/, 'speck owner budget counts it');
+  assert.match(ownerBrief(r.dir, r.alpha(), null), /\$6\.00 of its cap/, 'the brief counts it');
+  const launched = [];
+  ownerQueue({ repo: r.dir, readConfig: () => loadConfig(r.dir), say: () => {}, launch: (_repo, id) => launched.push(id) }).check(statusData(r.dir).tickets);
+  assert.deepEqual(launched, [], 'no round');
+  const { env, end } = roundOf(r);
+  try {
+    const made = r.as(env, 'new', 'Next step', '--initiative=alpha');
+    ok(made);
+    const file = path.join(r.dir, made.stdout.trim()), raw = fs.readFileSync(file, 'utf8');
+    fs.writeFileSync(file, `${raw.slice(0, raw.indexOf('\n---', 4) + 4)}\n${good}\n## Notes\n- Made by the owner.\n`);
+    refused(r.as(env, 'owner', 'ready', path.basename(file).slice(0, 4)), /\$6\.00/);
+  } finally { end(); }
+});
+
+test('0795 AC3 F1: speck run builds no ticket of a held initiative, whoever set it ready, and says what it waits for, while it builds the others', async () => {
+  const r = runRepo({ tickets: [['0001', { status: 'ready', initiative: 'alpha' }], ['0002', { status: 'ready' }]] });
+  fs.mkdirSync(path.join(r.dir, 'speck', 'initiatives'), { recursive: true });
+  fs.writeFileSync(path.join(r.dir, 'speck', 'initiatives', 'alpha.md'), initiative({ budget: budget({ weekly_cost: 0 }) }));
+  r.g('add', '-A'); r.g('commit', '-qm', 'alpha');
+  const run = startRun(r.dir, { FAKE_MS: '0' }), runs = path.join(r.dir, 'speck', '.cache', 'runs');
+  let rec = null;
+  try {
+    assert.ok(await until(() => (rec = readForeman(runs)) && (rec.ready ?? []).some(x => x.id === '0001') && r.calls().length >= 1), `a record: ${run.out()}`);
+  } finally { await stopRun(run); }
+  assert.deepEqual(r.calls().map(c => c.args[0]), ['0002'], 'only the ticket of no initiative was built');
+  const wait = rec.ready.find(x => x.id === '0001');
+  assert.equal(wait.kind, 'budget');
+  assert.match(wait.why, /initiative "alpha"'s budget holds its new work/);
 });

@@ -3,7 +3,7 @@
 // each. budget.hold_above holds its new work while the weekly usage window of its owner's agent or of the builder is
 // used above that share. While either holds it, its owner can't set tickets ready and speck run starts no round of it
 // and no build of its tickets. A build that has started carries on.
-import { ticketRounds } from './core.mjs';
+import { listTickets, ticketRounds, ticketsElsewhere } from './core.mjs';
 import { spendParts } from './spend.mjs';
 import { runsOf } from './spend-view.mjs';
 import { readUsage } from './agent-usage.mjs';
@@ -20,6 +20,19 @@ export const dollars = n => `$${cents(n).toFixed(2)}`;
 const roundsOf = t => (typeof t.raw === 'string' ? ticketRounds(t.raw).rounds : []);
 const linked = (t, id) => String(t.fm?.initiative ?? '').trim() === id;
 const NAMES = { five_hour: 'five-hour', seven_day: 'weekly' };
+
+// Every ticket of `repo`, each being built in another worktree read from there, as `speck status` reads them: a review
+// round is saved in its ticket's worktree until it ships, so its cost counts from there.
+export function budgetTickets(repo, cfg) {
+  const tickets = listTickets(repo);
+  let elsewhere = [];
+  try { elsewhere = ticketsElsewhere(repo, cfg); } catch { /* not a git checkout: only these */ }
+  for (const t of elsewhere) {
+    const i = tickets.findIndex(x => x.fm.id === t.fm.id);
+    if (i >= 0) tickets[i] = t; else tickets.push(t);
+  }
+  return tickets;
+}
 
 // The agents whose usage holds initiative `it`'s work: its owner's agent, when it has one, and the builder.
 export function budgetAgents(cfg, it) {
