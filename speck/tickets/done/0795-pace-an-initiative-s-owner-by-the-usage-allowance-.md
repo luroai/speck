@@ -1,7 +1,7 @@
 ---
 id: "0795"
 title: "Pace an initiative's owner by the usage allowance left"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: ["0794"]                # ticket ids that must be done first
 created: 2026-12-20
 started: "2026-12-20T22:56:58.488Z"
 approved: "2026-12-20T23:09:51.350Z"
+finished: "2026-12-20T23:13:16.834Z"
 
 ---
 # 0795 · Pace an initiative's owner by the usage allowance left
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 An owner with a standing approval can keep creating and starting work until the user's usage allowance is gone, leaving nothing for the user's own work or for other initiatives.
