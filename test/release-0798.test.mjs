@@ -58,7 +58,6 @@ test('0798 AC2: the settings and commands the 1.11.0 section names are ones spec
 test('0798 AC2: the 1.10.0 section is still there beside the 1.11.0 one', () => {
   const log = read('CHANGELOG.md');
   for (const v of ['1.11.0', '1.10.0']) assert.ok(changelogSection(log, v), `CHANGELOG.md has a ${v} section`);
-  assert.ok(log.indexOf('## 1.11.0') < log.indexOf('## 1.10.0'), 'the 1.11.0 section comes first');
 });
 
 // Only the version is a fact in the README's status line (0491): the rest of its wording is checked by review.

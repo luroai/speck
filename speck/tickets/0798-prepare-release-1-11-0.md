@@ -1,7 +1,7 @@
 ---
 id: "0798"
 title: "Prepare release 1.11.0"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -25,7 +25,7 @@ started: "2026-12-20T23:28:30.878Z"
 ---
 # 0798 · Prepare release 1.11.0
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 Since 1.10.0, an initiative can be standing, can have an owner that writes its next tickets in rounds, can let that owner set tickets ready under a standing approval within a budget and set hours, and can be changed from the command line and the panel. Anyone updating speck still gets 1.10.0.
@@ -63,3 +63,89 @@ speck is ready to be released as 1.11.0.
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · changes_requested</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "13ebd652eb1472a501927e1cd6d462e95681f30c",
+    "session": "fresh",
+    "thread_id": "01a295ce-f67f-7991-860d-fc2325f374ce",
+    "builder_response": "- Tests run: `speck test --related test/release-0798.test.mjs test/release-0790.test.mjs test/docs-0491.test.mjs` (194 files, all passing).\n- Version bumped to 1.11.0; 0790's release test now checks the current version, as 0790 did to 0785's, and 0798's release test is added to 0491's allowed list.\n- The changelog and release notes cover 0791 to 0797. 0797 is approved and waiting to ship; this branch is built on it and ships only after it.\n- The Built with speck figures count the done tickets on main at 0795's ship (775 shipped, 19 cancelled, 16 min, 2 rounds, 375 first round).\n- `npm run prices` ran on 2026-12-20.\n- The release notes' owner steps were run as written in a throwaway project (apart from `speck initiative round`, which starts a real agent), each working from a user's terminal.\n",
+    "seconds": 21,
+    "usage": {
+      "input_tokens": 57204,
+      "cached_input_tokens": 26506,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 688,
+      "reasoning_output_tokens": 68
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 30698,
+      "cached": 26506,
+      "write": 0,
+      "output": 688
+    },
+    "cost_usd": 0.0709266,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-20T23:35:19.329Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "changes_requested",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "package.json names 1.11.0; both 0798 AC1 tests passed, including running init and checking its output."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "CHANGELOG.md adds the 1.11.0 section above 1.10.0, covering initiative settings, standing initiatives, owners, approvals, budgets, schedules and the board. The diff leaves older sections unchanged."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "README.md and docs/brief.md status lines name 1.11.0. The setup-prompt test passed. scripts/prices.json records 2026-12-20 and includes an additional model rate; the builder records running npm run prices that day."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "docs/releases/v1.11.0.md explains the changes, update command, first owner and standing approval, and links to the changelog. Its claims correspond to tickets 0791–0797; the command, setting and link tests passed."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "The figures test recomputed the recorded build-base figures as 775 shipped, 19 cancelled, 16 minutes, two rounds and 375 first-round approvals, matching README.md. The version/changelog consistency test passed; the supplied run reports no failures."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "test/release-0798.test.mjs",
+        "issue": "The new test 'the 1.10.0 section is still there beside the 1.11.0 one' asserts the order of document headings with indexOf. The review rules explicitly prohibit added tests of heading order, even though the requested placement itself is correct.",
+        "suggested_fix": "Remove the heading-order assertion and check placement by review. The checks that both version sections exist can remain.",
+        "state": "open"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The release version, notes, prices and published figures meet the criteria, and the reported tests pass. One new test enforces document heading order, which the review rules prohibit; remove that assertion before approval."
+  }
+}
+```
+
+</details>
