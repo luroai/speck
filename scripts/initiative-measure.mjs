@@ -6,7 +6,8 @@ import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { SpeckError, STATUSES, findRepoRoot, git, listTickets, loadConfig, padId, ticketRounds, totalSpent } from './core.mjs';
-import { FOLDER, USAGE, baseCheckout, cmdInitiative as otherCommands, readInitiatives, shippedByWeek, shippedLine, ticketInitiative } from './initiatives.mjs';
+import { FOLDER, USAGE, baseCheckout, cmdInitiative as otherCommands, initiativesView, readInitiatives, shippedByWeek, shippedLine, showBudget, ticketInitiative } from './initiatives.mjs';
+import { budgetLine } from './budget.mjs'; // 0795
 import { setInitiative } from './initiative-set.mjs'; // 0791
 import { cmdNote, cmdRound } from './owner-round.mjs'; // 0793
 import { ownerLine, ownerView } from './owner.mjs';
@@ -180,7 +181,9 @@ function showInitiative(repo, id, ticketsOf, busyOf) {
   const it = find(repo, id), cfg = loadConfig(repo), at = baseCheckout(repo, cfg) ?? repo;
   const all = ticketsOf(repo, cfg), standing = it.type === 'standing', own = all.filter(t => ticketInitiative(t.fm) === id), parts = [`${id}  ${it.title} (${standing ? 'standing, ' : ''}${it.status || 'no status'})\n\n${it.goal ?? 'No goal written yet.'}`];
   const done = own.filter(t => t.fm.status === 'done' && Number.isFinite(Date.parse(t.fm.finished))), owner = ownerView(at, it, done.map(t => ({ id: padId(t.fm.id), finished: t.fm.finished })), Date.now(), busyOf(repo, all)); // 0793. 0796
-  if (owner) parts.push(ownerLine(owner));
+  const view = initiativesView([it], all, at, new Date(), busyOf(repo, all))[0]; // 0795: with its budget, which can hold its round
+  if (owner) parts.push(ownerLine(view?.owner ?? owner));
+  if (showBudget(view?.budget)) parts.push(budgetLine(view.budget));
   if (it.measureErrors.length) parts.push(`Its measure needs fixing: run speck check ${id}`);
   else if (!it.measure) parts.push('No measure.');
   else {

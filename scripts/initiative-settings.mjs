@@ -31,7 +31,15 @@ export const SETTINGS = [
   { key: 'owner.ready', type: 'choice', choices: ['off', 'on'], blank: true, about: 'on: a standing approval, so the owner sets the tickets it writes ready itself, of any kind and risk. Blank is off.' },
   { key: 'owner.max_open', type: 'count', blank: true, about: 'How many of its tickets may be ready or being built at once while the owner sets them ready. Blank: no limit.', refusal: 'owner.max_open must be a whole number, such as 3, or "" for no limit.' },
   { key: 'owner.max_per_week', type: 'count', blank: true, about: 'How many tickets the owner may set ready in a week, the last seven days. Blank: no limit.', refusal: 'owner.max_per_week must be a whole number, such as 10, or "" for no limit.' },
+  // 0795: its budget, which holds its new work while it's used up.
+  { key: 'budget.weekly_cost', type: 'money', blank: true, about: 'The most its work may cost in the last seven days, in US dollars: every ticket linked to it and every round. Blank: no cap.', refusal: 'budget.weekly_cost must be an amount in US dollars, such as 20 or 12.50, or "" for no cap.' },
+  { key: 'budget.hold_above', type: 'percent', blank: true, about: 'A share of the weekly usage window, such as 80: while its owner\'s agent or the builder has used more, it starts no new work. Blank: no hold.', refusal: 'budget.hold_above must be a percentage from 0 to 100, such as 80, or "" for no hold.' },
 ];
+
+// 0795: an amount in dollars, or a percentage, as a number, or null when it isn't one.
+export const moneyOf = v => (n => (n !== null && n >= 0 && n <= 1e9 ? n : null))(numberOf(typeof v === 'string' ? v.trim() : v));
+export const percentOf = v => (n => (n !== null && n <= 100 ? n : null))(moneyOf(v));
+const AMOUNTS = { money: moneyOf, percent: percentOf };
 
 // 0794: a limit such as owner.max_open as a whole number, or null when it isn't one (blank: no limit).
 export function countOf(v) {
@@ -47,7 +55,7 @@ export function everyMs(v) {
 
 // Why `value`, as typed, isn't allowed for setting `s`, or null when it is.
 export function refusalOf(s, value) {
-  if (value === '' ? s.blank : s.type === 'text' || s.type === 'agent' || (s.type === 'interval' && everyMs(value) !== null) || (s.type === 'hours' && parseHours(value) !== null) || (s.type === 'days' && parseDays(value) !== null) || (s.type === 'number' && numberOf(value) !== null) || (s.type === 'count' && countOf(value) !== null) || (s.type === 'choice' && s.choices.includes(value))) return null;
+  if (value === '' ? s.blank : s.type === 'text' || s.type === 'agent' || (s.type === 'interval' && everyMs(value) !== null) || (s.type === 'hours' && parseHours(value) !== null) || (s.type === 'days' && parseDays(value) !== null) || (s.type === 'number' && numberOf(value) !== null) || (s.type === 'count' && countOf(value) !== null) || (AMOUNTS[s.type] && AMOUNTS[s.type](value) !== null) || (s.type === 'choice' && s.choices.includes(value))) return null;
   return s.refusal ?? `${s.key} must be ${s.choices.slice(0, -1).join(', ')} or ${s.choices.at(-1)} (got "${value}").`;
 }
 
@@ -59,6 +67,7 @@ export function settingValue(fm, { key, type }) {
   for (const part of key.split('.')) v = isBlock(v) && Object.hasOwn(v, part) ? v[part] : '';
   if (type === 'number') return numberOf(v) ?? settingValue(fm, { key });
   if (type === 'count') return countOf(v) ?? settingValue(fm, { key }); // 0794
+  if (AMOUNTS[type]) return AMOUNTS[type](v) ?? settingValue(fm, { key }); // 0795
   if (type === 'remove') return isBlock(v) && !Object.keys(v).length ? '' : v;
   return isBlock(v) ? '' : typeof v === 'string' ? v.trim() : String(v);
 }
@@ -80,3 +89,6 @@ export function ownerOf(fm) {
   const v = key => settingValue(fm, { key: `owner.${key}` });
   return { agent: v('agent'), model: v('model'), effort: v('effort'), after_ship: v('after_ship') === 'true', every: v('every'), hours: v('hours'), days: v('days'), when_idle: v('when_idle') === 'true', ready: v('ready') === 'on', max_open: countOf(v('max_open')), max_per_week: countOf(v('max_per_week')) };
 }
+
+// 0795: its budget: { weekly_cost, hold_above }, each null for none, or for a value put in by hand that can't be read.
+export const budgetOf = fm => ({ weekly_cost: moneyOf(settingValue(fm, { key: 'budget.weekly_cost' })), hold_above: percentOf(settingValue(fm, { key: 'budget.hold_above' })) });
