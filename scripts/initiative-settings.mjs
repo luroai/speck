@@ -27,7 +27,17 @@ export const SETTINGS = [
   { key: 'owner.hours', type: 'hours', blank: true, about: 'The hours its rounds may start in, in this machine\'s local time, such as 22:00-06:00, which crosses midnight. Blank: any time.', refusal: 'owner.hours must be a start and an end in 24-hour time, such as 22:00-06:00 or 09:00-17:30, or "" for any time.' },
   { key: 'owner.days', type: 'days', blank: true, about: 'The days its rounds may start on, such as mon-fri or sat,sun. Hours that cross midnight count as the day they start on. Blank: every day.', refusal: 'owner.days must be days or spans of days, as mon, tue, wed, thu, fri, sat and sun, such as mon-fri or sat,sun, or "" for every day.' },
   { key: 'owner.when_idle', type: 'choice', choices: ['true', 'false'], blank: true, about: 'true: its rounds start only while no build or review is running.' },
+  // 0794: the standing approval, which lets the owner set its own tickets ready, and its limits. Only you widen them.
+  { key: 'owner.ready', type: 'choice', choices: ['off', 'on'], blank: true, about: 'on: a standing approval, so the owner sets the tickets it writes ready itself, of any kind and risk. Blank is off.' },
+  { key: 'owner.max_open', type: 'count', blank: true, about: 'How many of its tickets may be ready or being built at once while the owner sets them ready. Blank: no limit.', refusal: 'owner.max_open must be a whole number, such as 3, or "" for no limit.' },
+  { key: 'owner.max_per_week', type: 'count', blank: true, about: 'How many tickets the owner may set ready in a week, the last seven days. Blank: no limit.', refusal: 'owner.max_per_week must be a whole number, such as 10, or "" for no limit.' },
 ];
+
+// 0794: a limit such as owner.max_open as a whole number, or null when it isn't one (blank: no limit).
+export function countOf(v) {
+  if (typeof v === 'number') return Number.isInteger(v) && v >= 0 && v <= 9999 ? v : null;
+  return /^\d{1,4}$/.test(String(v ?? '').trim()) ? Number(String(v).trim()) : null;
+}
 
 // 0793: an interval such as 6h or 7d in ms, or null when it isn't one.
 export function everyMs(v) {
@@ -37,7 +47,7 @@ export function everyMs(v) {
 
 // Why `value`, as typed, isn't allowed for setting `s`, or null when it is.
 export function refusalOf(s, value) {
-  if (value === '' ? s.blank : s.type === 'text' || s.type === 'agent' || (s.type === 'interval' && everyMs(value) !== null) || (s.type === 'hours' && parseHours(value) !== null) || (s.type === 'days' && parseDays(value) !== null) || (s.type === 'number' && numberOf(value) !== null) || (s.type === 'choice' && s.choices.includes(value))) return null;
+  if (value === '' ? s.blank : s.type === 'text' || s.type === 'agent' || (s.type === 'interval' && everyMs(value) !== null) || (s.type === 'hours' && parseHours(value) !== null) || (s.type === 'days' && parseDays(value) !== null) || (s.type === 'number' && numberOf(value) !== null) || (s.type === 'count' && countOf(value) !== null) || (s.type === 'choice' && s.choices.includes(value))) return null;
   return s.refusal ?? `${s.key} must be ${s.choices.slice(0, -1).join(', ')} or ${s.choices.at(-1)} (got "${value}").`;
 }
 
@@ -48,6 +58,7 @@ export function settingValue(fm, { key, type }) {
   let v = fm;
   for (const part of key.split('.')) v = isBlock(v) && Object.hasOwn(v, part) ? v[part] : '';
   if (type === 'number') return numberOf(v) ?? settingValue(fm, { key });
+  if (type === 'count') return countOf(v) ?? settingValue(fm, { key }); // 0794
   if (type === 'remove') return isBlock(v) && !Object.keys(v).length ? '' : v;
   return isBlock(v) ? '' : typeof v === 'string' ? v.trim() : String(v);
 }
@@ -64,8 +75,8 @@ export function typeOf(fm) {
 export const settingsOf = fm => SETTINGS.map(s => ({ key: s.key, value: settingValue(fm, s), type: s.type, choices: s.choices ?? null, blank: !!s.blank, about: s.about }));
 
 // 0793: the owner `fm` names: { agent, model, effort, after_ship, every }, agent '' when it has none. 0796: and hours,
-// days and when_idle.
+// days and when_idle. 0794: and its standing approval, ready, with its limits, max_open and max_per_week, each null for none.
 export function ownerOf(fm) {
   const v = key => settingValue(fm, { key: `owner.${key}` });
-  return { agent: v('agent'), model: v('model'), effort: v('effort'), after_ship: v('after_ship') === 'true', every: v('every'), hours: v('hours'), days: v('days'), when_idle: v('when_idle') === 'true' };
+  return { agent: v('agent'), model: v('model'), effort: v('effort'), after_ship: v('after_ship') === 'true', every: v('every'), hours: v('hours'), days: v('days'), when_idle: v('when_idle') === 'true', ready: v('ready') === 'on', max_open: countOf(v('max_open')), max_per_week: countOf(v('max_per_week')) };
 }

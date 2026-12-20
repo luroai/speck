@@ -42,7 +42,7 @@ export function ownerBrief(at, it, since, agent = 'claude') {
   const shipped = own.filter(t => t.fm.status === 'done' && Number.isFinite(Date.parse(t.fm.finished)) && (since === null || Date.parse(t.fm.finished) > since));
   const readings = readReadings(at, it.id).slice(-10);
   return [
-    `You are the owner of initiative "${it.id}" (${it.title}). speck started this round for you to read what has shipped and write the next tickets towards it, as drafts the user reads before anything is built.`,
+    `You are the owner of initiative "${it.id}" (${it.title}). speck started this round for you to read what has shipped and write the next tickets towards it, as drafts${it.owner?.ready ? ' you may set ready under its standing approval' : ' the user reads before anything is built'}.`,
     `Follow the speck-owner skill (${SKILL(agent)}). Its "## How to work towards it" section, in the file below, is your own instructions, when it has one.`,
     '',
     `The initiative's file, ${file}:`, text || '(it can\'t be read)', '',
@@ -52,8 +52,10 @@ export function ownerBrief(at, it, since, agent = 'claude') {
     'In this round you may:',
     `- ${cli} new "<title>" --initiative=${it.id}   make a draft ticket towards it, of any kind and risk, then fill it in`,
     '- edit the draft tickets marked (yours) above, and write idea notes in speck/ideas/',
+    // 0794: its standing approval, when the user has turned it on
+    ...(it.owner?.ready ? [`- ${cli} owner ready <ticket>   set a draft you wrote ready: the user has given this initiative a standing approval (owner.ready on)${[it.owner.max_open !== null ? `, with at most ${it.owner.max_open} of its tickets ready or being built at once` : '', it.owner.max_per_week !== null ? `, at most ${it.owner.max_per_week} set ready in seven days` : ''].join('')}`] : []),
     `- end with ${cli} initiative note ${it.id} --read="<what you read>" --decided="<what you decided>" [--none="<why you made no tickets>"]`,
-    'speck commits your tickets, notes and the round\'s entry once you end. Never set a ticket ready, ship, cancel a ticket you didn\'t create, answer a blocked question, change the initiative\'s settings, merge, push or change any code.',
+    `speck commits your tickets, notes and the round's entry once you end. Never set a ticket ready${it.owner?.ready ? ' any other way' : ' (its standing approval, owner.ready, is off)'}, ship, cancel a ticket you didn't create, answer a blocked question, change the initiative's settings, merge, push or change any code.`,
   ].join('\n');
 }
 
