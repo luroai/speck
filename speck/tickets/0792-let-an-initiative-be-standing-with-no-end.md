@@ -1,7 +1,7 @@
 ---
 id: "0792"
 title: "Let an initiative be standing, with no end"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: ["0791"]                # ticket ids that must be done first
 created: 2026-12-20
 built_on: "0791"
 started: "2026-12-20T15:38:45.205Z"
+approved: "2026-12-20T15:51:05.759Z"
 
 ---
 # 0792 · Let an initiative be standing, with no end
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 An initiative must be a goal with an end. Some work never ends, such as keeping the ideas inbox triaged or doing the same job every week, so today it either has no initiative or one with a made-up end that speck then offers to mark done.
@@ -61,9 +62,14 @@ Worth knowing: weeks start on Monday, so the count goes back to 0 then. If you t
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 183,228
+- Elapsed since build started: 12 min
+- Changed lines: 358 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 - Follow-ups: none saved to the inbox. Skipped one: two real-browser swipe tests, 0476 AC2 and 0481 AC1–AC4, failed once in the related-tests run of 5,620 tests and passed when run again. 0476's failure, the browser dropping the end of a touch, is already in `speck/ideas/2026-11-27-steady-the-0476-ac4-swipe-test-under-heavy-load.md`, and 0481's, a timeout waiting for a swipe to change lane, looks like the same cause.
 - This machine's `/tmp` had almost no inodes left, so the tests ran with temporary files under `/var/tmp`.
