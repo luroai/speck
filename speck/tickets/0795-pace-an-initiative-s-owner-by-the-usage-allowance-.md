@@ -1,7 +1,7 @@
 ---
 id: "0795"
 title: "Pace an initiative's owner by the usage allowance left"                # one outcome, no "and"
-status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -19,11 +19,12 @@ reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low 
 source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: ["0794"]                # ticket ids that must be done first
 created: 2026-12-20
+started: "2026-12-20T22:56:58.488Z"
 
 ---
 # 0795 · Pace an initiative's owner by the usage allowance left
 
-**Status:** 📋 ready
+**Status:** 🔨 building
 
 ## Problem
 An owner with a standing approval can keep creating and starting work until the user's usage allowance is gone, leaving nothing for the user's own work or for other initiatives.
