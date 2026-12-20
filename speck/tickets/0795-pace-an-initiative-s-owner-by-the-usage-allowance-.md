@@ -48,6 +48,7 @@ An initiative has a budget: its owner sees what is left, and speck holds the ini
 - Usage windows come from what `speck agents` already reads for each agent, so they count everything that agent has done on the user's account, not only this initiative's work.
 - Cost is what speck already records for each ticket's build and review, plus each round's.
 - A held ticket's wait is shown the way a ticket waiting on `after:` is shown.
+- speck (2026-12-20 22:38 UTC) resumed its build: Run speck start 0795 again. Ticket 0794, which it waits for, is now approved, so if speck start accepts it, build 0795 as normal. If speck start still refuses, change nothing and end, saying exactly what it said.. Why: The build was started while 0794, which this ticket must follow, was still in review, so speck refused to begin it and nothing was changed; 0794 has since been approved, so the build can now start by itself.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
