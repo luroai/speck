@@ -188,7 +188,7 @@ export function runRound(repo, id, { say = console.log, providers = null, byYou 
     try { keepUsageOfLog(at, agent, log); } catch { /* counted on the next one */ }
     const spent = builderSpend(text, { command: argv.filter(w => w !== brief) }), now = runningRound(at) ?? round;
     const mine = (now.token === token ? now.tickets : []).filter(t => listTickets(at).some(x => padId(x.fm.id) === t));
-    const record = { started: round.started, finished: new Date().toISOString(), agent: it.owner.agent, model: it.owner.model || null, cost_usd: spent?.cost_usd ?? null, tokens: spent?.tokens ?? null, tickets: mine, result, why: why || null, ...(retry ? { retry_at: new Date(retry).toISOString() } : {}) };
+    const record = { started: round.started, finished: new Date().toISOString(), agent: it.owner.agent, model: it.owner.model || null, cost_usd: spent?.cost_usd ?? null, tokens: spent?.tokens ?? null, tickets: mine, result, why: why || null, decided: oneLine(now.note?.decided) || null, ...(retry ? { retry_at: new Date(retry).toISOString() } : {}) }; // 0797: and what it decided, for its view
     const file = path.join(at, FOLDER, `${id}.md`);
     try { fs.writeFileSync(file, withRound(fs.readFileSync(file, 'utf8'), roundEntry({ ...record, note: now.note }))); } catch (e) { record.why = `${record.why ? `${record.why}; ` : ''}its entry couldn't be written (${e.code || e.message})`; }
     const unsaved = commitRound(at, cfg, id, ideasBefore);

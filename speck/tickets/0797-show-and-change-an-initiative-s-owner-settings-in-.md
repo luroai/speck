@@ -48,6 +48,9 @@ The panel shows each initiative's owner, rounds, standing approval and budget, a
 - Take the settings from `settings` in `speck status --json`, so a setting a later ticket adds shows up without a change here.
 - Keep to the panel's existing look and its Settings view's controls.
 - Failing before this build: not checked
+- Where: the view is on the full-screen board (/board), where the initiatives are listed, as a pane beside the board that fills a phone's screen. The board page is now given the panel's key so the view can change settings; POST /api/initiatives/<id>/settings/<key> runs `speck initiative set` as a child process, and POST /api/initiatives/<id>/round starts `speck initiative round <id>` on its own.
+- A round's record now keeps what it decided; for older rounds it's read from the initiative's ## Rounds entry. A ticket link keeps the ticket for the panel's page, which opens it (as the factory floor's links do).
+- Self-check: added a test for the view closing when its initiative ends; the initiative's facts are added in statusData rather than in initiativesView, which made a module cycle.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
