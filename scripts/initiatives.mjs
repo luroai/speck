@@ -3,13 +3,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { SpeckError, STATUSES, TEMPLATES, findRepoRoot, loadConfig, padId, parseTicket, sectionText, setField, slugify, worktreeList } from './core.mjs';
+import { INITIATIVE_STATUSES, settingsOf } from './initiative-settings.mjs';
 import { againstTarget, measureOf, measureView } from './measures.mjs';
 
-const INITIATIVE_STATUSES = ['active', 'done', 'dropped'];
 const SECTIONS = ['Goal', 'Why', 'Done when'];
 // An id starts with a letter, so it's never taken for a ticket's number.
 const INITIATIVE_ID = /^[a-z][a-z0-9-]*$/;
-export const USAGE = 'Usage: speck initiative new "<title>", speck initiative list, speck initiative show <id> or speck initiative measure <id>';
+export const USAGE = 'Usage: speck initiative new "<title>", speck initiative list, speck initiative show <id>, speck initiative measure <id> or speck initiative set <id> <key> <value>';
 export const FOLDER = 'speck/initiatives';
 
 const text = v => (['string', 'number', 'boolean'].includes(typeof v) ? String(v).trim() : '');
@@ -35,7 +35,7 @@ export function initiativeShape(id, raw) {
 }
 
 // Every initiative in `repo`, the oldest first, as { id, title, status, created, goal, done_when, measure,
-// measureErrors, errors }. One whose frontmatter can't be read has the status ''.
+// measureErrors, settings, errors }. One whose frontmatter can't be read has the status ''.
 export function readInitiatives(repo) {
   const dir = path.join(repo, FOLDER);
   let names;
@@ -43,10 +43,10 @@ export function readInitiatives(repo) {
   return names.map(f => {
     const id = f.slice(0, -3);
     let raw;
-    try { raw = fs.readFileSync(path.join(dir, f), 'utf8'); } catch (e) { return { id, title: '', status: '', created: '', goal: null, done_when: null, measure: null, measureErrors: [], errors: [`It can't be read (${e.code || e.message}).`] }; }
+    try { raw = fs.readFileSync(path.join(dir, f), 'utf8'); } catch (e) { return { id, title: '', status: '', created: '', goal: null, done_when: null, measure: null, measureErrors: [], settings: [], errors: [`It can't be read (${e.code || e.message}).`] }; }
     const { fm, sections } = parsed(raw) ?? { fm: {}, sections: {} };
     const m = measureOf(fm); // 0789
-    return { id, title: text(fm.title), status: text(fm.status), created: text(fm.created), goal: sectionText(sections.goal), done_when: sectionText(sections['done when']), measure: m.measure, measureErrors: m.errors, errors: initiativeShape(id, raw) };
+    return { id, title: text(fm.title), status: text(fm.status), created: text(fm.created), goal: sectionText(sections.goal), done_when: sectionText(sections['done when']), measure: m.measure, measureErrors: m.errors, settings: settingsOf(fm), errors: initiativeShape(id, raw) };
   }).sort((a, b) => a.created.localeCompare(b.created) || a.id.localeCompare(b.id));
 }
 
@@ -105,9 +105,9 @@ export function baseCheckout(repo, cfg) {
 // `all` as `speck status --json` gives them, with the ids of their tickets among `tickets` in each status. One whose
 // frontmatter can't be read is left out: `speck check` names it. `at` is the checkout that has their readings (0789).
 export function initiativesView(all, tickets, at) {
-  return all.filter(i => i.status).map(({ id, title, status, goal, done_when, created, measure }) => {
+  return all.filter(i => i.status).map(({ id, title, status, goal, done_when, created, measure, settings }) => {
     const own = tickets.filter(t => ticketInitiative(t.fm) === id), of = s => own.filter(t => t.fm.status === s);
-    return { id, title, status, goal, done_when, created, ...measureView(at, id, measure), tickets: Object.fromEntries(STATUSES.map(s => [s, of(s).map(t => (s === 'done' ? { id: padId(t.fm.id), finished: text(t.fm.finished) || null } : padId(t.fm.id)))])) };
+    return { id, title, status, goal, done_when, created, ...measureView(at, id, measure), settings, tickets: Object.fromEntries(STATUSES.map(s => [s, of(s).map(t => (s === 'done' ? { id: padId(t.fm.id), finished: text(t.fm.finished) || null } : padId(t.fm.id)))])) };
   });
 }
 

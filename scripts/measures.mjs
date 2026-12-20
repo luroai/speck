@@ -11,7 +11,7 @@ export const READINGS = /^speck\/initiatives\/[^/]+\.measures\.jsonl$/;
 
 const NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
 // The number `v` is or is written as, or null.
-function numberOf(v) {
+export function numberOf(v) {
   const n = typeof v === 'number' ? v : typeof v === 'string' && NUMBER.test(v.trim()) ? Number(v) : NaN;
   return Number.isFinite(n) ? n : null;
 }

@@ -7,6 +7,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { SpeckError, STATUSES, findRepoRoot, git, listTickets, loadConfig, padId, ticketRounds, totalSpent } from './core.mjs';
 import { FOLDER, USAGE, baseCheckout, cmdInitiative as otherCommands, readInitiatives, ticketInitiative } from './initiatives.mjs';
+import { setInitiative } from './initiative-set.mjs'; // 0791
 import { addReading, againstTarget, measureView, numberIn, reachedBy, readReadings } from './measures.mjs';
 import { markRun, runProcesses } from './procs.mjs';
 import { runsOf, shown, when } from './spend-view.mjs';
@@ -201,6 +202,7 @@ function showInitiative(repo, id, ticketsOf) {
 // speck initiative: `ticketsOf(repo, cfg)` gives every ticket, as speck status counts them.
 export function cmdInitiative(args, ticketsOf) {
   const [sub, id, ...rest] = args;
+  if (sub === 'set') return setInitiative(findRepoRoot(), args.slice(1)); // 0791
   if (sub !== 'measure' && sub !== 'show') return otherCommands(args, ticketsOf);
   if (!id || rest.length) throw new SpeckError(USAGE);
   return sub === 'measure' ? takeMeasure(findRepoRoot(), id) : showInitiative(findRepoRoot(), id, ticketsOf);

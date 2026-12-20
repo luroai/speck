@@ -8,6 +8,7 @@ import path from 'node:path';
 import { T, ROOT, fm } from './support/panel.mjs';
 import { BODY, initiative, repoWith } from './support/initiatives.mjs';
 import { boardOf, boardView, cards, columns, part } from './support/board-view.mjs';
+import { settingsOf } from '../scripts/initiative-settings.mjs';
 import { initiativeShape, readInitiatives } from '../scripts/initiatives.mjs';
 import { boardWatcher } from '../scripts/board-feed.mjs';
 import { lintTicket, parseTicket } from '../scripts/core.mjs';
@@ -164,7 +165,7 @@ test('0788 AC3: its JSON has every initiative with its goal, when it\'s done and
   r.put('broken.md', 'nothing here');
   const out = statusData(r.dir);
   assert.deepEqual(out.initiatives.map(i => [i.id, i.status]), [['alpha', 'active'], ['beta', 'done'], ['gamma', 'dropped']]);
-  assert.deepEqual(out.initiatives[0], { id: 'alpha', title: 'Alpha goal', status: 'active', goal: 'Get there.', done_when: 'We are there.', created: '2026-12-01', measure: null, measures: [], latest: null, reached: false,
+  assert.deepEqual(out.initiatives[0], { id: 'alpha', title: 'Alpha goal', status: 'active', goal: 'Get there.', done_when: 'We are there.', created: '2026-12-01', measure: null, measures: [], latest: null, reached: false, settings: settingsOf({ title: 'Alpha goal', status: 'active' }), // settings added by 0791
     tickets: { draft: ['0002'], ready: ['0001'], building: [], reviewing: [], blocked: [], approved: [], done: [{ id: '0003', finished: FIN }], cancelled: [] } });
   assert.deepEqual(Object.fromEntries(out.tickets.map(t => [t.id, t.initiative])), { '0001': 'alpha', '0002': 'alpha', '0003': 'alpha', '0004': 'beta', '0005': null });
   assert.deepEqual(statusData(repoWith().dir).initiatives, []);
