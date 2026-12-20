@@ -234,7 +234,7 @@ People who hear nothing back stop using the product.
 
 The `.measures.jsonl` files aren't committed for you, so commit them when you want the readings in the project's history. Uncommitted, they don't stop a build or a ship. `speck status` gives the latest reading against the target and says when it has been reached. speck never marks an initiative done: that's yours to decide.
 
-`speck initiative set <id> <key> <value>` changes one setting, checked first, and commits the file. It changes that setting's line and leaves the rest of the file as it was, so run it with the base branch checked out. The keys are `title`, `status`, `type`, `measure.command`, `measure.target`, `measure.direction`, `measure.unit` and the owner's (below), where a dot names a field inside a block. Setting a measure field on an initiative with no measure adds one, with the direction `up` unless you give it, and says what it still needs: a measure is used once it has both a command and a target, and `speck check` refuses it until then. Neither can be blank, and `speck initiative set <id> measure ""` removes the whole `measure`. `speck status --json` lists the settings under each initiative's `settings`, so a tool can offer them without knowing them beforehand: each has its `key`, its current `value` (`""` when it has none), its `type` (`text`, `number`, `choice`, `agent` for one of your agents, `interval` for a time such as `1d` or, for a whole block, `remove`), the `choices` it allows (`null` unless it's a `choice`), whether it can be `blank`, and a line `about` it.
+`speck initiative set <id> <key> <value>` changes one setting, checked first, and commits the file. It changes that setting's line and leaves the rest of the file as it was, so run it with the base branch checked out. The keys are `title`, `status`, `type`, `measure.command`, `measure.target`, `measure.direction`, `measure.unit` and the owner's (below), where a dot names a field inside a block. Setting a measure field on an initiative with no measure adds one, with the direction `up` unless you give it, and says what it still needs: a measure is used once it has both a command and a target, and `speck check` refuses it until then. Neither can be blank, and `speck initiative set <id> measure ""` removes the whole `measure`. `speck status --json` lists the settings under each initiative's `settings`, so a tool can offer them without knowing them beforehand: each has its `key`, its current `value` (`""` when it has none), its `type` (`text`, `number`, `choice`, `agent` for one of your agents, `interval` for a time such as `1d`, `hours` for a span of hours such as `22:00-06:00`, `days` for days such as `mon-fri` or, for a whole block, `remove`), the `choices` it allows (`null` unless it's a `choice`), whether it can be `blank`, and a line `about` it.
 
 A ticket names its initiative by id in its `initiative:` line, set with `speck new "<title>" --initiative=<id>` or `speck set <id> initiative <initiative>`, with `""` to clear it. Both refuse one that isn't active. `speck check` refuses a ticket whose initiative doesn't exist, and warns about one that is done or dropped. `speck status` lists the active initiatives with their tickets counted by status, and `speck status --json` gives every initiative under `initiatives`, with the ids of its tickets in each status, and each ticket's own as `initiative`, `null` when it has none. Each initiative there also has its `measure`, its last 50 readings as `measures`, the `latest` one and whether it has `reached` the target. Each has its `type` too, and a standing one, whose `reached` is always `false`, also has `shipped_this_week`, `shipped_last_week` and `on_target`, which is `null` with no reading. The full-screen board lists the active ones above its columns, each with how many of its tickets are done out of all of them, cancelled ones included, and its latest reading against its target, and choosing one shows only its tickets. An initiative changes nothing about when or how its tickets are built, and a ticket can have a stream as well.
 
@@ -247,6 +247,9 @@ owner:
   effort: ""           # blank: its agent's default. Otherwise low | medium | high | xhigh | max
   after_ship: true     # true: a round follows each of its tickets shipping
   every: 1d            # blank, or how long after its last round started the next is due, such as 6h, 1d or 7d
+  hours: ""            # blank: any time. Otherwise the hours its rounds may start in, such as 22:00-06:00, in this machine's local time
+  days: ""             # blank: every day. Otherwise the days its rounds may start on, such as mon-fri or sat,sun
+  when_idle: false     # true: its rounds start only while no build or review is running
 ```
 
 ```markdown
@@ -254,15 +257,41 @@ owner:
 Read the support inbox's weekly export before deciding. Write at most two tickets a round, the smallest first.
 ```
 
-The keys are `owner.agent`, `owner.model`, `owner.effort`, `owner.after_ship` and `owner.every`, each set with `speck initiative set <id> <key> <value>` and listed in `settings`. The optional `## How to work towards it` section in the initiative's file is the owner's own instructions.
+The keys are `owner.agent`, `owner.model`, `owner.effort`, `owner.after_ship`, `owner.every`, `owner.hours`, `owner.days` and `owner.when_idle`, each set with `speck initiative set <id> <key> <value>` and listed in `settings`. The optional `## How to work towards it` section in the initiative's file is the owner's own instructions.
 
-`speck run` starts a round when one is due and the initiative is active: after one of its tickets ships, with `owner.after_ship`, and once `owner.every` has passed since its last round started. Its first round is due as soon as it has an owner and one of the two is set. `speck initiative round <id>` starts one now, in the foreground. One round runs at a time in a project, and the others wait their turn. A round has a time limit of 30 minutes. One that fails or times out is recorded and tried again when next due, one stopped by a usage limit waits for the limit to reset, and none of them stops `speck run` or a ship.
+`speck run` starts a round when one is due and the initiative is active: after one of its tickets ships, with `owner.after_ship`, and once `owner.every` has passed since its last round started. Its first round is due as soon as it has an owner and one of the two is set. `speck initiative round <id>` starts one now, in the foreground. It starts one whatever its hours, and says so when they'd have held it back. One round runs at a time in a project, and the others wait their turn. A round has a time limit of 30 minutes. One that fails or times out is recorded and tried again when next due, one stopped by a usage limit waits for the limit to reset, and none of them stops `speck run` or a ship.
 
 A round runs the owner on the agent-only `speck-owner` skill, in the folder that has the base branch checked out, with the initiative's file, its measure's readings, its tickets by status and what shipped since its last round. In a round the owner may make draft tickets linked to its initiative, of any kind and risk, with `speck new "<title>" --initiative=<id>`, change the drafts it made, and write idea notes. It ends with `speck initiative note <id> --read="…" --decided="…"`, adding `--none="…"` when it made no tickets. speck knows a round by a token it gives the round, not by the agent's word, and refuses, from within a round, setting any ticket ready, shipping, cancelling a ticket the owner didn't make and `speck initiative set`. A ticket of its initiative that's blocked is read but not answered: that stays with you and the `watch` setting.
 
 While an initiative has an owner, only its rounds link a ticket to it: `speck new --initiative` and `speck set <id> initiative` for that initiative are refused anywhere else. To ask for work towards it, leave the owner an idea note in `speck/ideas/`, which it reads at its next round, or clear `owner.agent` first. Tickets linked before it had an owner stay linked.
 
 Each round adds an entry at the top of the initiative's `## Rounds` section, which is added when it has none: the date, what it read, what it decided and the tickets it made, or why it made none. speck commits the round's tickets, idea notes and entry on the base branch (`speck: initiative <id>: round`), and records each round's start, finish, agent, model, cost, tickets and result (`ok`, `failed`, `timeout` or `limit`) in `speck/.cache/owners/<id>.rounds.json`. `speck status --json` gives each initiative an `owner`, `null` when it has none: its settings, whether a round is `running`, the `last` round's time, result and tickets, `next_due` and, when one is due but `waiting`, why. `speck status` and `speck initiative show` say the same in a line.
+
+**Keeping rounds to set hours.** Some rounds are best run while you aren't working, so they don't take build slots and usage during the day. `owner.hours` keeps an owner's rounds to a span of hours, such as `22:00-06:00`, in the machine's local time: it may cross midnight, and then counts as the day it starts on. `owner.days` keeps them to days, such as `mon-fri` or `sat,sun`, and `owner.when_idle` set to `true` starts them only while no build or review is running. `speck initiative set` refuses a value it can't read. A round that's due outside its hours or days, or while the project is busy with `owner.when_idle` on, waits and starts when they next allow: `owner.next_due` in `speck status --json` gives the time it's next due, and `owner.waiting` what it waits for. These hold rounds only: builds start whenever they're ready.
+
+For example, a standing initiative that triages the ideas inbox each night, so a few draft tickets are waiting for you each morning:
+
+```yaml
+---
+id: "ideas-inbox"
+title: "Keep the ideas inbox clear"
+status: active
+type: standing
+created: 2026-12-20
+owner:
+  agent: claude
+  every: 1d
+  hours: 22:00-06:00
+  when_idle: true
+---
+```
+
+```markdown
+## How to work towards it
+Triage the ideas inbox as the triage steps in the speck-ticket skill say for an owner: drop what's covered, ticket up to three notes as drafts and leave the rest.
+```
+
+A round can change and file idea notes as well as write them, as triage does, and speck commits the notes the round changed. Notes you'd changed and not committed before it began are left as they are.
 
 **Cursor builds.** With `builder: cursor` and `build_command` blank, `speck run` first makes a chat for each build with `agent create-chat`, and keeps the id it prints as the build's session. It then starts the build in that chat as `agent -p --force --trust --output-format stream-json --resume <session> '/speck-build <id>'`, with `--model <builder_model>`. A blank `builder_model` is passed as `--model auto`, the only model a free Cursor plan can use, as a chat keeps the model it first ran on. When `agent create-chat` fails, `speck run` doesn't start the build: it says why in one line, leaves the ticket ready and tries again on its next check. A killed build it resumes and a hand-back carry on the chat with `agent -p --force --trust --output-format stream-json --resume <session> '<message>'`. speck finds Cursor's CLI as `agent`, or as `cursor-agent` when only that is installed. Unless `resume_command` is set to something other than Claude Code's, the panel and `speck status` show that command as the one that reopens a Cursor build's chat. A `build_command` that's set is used as it is.
 

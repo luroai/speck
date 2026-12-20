@@ -1,5 +1,6 @@
 // 0791: the settings of an initiative that `speck initiative set` changes and `speck status --json` lists.
 import { numberOf } from './measures.mjs';
+import { parseDays, parseHours } from './owner-hours.mjs'; // 0796
 
 export const INITIATIVE_STATUSES = ['active', 'done', 'dropped'];
 export const INITIATIVE_TYPES = ['goal', 'standing']; // 0792: standing work goes on with no end
@@ -22,6 +23,10 @@ export const SETTINGS = [
   { key: 'owner.effort', type: 'choice', choices: ['low', 'medium', 'high', 'xhigh', 'max'], blank: true, about: 'How hard the owner thinks. Blank: its agent\'s default.' },
   { key: 'owner.after_ship', type: 'choice', choices: ['true', 'false'], blank: true, about: 'true: a round follows each of its tickets shipping.' },
   { key: 'owner.every', type: 'interval', blank: true, about: 'How long after its last round started the next one is due, such as 6h, 1d or 7d. Blank: none on a timer.', refusal: 'owner.every must be a whole number of hours or days, such as 6h, 1d or 7d, or "" for none on a timer.' },
+  // 0796: the hours, days and quiet its rounds are kept to.
+  { key: 'owner.hours', type: 'hours', blank: true, about: 'The hours its rounds may start in, in this machine\'s local time, such as 22:00-06:00, which crosses midnight. Blank: any time.', refusal: 'owner.hours must be a start and an end in 24-hour time, such as 22:00-06:00 or 09:00-17:30, or "" for any time.' },
+  { key: 'owner.days', type: 'days', blank: true, about: 'The days its rounds may start on, such as mon-fri or sat,sun. Hours that cross midnight count as the day they start on. Blank: every day.', refusal: 'owner.days must be days or spans of days, as mon, tue, wed, thu, fri, sat and sun, such as mon-fri or sat,sun, or "" for every day.' },
+  { key: 'owner.when_idle', type: 'choice', choices: ['true', 'false'], blank: true, about: 'true: its rounds start only while no build or review is running.' },
 ];
 
 // 0793: an interval such as 6h or 7d in ms, or null when it isn't one.
@@ -32,7 +37,7 @@ export function everyMs(v) {
 
 // Why `value`, as typed, isn't allowed for setting `s`, or null when it is.
 export function refusalOf(s, value) {
-  if (value === '' ? s.blank : s.type === 'text' || s.type === 'agent' || (s.type === 'interval' && everyMs(value) !== null) || (s.type === 'number' && numberOf(value) !== null) || (s.type === 'choice' && s.choices.includes(value))) return null;
+  if (value === '' ? s.blank : s.type === 'text' || s.type === 'agent' || (s.type === 'interval' && everyMs(value) !== null) || (s.type === 'hours' && parseHours(value) !== null) || (s.type === 'days' && parseDays(value) !== null) || (s.type === 'number' && numberOf(value) !== null) || (s.type === 'choice' && s.choices.includes(value))) return null;
   return s.refusal ?? `${s.key} must be ${s.choices.slice(0, -1).join(', ')} or ${s.choices.at(-1)} (got "${value}").`;
 }
 
@@ -58,8 +63,9 @@ export function typeOf(fm) {
 // Every setting with its current value, what it allows and what it is, as `speck status --json` gives them.
 export const settingsOf = fm => SETTINGS.map(s => ({ key: s.key, value: settingValue(fm, s), type: s.type, choices: s.choices ?? null, blank: !!s.blank, about: s.about }));
 
-// 0793: the owner `fm` names: { agent, model, effort, after_ship, every }, agent '' when it has none.
+// 0793: the owner `fm` names: { agent, model, effort, after_ship, every }, agent '' when it has none. 0796: and hours,
+// days and when_idle.
 export function ownerOf(fm) {
   const v = key => settingValue(fm, { key: `owner.${key}` });
-  return { agent: v('agent'), model: v('model'), effort: v('effort'), after_ship: v('after_ship') === 'true', every: v('every') };
+  return { agent: v('agent'), model: v('model'), effort: v('effort'), after_ship: v('after_ship') === 'true', every: v('every'), hours: v('hours'), days: v('days'), when_idle: v('when_idle') === 'true' };
 }
