@@ -1,7 +1,7 @@
 ---
 id: "0796"
 title: "Keep an owner's rounds to set hours"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -22,11 +22,12 @@ created: 2026-12-20
 built_on: "0793"
 started: "2026-12-20T22:03:21.763Z"
 approved: "2026-12-20T22:20:33.052Z"
+finished: "2026-12-20T22:27:35.823Z"
 
 ---
 # 0796 · Keep an owner's rounds to set hours
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 Some rounds should run only when the user isn't working, such as housekeeping overnight, so they don't take build slots and usage during the day. An owner's rounds can't be kept to a time of day.
