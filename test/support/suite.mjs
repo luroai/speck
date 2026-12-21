@@ -8,7 +8,7 @@
 // marked as full-suite only (full-only.mjs), and keeps the times recorded for the files it left out. It still runs
 // every file commands.checks lists in speck/config.yml, heavy or not (0657), so a change that breaks a rule for the
 // whole panel fails before ship.
-// With --workers=<n>, it runs n files at a time instead of one fewer than the machine's cores: speck's own test
+// With --workers=<n>, it runs n files at a time in all, heavy ones included, instead of one fewer than the machine's cores: speck's own test
 // commands give it {workers}, this run's share of the machine's test workers (scripts/test-workers.mjs).
 
 import './git-env.mjs'; // first (0740): no test file it starts inherits a variable that points git at a repository
@@ -109,13 +109,23 @@ async function* merged(streams) {
   if (Object.keys(summary.counts).length) yield { type: 'test:summary', data: { ...summary, duration_ms: ms } };
 }
 
+// The groups of files a run runs side by side, each [files, how many at once]: the others at `concurrency` and the heavy
+// ones at `limit`, or, when the run has `workers` to run with, no more than that between the two (2 or more: with 1,
+// runSuite runs every file in one group).
+export function atOnce(others, heavies, { concurrency, workers, limit }) {
+  const h = workers === undefined ? limit : Math.min(limit ?? workers, others.length ? Math.max(workers - 1, 1) : workers);
+  return [[others, workers === undefined ? concurrency : heavies.length ? Math.max(workers - h, 1) : workers], [heavies, h]].filter(([g]) => g.length);
+}
+
 // Runs every test/*.test.mjs file under `root`, writing the report to `out` (TAP, as `node --test` writes when it isn't
 // to a terminal), and records each file's time once the run has ended. Resolves to the exit code: 1 when any test failed.
 // With `cores` at 8 or fewer, the files in `heavy` run at most heavyLimit(cores) at a time, beside the other files. By
 // default, `heavy` is the files whose own code starts a real panel, browser or `speck run` (heavyFiles). With `quick`,
 // the heavy files and those marked as full-suite only (fullOnlyFiles) don't run at all, apart from the files
 // commands.checks lists (listedChecks), which always run.
-export async function runSuite(root, { cores = os.availableParallelism(), concurrency = Math.max(cores - 1, 1), heavy, quick = false, out = process.stdout } = {}) {
+// With `workers`, the files running at once never come to more than that, heavy and others together: it's the run's
+// share of the machine's test workers.
+export async function runSuite(root, { cores = os.availableParallelism(), concurrency = Math.max(cores - 1, 1), workers, heavy, quick = false, out = process.stdout } = {}) {
   let names = [];
   try { names = fs.readdirSync(path.join(root, 'test')).filter(f => f.endsWith('.test.mjs')).map(f => `test/${f}`); } catch { /* no test folder */ }
   if (quick) {
@@ -140,8 +150,8 @@ export async function runSuite(root, { cores = os.availableParallelism(), concur
   const times = new Map();
   let failed = false;
   const limit = heavyLimit(cores);
-  const isHeavy = new Set(limit ? heavy ?? heavyFiles(root, files) : []); // in a quick run, only checks can be heavy
-  const groups = [[files.filter(f => !isHeavy.has(f)), concurrency], [files.filter(f => isHeavy.has(f)), limit]].filter(([g]) => g.length);
+  const isHeavy = new Set(limit && workers !== 1 ? heavy ?? heavyFiles(root, files) : []); // in a quick run, only checks can be heavy
+  const groups = atOnce(files.filter(f => !isHeavy.has(f)), files.filter(f => isHeavy.has(f)), { concurrency, workers, limit });
   const streams = groups.map(([g, n]) => run({ files: g.map(f => path.join(root, f)), concurrency: n }));
   for (const stream of streams) {
     // A file's own entry, named with its path as given, ends once its process has.
@@ -166,7 +176,7 @@ export async function runSuite(root, { cores = os.availableParallelism(), concur
   return failed ? 1 : 0;
 }
 
-// The test files to run at once that `args` names with --workers=<n>: undefined with none, for runSuite's own count.
+// The test files to run at once, in all, that `args` names with --workers=<n>: undefined with none, for runSuite's own count.
 // Throws when it isn't a whole number of 1 or more.
 export function workersGiven(args) {
   const given = args.find(a => a.startsWith('--workers='));
@@ -177,7 +187,7 @@ export function workersGiven(args) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  let concurrency;
-  try { concurrency = workersGiven(process.argv.slice(2)); } catch (e) { console.error(e.message); process.exit(1); }
-  process.exitCode = await runSuite(process.cwd(), { quick: process.argv.includes('--quick'), concurrency });
+  let workers;
+  try { workers = workersGiven(process.argv.slice(2)); } catch (e) { console.error(e.message); process.exit(1); }
+  process.exitCode = await runSuite(process.cwd(), { quick: process.argv.includes('--quick'), workers });
 }

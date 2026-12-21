@@ -10,7 +10,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { workerRequest, grantFor, fits, takeWorkers, workerBudget, workersDir, usesWorkers, BACKGROUND_PATIENCE_MS, WORKERS_DIR_ENV } from '../scripts/test-workers.mjs';
 import { inTurn, runTestsInTurn, testWorkers, WORKERS_NOTE } from '../scripts/turns.mjs';
-import { workersGiven } from './support/suite.mjs';
+import { workersGiven, atOnce } from './support/suite.mjs';
 
 // When this file itself runs in a run that has a share, as speck's own suite does, it starts without that run's marks.
 delete process.env.SPECK_TEST_WORKERS; delete process.env[WORKERS_DIR_ENV];
@@ -99,12 +99,22 @@ test('the full suite on the base branch takes half the big share, after the big 
   ship.granted = 6;
   const s = small(18);
   assert.equal(grantFor(s, [full, ship, s], B), 3);
+  // When it ends first, the ship keeps its half, and the next big run takes the half that's free: two at once, never
+  // more than the big share between them.
+  const build = big();
+  assert.equal(grantFor(build, [full, ship, build], B), 0);
+  assert.equal(grantFor(build, [ship, build], B), 6);
+  build.granted = 6;
+  assert.equal(fits(build, [ship], B), true);
+  const third = big();
+  assert.equal(grantFor(third, [ship, build, third], B), 0);
+  assert.equal(fits({ ...third, granted: 6 }, [ship, build], B), false);
   // Once it has waited long enough, it goes ahead of big runs that came after it, but still after a ship.
-  const old = background({ seq: 1000 }), build = big({ seq: 2000 }), urgent = big({ seq: 3000 }, 'ship');
-  assert.equal(grantFor(old, [old, build], B, 2000 + 1), 0);
-  assert.equal(grantFor(old, [old, build], B, 1000 + BACKGROUND_PATIENCE_MS), 6);
-  assert.equal(grantFor(build, [old, build], B, 1000 + BACKGROUND_PATIENCE_MS), 0);
-  assert.equal(grantFor(old, [old, build, urgent], B, 1000 + BACKGROUND_PATIENCE_MS), 0);
+  const old = background({ seq: 1000 }), newer = big({ seq: 2000 }), urgent = big({ seq: 3000 }, 'ship');
+  assert.equal(grantFor(old, [old, newer], B, 2000 + 1), 0);
+  assert.equal(grantFor(old, [old, newer], B, 1000 + BACKGROUND_PATIENCE_MS), 6);
+  assert.equal(grantFor(newer, [old, newer], B, 1000 + BACKGROUND_PATIENCE_MS), 0);
+  assert.equal(grantFor(old, [old, newer, urgent], B, 1000 + BACKGROUND_PATIENCE_MS), 0);
 });
 
 const who = dir => ({ pid: process.pid, cwd: dir, run: 'r', runs: dir });
@@ -115,7 +125,7 @@ const uuid = i => `00000000-0000-0000-0000-${String(i).padStart(12, '0')}`;
 test('takeWorkers keeps a run\'s share in the folder while it runs, and frees the share of a run that died', () => {
   const dir = tmp('take');
   const said = [];
-  const o = { held: text => JSON.parse(text).gone !== true, say: m => said.push(m), budget: B, dir };
+  const o = { held: text => JSON.parse(text).gone !== true && JSON.parse(text).pid === process.pid, say: m => said.push(m), budget: B, dir };
   const suite = takeWorkers(workerRequest(B), who(dir), o);
   assert.equal(suite.workers, 12);
   assert.equal(shares(dir).length, 1);
@@ -186,6 +196,28 @@ test('a run that finds another took at the same moment gives its share back and 
   assert.equal(fits(held('big', 7), [held('background', 6)], B), false);
   assert.equal(fits(held('small', 6), [held('big', 12)], B), false);
   assert.equal(fits(held('small', 3), [held('big', 12)], B), true);
+});
+
+test('a run that was read as waiting, then took its share and lost its process, keeps the share while its tests run', () => {
+  const dir = tmp('stale');
+  const file = path.join(dir, `w.${uuid(7)}.json`);
+  // Its process is gone, and what the next run reads says it's waiting. By the time that run asks whether it's still
+  // there, it has taken its share and its tests are running: `held` answers for the run, not for what was read.
+  const rival = { id: uuid(7), ...who('/the/rival'), pid: 2 ** 22 + 4321, ...workerRequest(B), seq: 1, granted: 0 };
+  put(dir, rival);
+  let asked = 0;
+  const held = text => {
+    if (JSON.parse(text).id !== rival.id) return true;
+    if (asked++ === 0) { assert.equal(JSON.parse(text).granted, 0); put(dir, { ...rival, granted: 12 }); }
+    return true;
+  };
+  let t = 1000;
+  const giveUp = { at: 2000, error: () => new Error('gave up') };
+  assert.throws(() => takeWorkers(workerRequest(B), who(dir), { held, say: () => {}, budget: B, dir, now: () => (t += 600), giveUp }), /gave up/);
+  assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).granted, 12, 'its share is still there');
+  const beside = takeWorkers(workerRequest(B, { files: 18 }), who(dir), { held, say: () => {}, budget: B, dir });
+  assert.equal(beside.workers, 3, 'and counts: a small run gets only what is left');
+  beside.release();
 });
 
 // The test above pins what a run does when another takes at the same moment. This one is the real thing end to end:
@@ -262,6 +294,31 @@ test('a command without {workers} takes no share and runs as it always has', () 
   assert.equal(fs.existsSync(workersDir()), false);
 });
 
+test('a share whose speck process died is kept while the tests it started still run, whatever it was last read as', () => {
+  const repo = tmp('orphan'), runs = tmp('orphan-runs');
+  const dir = workersDir();
+  fs.mkdirSync(dir, { recursive: true });
+  // A run in another repo: its process is gone, its tests (this process, for the test) still run.
+  const run = '0a0a0a0a-0000-0000-0000-000000000001';
+  fs.mkdirSync(path.join(runs, `run.${run}.started`));
+  fs.writeFileSync(path.join(runs, `run.${run}.pid`), String(process.pid));
+  const orphan = granted => ({ id: uuid(5), pid: 2 ** 22 + 999, cwd: '/another/repo', run, runs, ...workerRequest(10), seq: 1, granted });
+  const log = console.log;
+  console.log = () => {};
+  try {
+    put(dir, orphan(8));
+    assert.equal(ran(repo, 'echo got {workers}', { files: 30 }), 'got 2', 'only what is kept back for small runs is free');
+    // Read as waiting, it is asked about the same way, so a share it took since is never cleared.
+    put(dir, orphan(0));
+    assert.equal(ran(repo, 'echo got {workers}', { files: 30 }), 'got 2');
+    assert.deepEqual(shares(dir), [`w.${uuid(5)}.json`]);
+    // Once its tests have ended too, it's cleared and the workers are free.
+    fs.writeFileSync(path.join(runs, `run.${run}.pid`), String(2 ** 22 + 998));
+    assert.equal(ran(repo, 'echo got {workers}', { files: 30 }), 'got 4');
+    assert.deepEqual(shares(dir), []);
+  } finally { console.log = log; }
+});
+
 test('a run started inside another takes no share of its own', () => {
   const repo = tmp('nested');
   fs.rmSync(workersDir(), { recursive: true, force: true });
@@ -281,4 +338,13 @@ test('the suite runner takes --workers=<n>', () => {
   assert.equal(workersGiven(['--quick']), undefined);
   assert.equal(workersGiven(['--quick', '--workers=6']), 6);
   for (const bad of ['--workers=', '--workers=0', '--workers={workers}', '--workers=1.5']) assert.throws(() => workersGiven([bad]), /isn't a number of test files to run at once/);
+  // The files running at once never come to more than the workers given, heavy ones and the others together.
+  const others = ['a', 'b', 'c'], heavies = ['h', 'i'];
+  assert.deepEqual(atOnce(others, heavies, { concurrency: 7, limit: 2 }), [[others, 7], [heavies, 2]], 'without --workers, as before');
+  assert.deepEqual(atOnce(others, [], { concurrency: 15, limit: null }), [[others, 15]]);
+  assert.deepEqual(atOnce(others, heavies, { concurrency: 7, workers: 6, limit: 2 }), [[others, 4], [heavies, 2]]);
+  assert.deepEqual(atOnce(others, heavies, { concurrency: 7, workers: 2, limit: 2 }), [[others, 1], [heavies, 1]]);
+  assert.deepEqual(atOnce([], heavies, { concurrency: 7, workers: 3, limit: 2 }), [[heavies, 2]]);
+  assert.deepEqual(atOnce(others, [], { concurrency: 15, workers: 12, limit: null }), [[others, 12]]);
+  for (let workers = 2; workers <= 8; workers++) assert.equal(atOnce(others, heavies, { concurrency: 7, workers, limit: 2 }).reduce((n, [, at]) => n + at, 0), workers);
 });

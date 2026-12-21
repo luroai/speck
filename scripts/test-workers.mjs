@@ -5,9 +5,10 @@
 //
 // Three kinds of run share the budget. A small run (a `speck test --files` run of a few files) takes a few workers, and
 // some are always kept back for one, so a build's quick check never waits behind a whole suite. A big run (a suite, or
-// many files) takes most of the rest, one at a time, a ship's first. The full suite speck run runs on the base branch is
-// a background run: it takes half a big run's share, leaving the other half for a ship or a build that comes while it
-// runs, and starts only when no big run is waiting.
+// many files) takes what's free of the rest once that's at least half of it, a ship's first: so one at a time, or two
+// with half each. The full suite speck run runs on the base branch is a background run: it takes half a big run's
+// share, leaving the other half for a ship or a build that comes while it runs, and starts only when no big run is
+// waiting.
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -33,7 +34,6 @@ export const BACKGROUND_PATIENCE_MS = 10 * 60 * 1000;
 const POLL_MS = 250;
 const PLACE_MS = 3 * 60 * 1000;
 const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-const pidAlive = pid => { if (!Number.isInteger(pid) || pid <= 0) return false; try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 const readJson = file => { try { const v = JSON.parse(fs.readFileSync(file, 'utf8')); return v && typeof v === 'object' ? v : null; } catch { return null; } };
 
 // The folder the shares are kept in, '' when there's no home folder: then nothing is shared and every run gets its most.
@@ -61,9 +61,11 @@ export function workerRequest(budget, { files = null, lane = '', priority = '' }
 
 // How many workers the waiting run `me` may take now, 0 to keep waiting, given every run's entry in `entries` (me
 // included), each { id, kind, rank, seq, min, max, granted }, granted being 0 while it waits.
-//   - Big and background runs go one after another in order of rank, then of who came first, and hold no more than the
-//     big share between them. A big run that could have its share but for small runs in the way waits for them to end
-//     rather than start with less, and meanwhile small runs take only what's kept back for them.
+//   - Big and background runs start in order of rank, then of who came first, and hold no more than the big share
+//     between them. A big run takes what's free of it, and waits while that's under half: so two go at once only with
+//     half each, as when one started beside the background run. A big run that could have its share but for small runs
+//     in the way waits for them to end rather than start with less, and meanwhile small runs take only what's kept back
+//     for them.
 //   - Small runs go in the order they came, taking what's free.
 export function grantFor(me, entries, budget, now = Date.now()) {
   const reserve = reserveOf(budget), big = bigShare(budget);
@@ -94,8 +96,9 @@ export function fits(me, others, budget) {
   return used + me.granted <= budget && (me.kind === 'small' || bigUsed + me.granted <= bigShare(budget));
 }
 
-// Every run's entry in the folder. One whose run has ended without removing it is removed: a waiting run's when its
-// process has died, a running one's when `held` says its tests aren't running any more either.
+// Every run's entry in the folder. One whose run has ended without removing it is removed, when `held` says so: its
+// process has died and no tests of its run are running. A waiting run's entry is asked about the same way as a running
+// one's, since by now it may have taken its share and started its tests: `held` goes by the run, not by what was read.
 function liveEntries(dir, held) {
   const out = [];
   for (const f of fs.readdirSync(dir)) {
@@ -105,7 +108,7 @@ function liveEntries(dir, held) {
     let e = null;
     try { e = JSON.parse(text); } catch { /* not an entry */ }
     const ok = e && typeof e === 'object' && typeof e.id === 'string' && Number.isFinite(e.seq) && Number.isInteger(e.min) && Number.isInteger(e.max) && Number.isInteger(e.granted);
-    if (!ok || !(e.granted > 0 ? held(text) : pidAlive(e.pid))) { fs.rmSync(file, { force: true }); continue; }
+    if (!ok || !held(text)) { fs.rmSync(file, { force: true }); continue; }
     out.push(e);
   }
   return out;
