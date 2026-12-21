@@ -72,9 +72,8 @@ function privateWordsCheck(repo, cfg, branch) {
 function runTests(repo, cfg, branch = '') {
   const cmd = (cfg.commands?.test || '').trim();
   if (!cmd) throw new SpeckError('No test command is set, so speck can\'t check the tests pass before shipping. Set commands.test in speck/config.yml (for example `npm test`), commit it, then run this again.');
-  // The run takes a turn, as `speck test` does, so ships and builds don't all run the suite at once. A passing result
-  // recorded for the same code is reused, but never a failure (0112).
-  const r = testRun(repo, cfg, cmd, { reuse: 'pass', branch, onStart: () => console.log(`Running tests: ${cmd}`) });
+  // The run takes a turn, as `speck test` does, ahead of builds' runs. A passing result recorded for the same code is reused, never a failure (0112).
+  const r = testRun(repo, cfg, cmd, { reuse: 'pass', branch, priority: 'ship', onStart: () => console.log(`Running tests: ${cmd}`) });
   // A stall is no sign the change is broken, so it isn't checked against the base branch's tests (0152).
   if (r.stalled) throw new SpeckError('The tests stalled, so speck ended them and nothing was shipped. The ticket is still approved: ship it again to run the tests again.');
   return { ok: r.status === 0, output: r.output || '' };
@@ -125,7 +124,7 @@ export function testFailure(repo, cfg, base, sha, { moved = false, failing = [] 
 
 // The ticket branch merged into the base branch's commit `target`, as a commit no branch points at, made in git's
 // object store only (merge-tree), so no branch, folder, index or hook is touched (0192). Null when the merge has
-// conflicts: the real merge then hits them and refuses, as before.
+// conflicts: the real merge then hits them and refuses.
 export function candidateMerge(repo, branch, target, message) {
   const r = sh('git', ['merge-tree', '--write-tree', '--no-messages', target, branch], { cwd: repo });
   if (r.status === 1) return null;
@@ -251,12 +250,13 @@ export function shipTicket(repo, id) {
       tested = candidateMerge(work, branch, target, message);
       // 0355: a task changes only speck/, so there's nothing for the tests to check.
       if (doc) { console.log(`Ticket ${pad} is a task, so no tests run before it ships.`); break; }
-      // A merge with conflicts can't be tested, so the branch alone is, as before: the merge then refuses with them.
-      const r = tested ? testMerged(work, cfg, branch, tested) : runTests(work, cfg); refuseBareMain(repo, base); // 0740: they may have made the main checkout bare
-      if (!r.ok) throw testFailure(work, cfg, base, target, { moved: !!tested && !isAncestor(work, target, branchSha), failing: failingTests(r.output) });
+      // A merge with conflicts can't be tested, and the merge below refuses with them: the tests run once they're resolved.
+      if (!tested) { console.log(`Merging ${branch} into ${base} has conflicts, so no tests run: they run once the conflicts are resolved.`); break; }
+      const r = testMerged(work, cfg, branch, tested); refuseBareMain(repo, base); // 0740: they may have made the main checkout bare
+      if (!r.ok) throw testFailure(work, cfg, base, target, { moved: !isAncestor(work, target, branchSha), failing: failingTests(r.output) });
       clash(', made while the tests ran');
       const now = git(['rev-parse', base], repo).trim();
-      if (!tested || catchUp || now === target) break; // after a catch-up, a local commit is the catch-up's to refuse
+      if (catchUp || now === target) break; // after a catch-up, a local commit is the catch-up's to refuse
       if (tries === 3) throw new SpeckError(`${base} got new commits each time the tests ran, so nothing was shipped. Ship again once it's quieter.`);
       console.log(`${base} got new commits while the tests ran: running them again with those commits.`);
       target = now;

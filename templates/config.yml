@@ -59,6 +59,10 @@ test_stall_minutes: 5            # a full test run that writes no output for thi
 resume_command: 'claude --resume {session}'
 
 commands:
+  # In any of the test commands, {workers} stands for the run's share of this machine's test workers: how many test
+  # files or processes it may run at once, e.g. node --test --test-concurrency={workers}, vitest run --maxWorkers={workers},
+  # pytest -n {workers}. Runs of a command with it share the machine's cores across all your projects instead of taking
+  # turns, so several go at once without slowing each other down. Without it, max_parallel_tests is the only limit.
   test: ""                       # e.g. npm test, pytest
   test_files: ""                 # runs only the given test files while a build works, {files} standing for them, e.g. node --test {files}. A failing full run also uses it to run its failing tests' files once more. Blank: the whole suite, and no second run
   checks: ""                     # quick test files that check rules for the whole repo, e.g. [test/size.test.mjs, test/style.test.mjs]. speck test --files runs them with the files it's given, so every build runs them before each review round. Blank: none

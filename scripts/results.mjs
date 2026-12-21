@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { sh } from './core.mjs';
-import { inTurn, runTestsInTurn, sharedCacheDir, testStallMs, shellWord } from './turns.mjs';
+import { inTurn, runTestsInTurn, testWorkers, sharedCacheDir, testStallMs, shellWord } from './turns.mjs';
 import { failingTestFiles, passingTests, RETRY_NOTE, FLAKY } from './tap.mjs';
 
 const MAX_OUTPUT = 1024 * 1024; // the most of a failing run's output kept, from its end
@@ -100,7 +100,7 @@ const result = (r, fail = false) => ({ status: fail && r.status === 0 ? 1 : r.st
 // nothing for test_stall_minutes (0152), and output what a failing run wrote ('' for a pass): all of it from a run,
 // the end kept of a reused one. A run that fails gets one more try at its failing tests' files (see retry), `branch`
 // being the branch the flaky log names (blank: the one checked out). 0630: `lane` is the turn of its own it takes (see inTurn).
-export function testRun(repo, cfg, cmd, { reuse = 'any', onStart = () => {}, hint = '', branch = '', lane = '' } = {}) {
+export function testRun(repo, cfg, cmd, { reuse = 'any', onStart = () => {}, hint = '', branch = '', lane = '', priority = '' } = {}) {
   testStallMs(cfg); // a bad test_stall_minutes is refused even when a recorded result would do
   const code = testedCode(repo, cmd);
   // The result recorded for `code` that this run may reuse, or null. Asked again once the run has a turn, so a result
@@ -131,7 +131,7 @@ export function testRun(repo, cfg, cmd, { reuse = 'any', onStart = () => {}, hin
         else if (again) text += `${text && !text.endsWith('\n') ? '\n' : ''}${again.note}\n${again.output}`;
       }
       return { r, text };
-    }, { lane });
+    }, { lane, workers: testWorkers(cmd, { priority }) });
     if (ran.reused) return reused(ran.reused);
     const { r, text } = ran;
     if (!code) return failed(result(r), text);
@@ -180,7 +180,7 @@ export function checkoutCode(repo, cmd) {
 // unless `fresh`. Asked again once the run has a turn, as testRun does (0237). A pass is recorded with its output when
 // the code is the same after the run; a failure is never recorded, and clears any pass recorded for that code. Returns
 // runTestsInTurn's result, or { reused } once it has printed one.
-export function filesRun(repo, cfg, cmd, output, fresh = false) {
+export function filesRun(repo, cfg, cmd, output, fresh = false, files = null) {
   testStallMs(cfg);
   const code = checkoutCode(repo, cmd);
   const reusable = (again = false) => {
@@ -195,7 +195,7 @@ export function filesRun(repo, cfg, cmd, output, fresh = false) {
   };
   const kept = reusable();
   if (kept) return show(kept);
-  const r = runTestsInTurn(repo, cfg, cmd, undefined, output, () => reusable(true));
+  const r = runTestsInTurn(repo, cfg, cmd, undefined, output, () => reusable(true), { files });
   if (r.reused) return show(r.reused);
   if (!code) return r;
   if (r.ended === '0') {

@@ -8,6 +8,8 @@
 // marked as full-suite only (full-only.mjs), and keeps the times recorded for the files it left out. It still runs
 // every file commands.checks lists in speck/config.yml, heavy or not (0657), so a change that breaks a rule for the
 // whole panel fails before ship.
+// With --workers=<n>, it runs n files at a time instead of one fewer than the machine's cores: speck's own test
+// commands give it {workers}, this run's share of the machine's test workers (scripts/test-workers.mjs).
 
 import './git-env.mjs'; // first (0740): no test file it starts inherits a variable that points git at a repository
 import fs from 'node:fs';
@@ -164,6 +166,18 @@ export async function runSuite(root, { cores = os.availableParallelism(), concur
   return failed ? 1 : 0;
 }
 
+// The test files to run at once that `args` names with --workers=<n>: undefined with none, for runSuite's own count.
+// Throws when it isn't a whole number of 1 or more.
+export function workersGiven(args) {
+  const given = args.find(a => a.startsWith('--workers='));
+  if (given === undefined) return undefined;
+  const n = Number(given.slice('--workers='.length));
+  if (!Number.isSafeInteger(n) || n < 1) throw new Error(`${given} isn't a number of test files to run at once: give a whole number of 1 or more, as in --workers=4. No tests were run.`);
+  return n;
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  process.exitCode = await runSuite(process.cwd(), { quick: process.argv.includes('--quick') });
+  let concurrency;
+  try { concurrency = workersGiven(process.argv.slice(2)); } catch (e) { console.error(e.message); process.exit(1); }
+  process.exitCode = await runSuite(process.cwd(), { quick: process.argv.includes('--quick'), concurrency });
 }

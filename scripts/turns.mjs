@@ -12,6 +12,7 @@ import { relatedTests, relatedReport } from './related.mjs';
 import { nextRunFiles } from './tap.mjs';
 import { checkFiles } from './checks.mjs';
 import { homeSettingsDir, machineParallelTests } from './home-settings.mjs';
+import { WORKERS, WORKERS_ENV, WORKERS_DIR_ENV, NESTED_WORKERS, usesWorkers, workersDir, workerBudget, workerRequest, takeWorkers } from './test-workers.mjs';
 
 export { checkFiles }; // 0657: in its own module, so the test runner reads it without naming this one
 
@@ -143,9 +144,14 @@ const gaveUp = () => {
   return `Gave up this run's place in the queue after waiting ${Number.isInteger(minutes) ? `${minutes} minute${minutes === 1 ? '' : 's'}` : `${seconds} second${seconds === 1 ? '' : 's'}`} for a turn to run the tests, so a shell's time limit doesn't stop it partway. No tests were run. Run the same command again, \`${giveUp.command}\`, to wait for the next free turn.`;
 };
 
-// The turn this process holds now, if any, as its folder and its run's files: a run started while it holds one runs
-// in it (0239). 0678: and the folder of the turn it holds on this machine, if any.
+// The turn this process holds now, if any, as its folder, its run's files and its share of the machine's test workers
+// (null for none): a run started while it holds one runs in it (0239). 0678: and the folder of the turn it holds on
+// this machine, if any.
 let holding = null, machineHolding = '';
+
+// A run's own turns in its repo when it runs with a share of the machine's test workers: there's always one free, as
+// the workers are what limit those runs, not max_parallel_tests.
+const WORKER_TURNS = Array.from({ length: 256 }, (_, i) => `w${i}`);
 
 // 0678: the turns on this machine are kept in the home folder, beside machine_parallel_tests. While a process holds one,
 // its tests run with MACHINE_TURN naming that folder, so a test run they start runs in their turn.
@@ -181,19 +187,34 @@ function freeTurn(dir, slots, mine) {
 // not, unless it already holds one or runs in a test run that does. It takes the two together, never holding one while
 // it waits for the other, so a run waiting for the machine can't keep its repo's turn from a test run started in a turn
 // on the machine.
-export function inTurn(repo, cfg, fn, { lane = '' } = {}) {
+// With `workers` ({ files, priority }, for a test command with {workers} in it), the run takes a share of the machine's
+// test workers instead (test-workers.mjs), waiting for it as it would for a turn: then neither max_parallel_tests nor
+// machine_parallel_tests holds it back, and fn gets how many workers it has as well. A `lane` run still takes its lane's
+// one turn. A run started in a turn, or by the tests of a run that has a share, takes none of its own.
+export function inTurn(repo, cfg, fn, { lane = '', workers = null } = {}) {
   const max = maxParallelTests(cfg);
   const dir = turnsDir(repo);
-  if (holding?.dir === dir) return fn(holding.files);
-  const mdir = machineTurnsDir(), inMachineTurn = !mdir || machineHolding === mdir || process.env[MACHINE_TURN] === mdir;
+  if (holding?.dir === dir) return fn(holding.files, holding.workers);
+  const run = crypto.randomUUID();
+  const wdir = workers ? workersDir() : '';
+  const share = !workers ? null
+    : holding || (wdir && process.env[WORKERS_DIR_ENV] === wdir) ? { workers: NESTED_WORKERS, dir: '', release: () => {} }
+    : takeWorkers(workerRequest(workerBudget(), { ...workers, lane }), { pid: process.pid, cwd: repo, run, runs: dir }, {
+      held: text => held(dir, text),
+      giveUp: giveUp && { at: Date.now() + giveUp.ms, error: () => new SpeckError(gaveUp(), GAVE_UP_EXIT), key: `${repo}\n${giveUp.command}` },
+    });
+  try { return inTurns(repo, dir, run, max, fn, lane, share); } finally { share?.release(); }
+}
+
+function inTurns(repo, dir, run, max, fn, lane, share) {
+  const mdir = machineTurnsDir(), inMachineTurn = share || !mdir || machineHolding === mdir || process.env[MACHINE_TURN] === mdir;
   const mmax = inMachineTurn ? null : machineParallelTests();
   if (mmax) {
     try { fs.mkdirSync(mdir, { recursive: true }); }
     catch (e) { throw new SpeckError(`Can't make ${mdir}, where the turns machine_parallel_tests shares are kept (${e.message}). Make it writable, or remove the limit with \`speck config set machine_parallel_tests ""\`, then run this again.`); }
   }
-  const run = crypto.randomUUID();
   const text = JSON.stringify({ pid: process.pid, cwd: repo, run }), mtext = JSON.stringify({ pid: process.pid, cwd: repo, run, runs: dir });
-  const slots = lane ? [lane] : [...Array(max).keys()], mslots = [...Array(mmax ?? 0).keys()];
+  const slots = lane ? [lane] : share ? WORKER_TURNS : [...Array(max).keys()], mslots = [...Array(mmax ?? 0).keys()];
   const mine = claimFile(dir, run, text), mmine = mmax ? claimFile(mdir, run, mtext) : '';
   let lock = null, mlock = null, saidRepo = false, saidMachine = false;
   const giveUpAt = giveUp ? Date.now() + giveUp.ms : Infinity;
@@ -222,11 +243,13 @@ export function inTurn(repo, cfg, fn, { lane = '' } = {}) {
     }
   } catch (e) { if (lock && read(lock) === text) forget(lock, text); throw e; }
   finally { fs.rmSync(mine, { force: true }); if (mmine) fs.rmSync(mmine, { force: true }); }
-  const saved = process.env[MACHINE_TURN];
+  const saved = process.env[MACHINE_TURN], outer = holding, env = { [WORKERS_ENV]: process.env[WORKERS_ENV], [WORKERS_DIR_ENV]: process.env[WORKERS_DIR_ENV] };
   if (mlock) { machineHolding = mdir; process.env[MACHINE_TURN] = mdir; }
-  holding = { dir, files: runFiles(dir, run) };
-  try { return fn(holding.files); } finally {
-    holding = null;
+  if (share) { process.env[WORKERS_ENV] = String(share.workers); if (share.dir) process.env[WORKERS_DIR_ENV] = share.dir; }
+  holding = { dir, files: runFiles(dir, run), workers: share ? share.workers : null };
+  try { return fn(holding.files, holding.workers); } finally {
+    holding = outer;
+    for (const [k, v] of Object.entries(env)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
     if (mlock) {
       machineHolding = '';
       if (saved === undefined) delete process.env[MACHINE_TURN]; else process.env[MACHINE_TURN] = saved;
@@ -242,19 +265,29 @@ export function inTurn(repo, cfg, fn, { lane = '' } = {}) {
 // where ended is how the run ended: the exit code as text, `signal <name>`, `stalled`, or '' if it never said. Once the
 // turn is ours, `reuse` gives a recorded result to use instead, if there is one now: then the tests don't run, the turn
 // is freed straight away and this returns { reused }, with that result (0237).
-export function runTestsInTurn(repo, cfg, cmd, onStart = () => {}, output = '', reuse = () => null) {
+// A `cmd` with {workers} in it runs with a share of the machine's test workers (see inTurn), {workers} standing for how
+// many it got: `files` is how many test files a --files run names, `priority` 'ship' for a ship's run. Started in a turn
+// that has no share, it gets what a run inside another gets.
+export function runTestsInTurn(repo, cfg, cmd, onStart = () => {}, output = '', reuse = () => null, { files: count = null, priority = '' } = {}) {
   const stallMs = testStallMs(cfg);
-  return inTurn(repo, cfg, files => {
+  return inTurn(repo, cfg, (files, share) => {
     const reused = reuse();
     if (reused) return { reused };
     onStart();
+    const workers = share ?? NESTED_WORKERS, shared = usesWorkers(cmd);
+    if (shared) console.log(`${WORKERS_NOTE}${workers} of this machine's ${workerBudget()}.`);
     try {
-      const r = sh('sh', ['-c', TEST_SHELL, 'sh', files.pid, files.started, cmd, process.execPath, STALL_SCRIPT, String(stallMs), files.ended, output], { cwd: repo, stdio: 'inherit' });
+      const r = sh('sh', ['-c', TEST_SHELL, 'sh', files.pid, files.started, shared ? cmd.replaceAll(WORKERS, String(workers)) : cmd, process.execPath, STALL_SCRIPT, String(stallMs), files.ended, output], { cwd: repo, stdio: 'inherit' });
       const ended = (read(files.ended) || '').split('\n')[0].trim();
       return { status: ended === 'stalled' && r.status === 0 ? 1 : r.status, signal: r.signal, ended };
     } finally { for (const f of [files.pid, files.started, files.ended]) fs.rmSync(f, { recursive: true, force: true }); }
-  });
+  }, { workers: testWorkers(cmd, { files: count, priority }) });
 }
+
+// What a run of `cmd` asks inTurn for: a share of the machine's test workers when the command has {workers} in it.
+export const testWorkers = (cmd, { files = null, priority = '' } = {}) => (usesWorkers(cmd) ? { files, priority } : null);
+// The start of the line a run with a share says how many workers it has with.
+export const WORKERS_NOTE = 'Test workers for this run: ';
 
 // A word the shell reads back as exactly `s`.
 export const shellWord = s => `'${s.replaceAll("'", `'\\''`)}'`;
@@ -312,7 +345,7 @@ function testCommand(args) {
     const output = path.join(sharedCacheDir(repo, 'results'), `run.${crypto.randomUUID()}.out`);
     let r, next = null;
     try {
-      r = filesRun(repo, cfg, only.replaceAll('{files}', () => words.join(' ')), output, freshFiles);
+      r = filesRun(repo, cfg, only.replaceAll('{files}', () => words.join(' ')), output, freshFiles, words.length);
       if (r.reused) return;
       if (related && /^\d+$/.test(r.ended) && r.ended !== '0') { let text = ''; try { text = fs.readFileSync(output, 'utf8'); } catch { /* it wrote nothing */ } next = nextRunFiles(text, given, repo, process.cwd()); }
     } finally { fs.rmSync(output, { force: true }); }

@@ -1,13 +1,14 @@
 // 0678 / 0726: your own settings for every project on this machine, kept in your home folder's
 // ~/.config/speck/config.yml and never in a repo. machine_parallel_tests caps test runs across all your projects
-// (turns in ~/.config/speck/test-turns); machine_parallel_builds caps builds (turns in ~/.config/speck/build-turns).
+// (turns in ~/.config/speck/test-turns); machine_parallel_builds caps builds (turns in ~/.config/speck/build-turns);
+// machine_test_workers is how many test workers the runs of test commands with {workers} share (test-workers.mjs).
 
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { SpeckError, parseConfig, yamlValue } from './core.mjs';
 
-export const HOME_SETTINGS = Object.freeze(['machine_parallel_builds', 'machine_parallel_tests']);
+export const HOME_SETTINGS = Object.freeze(['machine_parallel_builds', 'machine_parallel_tests', 'machine_test_workers']);
 
 // The folder: ~/.config/speck, or SPECK_HOME_SETTINGS_DIR, which is for the tests, so they never read or write yours.
 // '' when there's no home folder.
@@ -49,9 +50,13 @@ export function machineParallelTests(env = process.env) { return machineCount('m
 // 0726: machine_parallel_builds as speck run uses it: a whole number of 1 or more, or null when it isn't set.
 export function machineParallelBuilds(env = process.env) { return machineCount('machine_parallel_builds', env); }
 
+// machine_test_workers as speck uses it: a whole number of 1 or more, or null when it isn't set.
+export function machineTestWorkers(env = process.env) { return machineCount('machine_test_workers', env); }
+
 const unsetMeans = {
   machine_parallel_tests: 'test runs have no limit across your projects on this machine',
   machine_parallel_builds: 'builds have no limit across your projects on this machine',
+  machine_test_workers: 'test commands with {workers} share one fewer workers than this machine has cores',
 };
 
 // The value `raw` saves for `key`: a whole number of 1 or more, or undefined for blank, which removes it. Refused as
@@ -83,7 +88,7 @@ export function saveHomeSetting(key, value) {
   return { before, value, changed: true };
 }
 
-// `speck config set machine_parallel_tests|machine_parallel_builds <n>`, run in any project: saves it in the home
+// `speck config set machine_parallel_tests|machine_parallel_builds|machine_test_workers <n>`, run in any project: saves it in the home
 // folder's file, or removes it when `raw` is blank. Changes nothing in the repo.
 export function setHomeSetting(key, raw, flagged) {
   const shown = homeSettingsShown();
@@ -97,7 +102,7 @@ export function setHomeSetting(key, raw, flagged) {
 }
 
 // Adds `speck config show`'s rows for the home-folder limits: machine_parallel_builds after max_parallel_builds,
-// machine_parallel_tests after max_parallel_tests.
+// machine_parallel_tests after max_parallel_tests, and machine_test_workers after that.
 export function addHomeSettingRow(groups) {
   const building = groups.find(g => g.title === 'Building and reviewing')?.settings;
   if (!building) return;
@@ -108,4 +113,7 @@ export function addHomeSettingRow(groups) {
   const across = machineParallelTests(), at = building.findIndex(s => s.key === 'max_parallel_tests');
   building.splice(at < 0 ? building.length : at + 1, 0, { key: 'machine_parallel_tests', value: across ?? '', is_default: across === null, speck_default: '', every_project: true,
     explain: `How many test runs speck starts go at once across every project of yours on this machine, the full suite's included, while the rest wait their turn. Blank leaves it to each project's max_parallel_tests. It's saved in ${shown} for every project, with \`speck config set machine_parallel_tests <n>\`, and \`speck config set machine_parallel_tests ""\` removes it.` });
+  const workers = machineTestWorkers(), atTests = building.findIndex(s => s.key === 'machine_parallel_tests');
+  building.splice(atTests < 0 ? building.length : atTests + 1, 0, { key: 'machine_test_workers', value: workers ?? '', is_default: workers === null, speck_default: '', every_project: true,
+    explain: `How many test workers the runs of test commands with {workers} in them share across every project of yours on this machine. Blank: one fewer than its cores. It's saved in ${shown} for every project, with \`speck config set machine_test_workers <number>\`, and changes nothing in the repo.` });
 }

@@ -155,6 +155,9 @@ test('0192 AC4: when the merge has conflicts, it refuses with exit 13 and change
     noTrace(res);
     assert.match(res.stderr, /hit a conflict/);
     assert.match(res.stderr, /shared\.txt/);
+    // No tests run first: they can't run on the merge, and they run once the ticket comes back with it resolved.
+    assert.deepEqual(r.ran(), [], `worktree ${worktree}`);
+    assert.match(res.stdout, /^Merging speck\/0001-export-bookings into main has conflicts, so no tests run: they run once the conflicts are resolved\.$/m);
     assert.deepEqual(r.snapshot(), before, `worktree ${worktree}`);
     assert.equal(r.statusIn(r.wt), 'approved');
   }
