@@ -31,7 +31,6 @@ export const SMALL_FILES = 40;
 export const BACKGROUND_PATIENCE_MS = 10 * 60 * 1000;
 
 const POLL_MS = 250;
-const LOCK_STALE_MS = 30 * 1000;
 const PLACE_MS = 3 * 60 * 1000;
 const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 const pidAlive = pid => { if (!Number.isInteger(pid) || pid <= 0) return false; try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
@@ -84,28 +83,16 @@ export function grantFor(me, entries, budget, now = Date.now()) {
   return n >= me.min ? n : 0;
 }
 
-// Runs fn() while this process alone reads and writes the folder's entries. The lock is a folder holding its owner's
-// pid: one whose owner has died, or that's been there too long to be real, is taken away and tried for again.
-function locked(dir, fn) {
-  const lock = path.join(dir, 'lock');
-  for (;;) {
-    try { fs.mkdirSync(lock); break; } catch (e) {
-      if (e.code !== 'EEXIST') throw e;
-      let age = 0, owner = NaN;
-      try { age = Date.now() - fs.statSync(lock).mtimeMs; owner = Number(fs.readFileSync(path.join(lock, 'pid'), 'utf8')); } catch { /* just made, or just gone */ }
-      if ((Number.isInteger(owner) && !pidAlive(owner)) || age > LOCK_STALE_MS) {
-        const gone = `${lock}.${process.pid}.${crypto.randomUUID()}`;
-        try { fs.renameSync(lock, gone); fs.rmSync(gone, { recursive: true, force: true }); } catch { /* someone else took it away */ }
-        continue;
-      }
-      sleep(5 + Math.random() * 10);
-    }
-  }
-  try { fs.writeFileSync(path.join(lock, 'pid'), String(process.pid)); return fn(); } finally { fs.rmSync(lock, { recursive: true, force: true }); }
-}
-
 const entryFile = (dir, id) => path.join(dir, `w.${id}.json`);
 const placeFile = (dir, key) => path.join(dir, `place.${crypto.createHash('sha256').update(key).digest('hex').slice(0, 32)}.json`);
+
+// Whether the share `me` has written fits beside the other runs' as they stand: within the budget, and for a big or
+// background run, within the big share.
+export function fits(me, others, budget) {
+  const used = others.reduce((n, e) => n + Math.max(e.granted, 0), 0);
+  const bigUsed = others.filter(e => e.kind !== 'small').reduce((n, e) => n + Math.max(e.granted, 0), 0);
+  return used + me.granted <= budget && (me.kind === 'small' || bigUsed + me.granted <= bigShare(budget));
+}
 
 // Every run's entry in the folder. One whose run has ended without removing it is removed: a waiting run's when its
 // process has died, a running one's when `held` says its tests aren't running any more either.
@@ -152,15 +139,17 @@ export function takeWorkers(want, who, { held, giveUp = null, say = console.log,
   let said = false;
   try {
     for (;;) {
-      let waitingFor = null;
-      locked(dir, () => {
-        const entries = liveEntries(dir, held);
-        if (!entries.some(e => e.id === id)) { write(); entries.push({ ...me }); } // cleared by mistake: back in line
-        const n = grantFor(me, entries, budget, now());
-        if (n > 0) { me.granted = n; write(); } else waitingFor = entries;
-      });
-      if (me.granted) break;
-      if (!said) { say(waitingSays(me, waitingFor, budget)); said = true; }
+      const entries = liveEntries(dir, held);
+      if (!entries.some(e => e.id === id)) { write(); entries.push({ ...me }); } // cleared by mistake: back in line
+      const n = grantFor(me, entries, budget, now());
+      if (n > 0) {
+        // No lock is held: the share is written, then checked against every other run's as they stand now. Of runs
+        // that take at once, the one that wrote last reads the others' after they wrote theirs, so shares that don't
+        // fit together are never all kept: a run that finds they don't gives its own back and tries again.
+        me.granted = n; write();
+        if (fits(me, liveEntries(dir, held).filter(e => e.id !== id), budget)) break;
+        me.granted = 0; write();
+      } else if (!said) { say(waitingSays(me, entries, budget)); said = true; }
       if (giveUp && now() >= giveUp.at) {
         if (place) fs.writeFileSync(place, JSON.stringify({ seq, until: now() + PLACE_MS }));
         throw giveUp.error();

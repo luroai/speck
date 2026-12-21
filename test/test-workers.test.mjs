@@ -6,7 +6,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { workerRequest, grantFor, takeWorkers, workerBudget, workersDir, usesWorkers, BACKGROUND_PATIENCE_MS, WORKERS_DIR_ENV } from '../scripts/test-workers.mjs';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { workerRequest, grantFor, fits, takeWorkers, workerBudget, workersDir, usesWorkers, BACKGROUND_PATIENCE_MS, WORKERS_DIR_ENV } from '../scripts/test-workers.mjs';
 import { inTurn, runTestsInTurn, testWorkers, WORKERS_NOTE } from '../scripts/turns.mjs';
 import { workersGiven } from './support/suite.mjs';
 
@@ -35,6 +37,10 @@ test('a run asks for workers by its kind: a few files, a suite, a ship, the full
     const want = workerRequest(budget, o);
     assert.ok(want.min >= 1 && want.min <= want.max && want.max <= budget, `${budget} ${JSON.stringify(o)} ${JSON.stringify(want)}`);
   }
+  // A small run's most is two fifths of the budget rounded up, 2 when that's less, and never more than the budget.
+  const most = budget => workerRequest(budget, { files: 30 });
+  assert.deepEqual([1, 2, 3, 5, 6, 10, 20].map(budget => [most(budget).min, most(budget).max]), [[1, 1], [2, 2], [2, 2], [2, 2], [2, 3], [2, 4], [2, 8]]);
+  assert.deepEqual(workerRequest(6, { files: 1 }), { kind: 'small', rank: 1, min: 1, max: 1 });
   assert.equal(usesWorkers('node --test --test-concurrency={workers} {files}'), true);
   assert.equal(usesWorkers('npm test'), false);
   assert.deepEqual(testWorkers('npm test', { files: 3 }), null);
@@ -149,6 +155,74 @@ test('a run that gives up waiting says what it waited for, and gets its place ba
   back.release();
   // A run of another command has no place kept: it goes after the one waiting.
   assert.throws(() => takeWorkers(workerRequest(B), who(dir), { ...o, giveUp: { ...giveUp, at: t, key: 'repo\nspeck test --files a' } }), /gave up/);
+});
+
+test('a run that finds another took at the same moment gives its share back and waits, however long the other holds it', () => {
+  const dir = tmp('race');
+  const mine = () => JSON.parse(fs.readFileSync(path.join(dir, shares(dir).find(f => !f.includes(uuid(9)))), 'utf8')).granted;
+  const rival = { id: uuid(9), ...who('/the/rival'), ...workerRequest(B), seq: 1, granted: 12 };
+  const said = [], seen = [];
+  let calls = 0;
+  // now() is asked for between a run reading the shares and writing its own: the rival writes its share just then, as
+  // a run in another process can, and holds it for ten hours before it ends.
+  const now = () => {
+    calls++;
+    if (calls === 2) put(dir, rival);
+    if (calls > 2) seen.push(mine());
+    if (calls === 4) fs.rmSync(path.join(dir, `w.${rival.id}.json`));
+    return calls < 3 ? 1000 : 1000 + 10 * 60 * 60 * 1000;
+  };
+  const got = takeWorkers(workerRequest(B), who(dir), { held: () => true, say: m => said.push(m), budget: B, dir, now });
+  assert.equal(got.workers, 12);
+  assert.deepEqual(seen.slice(0, 2), [0, 0], 'it gave its share back, and took none while the rival held its own');
+  assert.equal(said.length, 1);
+  assert.match(said[0], /12 workers in \/the\/rival is in use/);
+  got.release();
+  // What fits: no more than the budget in all, and no more than the big share between the big and background runs.
+  const held = (kind, granted) => ({ kind, granted });
+  assert.equal(fits(held('big', 12), [held('small', 3)], B), true);
+  assert.equal(fits(held('big', 12), [held('small', 4)], B), false);
+  assert.equal(fits(held('big', 6), [held('background', 6), held('small', 3)], B), true);
+  assert.equal(fits(held('big', 7), [held('background', 6)], B), false);
+  assert.equal(fits(held('small', 6), [held('big', 12)], B), false);
+  assert.equal(fits(held('small', 3), [held('big', 12)], B), true);
+});
+
+// The test above pins what a run does when another takes at the same moment. This one is the real thing end to end:
+// runs in processes of their own, a ship's among them, all coming at once and each seeing the others' shares.
+test('runs in many processes at once never hold more than the budget between them', async () => {
+  const dir = tmp('many');
+  const module = fileURLToPath(new URL('../scripts/test-workers.mjs', import.meta.url));
+  const code = `
+    import { takeWorkers, workerRequest } from ${JSON.stringify(module)};
+    const [dir, kind, at] = process.argv.slice(1); // with -e, the arguments start at 1
+    while (Date.now() < Number(at)); // every run takes at the same moment
+    const alive = text => { try { process.kill(JSON.parse(text).pid, 0); return true; } catch { return false; } };
+    const got = takeWorkers(workerRequest(${B}, kind === 'small' ? { files: 18 } : { priority: kind }), { pid: process.pid, cwd: dir, run: 'r', runs: dir }, { held: alive, say: () => {}, budget: ${B}, dir });
+    const from = Date.now();
+    await new Promise(done => setTimeout(done, 60));
+    const to = Date.now();
+    got.release();
+    console.log(JSON.stringify({ kind, workers: got.workers, from, to }));`;
+  const kinds = ['', 'small', 'small', 'ship', 'small', 'small', 'small'];
+  const at = String(Date.now() + 400);
+  const runs = await Promise.all(kinds.map(kind => new Promise((done, fail) => {
+    const child = spawn(process.execPath, ['--input-type=module', '-e', code, dir, kind, at], { stdio: ['ignore', 'pipe', 'inherit'] });
+    let out = '';
+    child.stdout.on('data', d => { out += d; });
+    child.on('error', fail);
+    child.on('close', status => (status === 0 ? done(JSON.parse(out)) : fail(new Error(`a run ended with ${status}`))));
+  })));
+  assert.equal(runs.length, kinds.length);
+  for (const r of runs) assert.ok(r.workers >= (r.kind === 'small' ? 2 : 6), JSON.stringify(r));
+  // At each moment a run started, what the runs going then held between them.
+  for (const r of runs) {
+    const going = runs.filter(o => o.from <= r.from && r.from < o.to);
+    const sum = list => list.reduce((n, o) => n + o.workers, 0);
+    assert.ok(sum(going) <= B, `more than the budget at once: ${JSON.stringify(going)}`);
+    assert.ok(sum(going.filter(o => o.kind !== 'small')) <= 12, `more than the big share at once: ${JSON.stringify(going)}`);
+  }
+  assert.deepEqual(shares(dir), [], 'every share was given back');
 });
 
 // Your settings for every project, in this file's own folder (tmp.mjs), with 10 workers: 2 kept back, 8 for big runs.
