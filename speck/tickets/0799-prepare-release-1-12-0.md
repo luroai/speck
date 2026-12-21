@@ -1,7 +1,7 @@
 ---
 id: "0799"
 title: "Prepare release 1.12.0"                # one outcome, no "and"
-status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -19,11 +19,12 @@ reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low 
 source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-21
+started: "2026-12-21T22:22:46.733Z"
 
 ---
 # 0799 · Prepare release 1.12.0
 
-**Status:** 📋 ready
+**Status:** 🔨 building
 
 ## Problem
 Since 1.11.0, the test runs of every project on a machine share one budget of test workers, a ship whose merge conflicts refuses before it runs its tests, and `auto_ship_tasks` lets an approved task ship by itself. Anyone updating speck still gets 1.11.0.
