@@ -52,6 +52,8 @@ speck is ready to be released as 1.12.0.
 - Checked 2026-12-21: `npm run prices` runs `scripts/update-prices.mjs` (`package.json`).
 - Checked 2026-12-21: the `v1.11.0` tag is on the remote at `1912e24a` (`git ls-remote --tags origin v1.11.0`), and `.github/workflows/release.yml` is the release workflow.
 - Failing before this build: none
+- Self-check: narrowed the changelog's small-run line to say which runs are small and that the kept-back fifth is rounded down, and swapped an `npm test` example in the release notes for a plain `node --test` one.
+- Pictures: none, because the change alters no view: only the README's status line and figures, which render as text.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
