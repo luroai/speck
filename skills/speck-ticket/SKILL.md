@@ -54,7 +54,7 @@ When the user asks to triage the inbox (for example "triage the inbox"), clear i
 - tickets up to three of the notes left, the most worth doing first, as drafts, without asking: step 4's "ticket it", with `--initiative=<its id>` added to `speck new`, so each ticket is linked to its initiative;
 - leaves the rest as they are, for the next triage.
 
-It skips step 5: it adds no `Triaged:` line and drops nothing for being triaged before, so a note it didn't pick stays exactly as it was. It commits nothing itself: speck commits the round's tickets and the notes it changed once the round ends. It never sets a ticket ready, and it ends the round with its note, as the `speck-owner` skill says.
+It skips step 5: it adds no `Triaged:` line and drops nothing for being triaged before, so a note it didn't pick stays exactly as it was. It commits nothing itself: speck commits the round's tickets and the notes it changed once the round ends. It sets a draft it wrote ready only with `speck owner ready`, when its initiative has a standing approval, and otherwise sets none ready. It ends the round with its note. The `speck-owner` skill says both.
 
 `dropped` is an idea status only triage sets. Notes with any other status (`idea`, `ticketed (…)`, `dropped`) are left alone.
 

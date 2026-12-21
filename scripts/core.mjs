@@ -152,7 +152,7 @@ export function loadConfig(repo, { machine = true, benches = true } = {}) {
     escalate_after_repeat_disputes: 2, max_ticket_body_lines: 40, ...(cfg.limits || {}),
   };
   const read = { base_branch: 'main', branch_prefix: 'speck/', builder: 'claude', reviewer: 'codex',
-    allow_same_model_review: false, auto_ship: false, auto_ship_risk: ['low'], worktrees: false, worktree_setup: '', commands: {}, github: { status_check: 'speck/review' }, ...cfg, limits };
+    allow_same_model_review: false, auto_ship: false, auto_ship_risk: ['low'], auto_ship_tasks: false, worktrees: false, worktree_setup: '', commands: {}, github: { status_check: 'speck/review' }, ...cfg, limits };
   if (machine && benches) checkBenches(repo, read);
   return read;
 }

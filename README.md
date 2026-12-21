@@ -70,7 +70,7 @@ Once you trust the work, turn on auto-ship, in the panel's Settings or with `spe
 
 - a high-risk ticket, unless you add high to `auto_ship_risk`
 - a ticket whose acceptance criteria changed after you set it ready, with its review pack showing what changed
-- a task, as reading its result is its review
+- a task, as reading its result is its review, unless you set `auto_ship_tasks` to true in `speck/config.yml`
 - a ticket whose approving review speck didn't run itself, or whose review record has changed since, so only a review speck saw for itself can ship work unseen
 
 The review pack is still there whenever you want to check the work.

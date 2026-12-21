@@ -4,6 +4,7 @@
 2. Work only from a `ready` ticket in `speck/tickets/`. If no ticket exists for the change, create one or ask.
 3. Keep changes within the ticket's size limits (`speck/config.yml`). If the work is bigger, stop and propose a split.
 4. Never merge or ship unless the user runs `/speck-ship` or clicks the Ship button in an approved ticket's review pack in the panel, except for `speck run`'s ship queue, which ships an approved ticket only when `auto_ship` in `speck/config.yml` allows it. Never approve your own work. Review is done by the configured reviewer.
+5. Change `docs/brief.md` only when a ticket changes the workflow, the ticket size rules or the review loop protocol, or adds or removes a command or a setting. Otherwise write no criterion that the brief describes the change, and add no sentence about it to a command's row. Each row of the brief's commands table is one long line, so two tickets that add to the same row can't both ship without a conflict, and a ticket that changes the brief brings every test that reads it into its `speck test --related` run. A release's changelog entry is where a change is described.
 
 Use British English in docs.
 

@@ -404,8 +404,8 @@ export function autoShipBlocker(repo, cfg, id) {
 }
 
 // The same, from a ticket's risk and its review rounds as already read, as `speck status --json` has them (0167).
-// 0355: a task never ships by itself, as reading it is its review. 0356: nor does one with changes the user
-// asked for (`changed`) that no round has reviewed yet. 0565: nor does one whose criteria changed since it was set ready.
+// 0355: a task never ships by itself, as reading it is its review, unless auto_ship_tasks is on. 0356: nor does one with
+// changes the user asked for (`changed`) that no round has reviewed yet. 0565: nor one whose criteria changed since it was set ready.
 // 0629: nor does one whose latest round has no matching receipt (`receipt`: receiptWhyNot's reason, or a function
 // giving it, read only when nothing else stops it). 0679: nor does one with a check in the app left for you (`left`,
 // each check as its Notes give it). 0674: nor one built on a ticket not shipped (`builtOn`: its id or builtOnWaiting's), or cancelled (0710).
@@ -414,7 +414,7 @@ export function autoShipWhyNot(cfg, pad, risk, roundList, kind = 'code', changed
   if (changed) return `the user asked for changes to ticket ${pad}, and it waits for its build to make them and the reviewer to approve them`;
   if (criteria) return `ticket ${pad}'s acceptance criteria changed since it was set ready`;
   if (left.length) return `ticket ${pad} waits for you to check in the app: ${left.join('; ')}`;
-  if (kind === 'task') return `ticket ${pad} is a task, and a task waits for you to ship it`;
+  if (kind === 'task' && cfg.auto_ship_tasks !== true) return `ticket ${pad} is a task, and a task waits for you to ship it`;
   if (cfg.auto_ship !== true) return 'auto_ship is off in speck/config.yml';
   const allowed = [].concat(cfg.auto_ship_risk ?? []).map(String);
   if (!allowed.includes(String(risk))) return `ticket ${pad} has risk "${risk}", and auto_ship_risk only allows ${allowed.length ? allowed.join(', ') : 'none'}`;
