@@ -1,7 +1,7 @@
 ---
 id: "0799"
 title: "Prepare release 1.12.0"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -24,7 +24,7 @@ started: "2026-12-21T22:22:46.733Z"
 ---
 # 0799 · Prepare release 1.12.0
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 Since 1.11.0, the test runs of every project on a machine share one budget of test workers, a ship whose merge conflicts refuses before it runs its tests, and `auto_ship_tasks` lets an approved task ship by itself. Anyone updating speck still gets 1.11.0.
@@ -56,7 +56,7 @@ speck is ready to be released as 1.12.0.
 - Pictures: none, because the change alters no view: only the README's status line and figures, which render as text.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+speck is ready to go out as version 1.12.0. The changelog and the release page explain what's new: test runs from all your projects can share the machine's cores, a ship that can't merge says so straight away, an approved task can ship by itself if you turn that on, and an initiative's owner can use its standing approval when it triages the inbox. The README and the brief now say 1.12.0, the README's count of shipped tickets is up to date, and the price table has today's rates. Once this ships, the release workflow tags it and publishes the release page; anyone running the install command again then gets 1.12.0. Worth a look: the release page's example of putting the worker count in a project's test commands.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -66,3 +66,81 @@ speck is ready to be released as 1.12.0.
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+- Follow-ups: none.
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "41cbd35aa9e23ba1b21b5abffaae83efadadfc45",
+    "session": "fresh",
+    "thread_id": "01a29ab8-5cc6-7ae1-a17f-b8a4dd0de8fd",
+    "builder_response": "- Tests run: `speck test --related test/release-0799.test.mjs test/release-0798.test.mjs test/docs-0491.test.mjs` (2000 tests, 1997 pass, 3 skipped, 0 fail), which also ran every test file naming README.md, docs/brief.md, CHANGELOG.md, package.json or scripts/prices.json, and the checks.\n- test/release-0798.test.mjs: its checks that named 1.11.0 as the current version now check the current version, as 0798 did to 0790's.\n- test/docs-0491.test.mjs: adds release-0799 to the files allowed to test the README's status line version.\n- Built with speck figures worked out from speck/tickets/done/ at 6ef30252 (main when built; no ticket shipped since 0798): 777 shipped, 19 cancelled, 16 min median, 2 rounds median, 375 first round. Only the shipped count changed.\n- `npm run prices` run today; scripts/prices.json is taken 2026-12-21.\n- Changelog and release notes describe the five commits since v1.11.0 (3acba8a5, d93d9b4e, c868d57c, 5d2565c3, 6ef30252); 5d2565c3 changes only speck's own tests, so neither mentions it.\n",
+    "seconds": 26,
+    "usage": {
+      "input_tokens": 115995,
+      "cached_input_tokens": 71271,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 718,
+      "reasoning_output_tokens": 0
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 44724,
+      "cached": 71271,
+      "write": 0,
+      "output": 718
+    },
+    "cost_usd": 0.1037551,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-21T22:28:49.186Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "package.json names 1.12.0. Both 0799 AC1 tests passed, including running init and checking its printed version."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "CHANGELOG.md places 1.12.0 before 1.11.0; the diff leaves all older sections unchanged. Its worker sharing, conflict handling, task shipping and owner triage descriptions agree with the five implementation commits since v1.11.0. Relevant AC2 tests passed."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "README.md and docs/brief.md status lines name 1.12.0. AC3 tests passed for both lines, the latest-release setup prompt and the price table dated 2026-12-21. The refreshed table includes substantive rate changes."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "docs/releases/v1.12.0.md explains each user-facing change, updating in each project, {workers} configuration and the changelog link. Claims agree with the implementation commits; no person's name appears. All AC4 tests passed."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "Independently recalculating figures from the current done tickets produced 777 shipped, 19 cancelled, 16 median minutes, 2 median rounds and 375 first-round approvals, matching README.md. Both AC5 tests passed. The recorded related-test run has 1997 passes, 3 skips and no failures; whole-suite verification remains the ship gate."
+      }
+    ],
+    "findings": [],
+    "escalation_question": "",
+    "summary": "The release version, changelog, update instructions, prices and project figures are ready for 1.12.0. The notes match the underlying changes, and the reported test results show no regressions. No blocking issues found."
+  }
+}
+```
+
+</details>
