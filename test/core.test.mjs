@@ -7,6 +7,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { parseYaml, parseTicket, setField, lintTicket, nextAction, validateVerdict } from '../scripts/speck.mjs';
 import { ROOT, CLI, cfg, ticket, good, fm, round, gitIn, gitEnv } from './support/speck.mjs';
+import { speck as inProcess } from './support/cli.mjs';
 
 test('parseYaml handles nesting, comments and scalars', () => {
   const y = parseYaml('a: 1 # c\nb:\n  c: "x # y"\n  d: true\ne: []\nf: [1, 2]\n');
@@ -71,7 +72,7 @@ test('nextAction: approve ships, max rounds and repeat disputes block', () => {
 test('CLI: init, new, lint, set ready, status', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'speck-'));
   // Setting ready commits the ticket (0108), so git needs an identity.
-  const run = (...a) => spawnSync('node', [CLI, ...a], { cwd: dir, encoding: 'utf8', env: { ...process.env, ...gitEnv } });
+  const run = (...a) => inProcess(dir, { ...process.env, ...gitEnv }, ...a);
   spawnSync('git', ['init', '-q', '-b', 'main'], { cwd: dir });
   assert.equal(run('init', '--skip-checks').status, 0);
   assert.ok(fs.existsSync(path.join(dir, 'speck', 'config.yml')));
@@ -92,7 +93,7 @@ test('CLI: init, new, lint, set ready, status', () => {
 test('init installs the CLI and skills into the project, and re-running refreshes them', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'speck-'));
   spawnSync('git', ['init', '-q', '-b', 'main'], { cwd: dir });
-  const init = () => spawnSync('node', [CLI, 'init', '--skip-checks'], { cwd: dir, encoding: 'utf8' });
+  const init = () => inProcess(dir, process.env, 'init', '--skip-checks');
   assert.equal(init().status, 0);
   const names = fs.readdirSync(path.join(ROOT, 'skills')).filter(n => n.startsWith('speck-'));
   assert.equal(names.length, 9); // 0116: speck-integrate is gone. 0287: speck-foreman, the Foreman agent's, 0486: speck-watch now. 0793: speck-owner, an initiative owner's
@@ -121,7 +122,7 @@ test('doctor gives a plain-English fix for anything missing', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'speck-'));
   const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'speck-bin-'));
   fs.symlinkSync(process.execPath, path.join(bin, 'node')); // a PATH with Node and nothing else
-  const r = spawnSync(process.execPath, [CLI, 'doctor'], { cwd: dir, encoding: 'utf8', env: { ...process.env, PATH: bin } });
+  const r = inProcess(dir, { ...process.env, PATH: bin }, 'doctor');
   assert.equal(r.status, 1);
   assert.match(r.stdout, /✓ Node\.js 20 or newer/);
   assert.match(r.stdout, /✗ git\n\s+Fix: Install git/);
@@ -138,7 +139,7 @@ function doctorRepo({ config = {}, tools = [] } = {}) {
   fs.symlinkSync(gitPath, path.join(bin, 'git'));
   for (const t of tools) fs.writeFileSync(path.join(bin, t), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
   gitIn(dir, 'init', '-q', '-b', 'main');
-  assert.equal(spawnSync(process.execPath, [CLI, 'init', '--skip-checks'], { cwd: dir }).status, 0);
+  assert.equal(inProcess(dir, process.env, 'init', '--skip-checks').status, 0);
   const cfgFile = path.join(dir, 'speck', 'config.yml');
   let c = fs.readFileSync(cfgFile, 'utf8');
   for (const [k, v] of Object.entries(config)) {
@@ -149,7 +150,7 @@ function doctorRepo({ config = {}, tools = [] } = {}) {
     else c = c.replace(new RegExp(`^${k}:.*$`, 'm'), `${k}: ${v}`);
   }
   fs.writeFileSync(cfgFile, c);
-  const res = spawnSync(process.execPath, [CLI, 'doctor'], { cwd: dir, encoding: 'utf8', env: { ...process.env, PATH: bin } });
+  const res = inProcess(dir, { ...process.env, PATH: bin }, 'doctor');
   return { ...res, out: res.stdout };
 }
 

@@ -6,18 +6,18 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { speck as inProcess } from './support/cli.mjs';
 
 // ---------- 0096: speck lint warns when a criterion asks for the whole suite to pass ----------
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CLI = path.join(ROOT, 'scripts', 'speck.mjs');
 const WORDING = 'no test that passed before this change fails';
 
 // A fresh repo with one ticket whose acceptance criteria are `criteria`, otherwise lint-clean.
 function repo(criteria) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'speck-lint-')));
   const env = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
-  const run = args => spawnSync(process.execPath, [CLI, ...args], { cwd: dir, encoding: 'utf8', env });
+  const run = args => inProcess(dir, env, ...args);
   spawnSync('git', ['init', '-q', '-b', 'main'], { cwd: dir });
   assert.equal(run(['init', '--skip-checks']).status, 0);
   const file = path.join(dir, run(['new', 'Export CSV']).stdout.trim());

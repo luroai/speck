@@ -6,18 +6,18 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { CLI, env, gIn } from './support/ship.mjs';
+import { env, gIn } from './support/ship.mjs';
 import { ROOT } from './support/panel.mjs';
 import { checkConfigValue } from '../scripts/config.mjs';
 import { checkFiles } from '../scripts/turns.mjs';
+import { speckSetup } from './support/cli.mjs';
 
 const TEMPLATE = fs.readFileSync(path.join(ROOT, 'templates', 'config.yml'), 'utf8');
 const BUILD = fs.readFileSync(path.join(ROOT, 'skills', 'speck-build', 'SKILL.md'), 'utf8');
 const BRIEF = fs.readFileSync(path.join(ROOT, 'docs', 'brief.md'), 'utf8');
 
 const noTrace = res => assert.doesNotMatch(res.stderr, /^\s+at /m, 'no stack trace');
-const speck = (cwd, ...a) => spawnSync(process.execPath, [CLI, ...a], { cwd, encoding: 'utf8', env });
+const speck = (cwd, ...a) => speckSetup(cwd, env, a);
 const configText = dir => fs.readFileSync(path.join(dir, 'speck', 'config.yml'), 'utf8');
 
 function logFile() {

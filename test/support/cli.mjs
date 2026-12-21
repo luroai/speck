@@ -18,3 +18,12 @@ export function speck(dir, env, ...args) {
   if (OWN_PROCESS.has(args[0])) return speckProcess(dir, env, ...args);
   return runCommand(args, { cwd: dir, env });
 }
+
+// For a test file about commands as processes, such as `speck test` runs that take turns, are timed, are killed or leave
+// tests running: the commands that set its repo up (init, config, new and set, which write files and commit them) run in
+// the test's process, and every other one as a process of its own, started with `opts` as well.
+const SETUP = new Set(['init', 'config', 'new', 'set']);
+export function speckSetup(dir, env, args, opts = {}) {
+  if (SETUP.has(args[0])) return speck(dir, env, ...args);
+  return spawnSync(process.execPath, [CLI, ...args], { cwd: dir, encoding: 'utf8', env, ...opts });
+}

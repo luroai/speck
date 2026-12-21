@@ -7,7 +7,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { CLI, env } from './support/ship.mjs';
+import { env } from './support/ship.mjs';
+import { speckSetup } from './support/cli.mjs';
 
 const TURNS = fileURLToPath(new URL('../scripts/turns.mjs', import.meta.url));
 const WAITING = /^Waiting for a turn to run the tests/gm;
@@ -18,7 +19,7 @@ const niceIn = out => Number(out.match(/^NICE=(-?\d+)$/m)?.[1]);
 
 // Without NODE_TEST_CONTEXT, a node --test that speck runs reports to its own stdout rather than to this test run.
 const { NODE_TEST_CONTEXT, ...plainEnv } = env;
-const speck = (cwd, args, extra = {}) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', env: { ...plainEnv, ...extra }, timeout: 30000 });
+const speck = (cwd, args, extra = {}) => speckSetup(cwd, { ...plainEnv, ...extra }, args, { timeout: 30000 });
 
 // A committed repo with speck set up, the given commands and max_parallel_tests.
 function testRepo({ cmd = 'true', files = 'node --test {files}', max = 1, add = {} } = {}) {

@@ -9,7 +9,7 @@ Use British English in docs.
 
 ## Quick tests
 
-Test each criterion the quickest way that really checks it. Quick: the fake page from `fakePage()` in `test/support/panel.mjs` for the panel's page script, and calling the functions in `scripts/` directly. Slow: a real browser from `browserPage()`, a real panel from `startPanel()` and starting `speck run`, each of which starts a real process. A slow one is worth it only when the criterion is about what only the real thing does, such as selecting text in a browser or a build process starting and stopping.
+Test each criterion the quickest way that really checks it. Quick: the fake page from `fakePage()` in `test/support/panel.mjs` for the panel's page script, calling the functions in `scripts/` directly, and running a speck command with `speck()` from `test/support/cli.mjs`, which runs it in the test's own process. Slow: a real browser from `browserPage()`, a real panel from `startPanel()`, starting `speck run`, and starting a speck command as a process of its own (about 0.2 seconds each time, and a test file can run a hundred), each of which starts a real process. A slow one is worth it only when the criterion is about what only the real thing does, such as selecting text in a browser or a build process starting and stopping.
 
 ## speck
 

@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { shipRepo, CLI, env } from './support/ship.mjs';
 import { BUSY_MS } from './support/run.mjs';
 import { TEST_SHELL, claimTurn } from '../scripts/turns.mjs';
+import { speckSetup } from './support/cli.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const noTrace = res => assert.doesNotMatch(res.stderr, /^\s+at /m, 'no stack trace');
@@ -41,7 +42,7 @@ function testRepo({ cmd = 'true', max = null } = {}) {
   return { dir, wt };
 }
 
-const speck = (cwd, ...a) => spawnSync(process.execPath, [CLI, ...a], { cwd, encoding: 'utf8', env });
+const speck = (cwd, ...a) => speckSetup(cwd, env, a);
 
 // Runs speck in the background, collecting its output. `done` resolves with { status, stdout, stderr }.
 function speckAsync(cwd, ...a) {

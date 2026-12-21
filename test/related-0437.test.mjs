@@ -5,16 +5,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { CLI, env, gIn } from './support/ship.mjs';
+import { env, gIn } from './support/ship.mjs';
 import { ROOT } from './support/panel.mjs';
 import { repo, write } from './support/related.mjs';
 import { relatedTests, relatedReport } from '../scripts/related.mjs';
+import { speckSetup } from './support/cli.mjs';
 
 const BUILD = fs.readFileSync(path.join(ROOT, 'skills', 'speck-build', 'SKILL.md'), 'utf8');
 const BRIEF = fs.readFileSync(path.join(ROOT, 'docs', 'brief.md'), 'utf8');
 
-const speck = (cwd, ...a) => spawnSync(process.execPath, [CLI, ...a], { cwd, encoding: 'utf8', env });
+const speck = (cwd, ...a) => speckSetup(cwd, env, a);
 
 const FILES = {
   'scripts/turns.mjs': 'export const a = 1;\n',

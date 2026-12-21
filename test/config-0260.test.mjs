@@ -5,15 +5,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { loadConfig } from '../scripts/core.mjs';
 import { machineConfigFile, maxParallelBuilds } from '../scripts/machine.mjs';
 import { maxParallelTests } from '../scripts/turns.mjs';
+import { speck as inProcess } from './support/cli.mjs';
 
 // ---------- 0260: a setting for this machine only ----------
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CLI = path.join(ROOT, 'scripts', 'speck.mjs');
 const CONFIG = 'base_branch: main\nmax_parallel_builds: 1   # how many builds at once\nmax_parallel_tests: 2\n';
 const git = (cwd, ...a) => spawnSync('git', a, { cwd, encoding: 'utf8' });
 
@@ -29,7 +27,7 @@ function repo() {
   git(dir, 'worktree', 'add', '-q', '-b', 'side', wt);
   return {
     dir, wt,
-    run: (cwd, ...a) => spawnSync(process.execPath, [CLI, 'config', 'set', ...a], { cwd, encoding: 'utf8' }),
+    run: (cwd, ...a) => inProcess(cwd, process.env, 'config', 'set', ...a),
     head: () => git(dir, 'rev-parse', 'HEAD').stdout.trim(),
     status: () => git(dir, 'status', '--porcelain').stdout,
   };

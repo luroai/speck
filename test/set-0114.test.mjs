@@ -3,17 +3,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { CLI, env, runRepo } from './support/run.mjs';
+import { env, runRepo } from './support/run.mjs';
 import { ROOT } from './support/speck.mjs';
 import { parseTicket } from '../scripts/speck.mjs';
+import { speck as inProcess } from './support/cli.mjs';
 
 // ---------- 0114: refuse edits to a ticket that's being built ----------
 
 // A repo with speck installed and ticket 0001 ready and committed, building in worktrees as speck start does by default.
 function buildRepo() {
   const r = runRepo({ tickets: [['0001', { status: 'ready' }]], worktrees: 'true' });
-  const run = (cwd, ...a) => spawnSync(process.execPath, [CLI, ...a], { cwd, encoding: 'utf8', env });
+  const run = (cwd, ...a) => inProcess(cwd, env, ...a);
   const ticket = path.join(r.dir, 'speck', 'tickets', '0001-t.md');
   const snapshot = () => ({
     head: r.g('rev-parse', 'HEAD'),
@@ -129,7 +129,7 @@ test('0114 AC5: a ticket whose branch exists but isn\'t checked out anywhere can
 
 test('0114 AC5: other tickets can be changed while one is being built', () => {
   const r = runRepo({ tickets: [['0001', { status: 'ready' }], ['0002', {}]], worktrees: 'true' });
-  const run = (...a) => spawnSync(process.execPath, [CLI, ...a], { cwd: r.dir, encoding: 'utf8', env });
+  const run = (...a) => inProcess(r.dir, env, ...a);
   assert.equal(run('start', '0001').status, 0);
   const res = run('set', '0002', 'priority', '2');
   assert.equal(res.status, 0, res.stderr);

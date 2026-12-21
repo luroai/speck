@@ -6,13 +6,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { CLI, env, fm, good } from './support/run.mjs';
+import { env, fm, good } from './support/run.mjs';
+import { speck as inProcess } from './support/cli.mjs';
 
 // One repo, set up once: a code ticket and document tasks with good and bad outputs, and a worktree of it. Both are
 // named speck-keep-*, so they last until the file's tests are done.
 const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'speck-keep-output-')));
 const g = (...a) => spawnSync('git', a, { cwd: dir, encoding: 'utf8', env });
-const speck = (cwd, ...a) => spawnSync(process.execPath, [CLI, ...a], { cwd, encoding: 'utf8', env });
+const speck = (cwd, ...a) => inProcess(cwd, env, ...a);
 g('init', '-q', '-b', 'main');
 assert.equal(speck(dir, 'init', '--skip-checks').status, 0);
 const tickets = {

@@ -3,14 +3,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { CLI, env, runRepo } from './support/run.mjs';
+import { env, runRepo } from './support/run.mjs';
+import { speck as inProcess } from './support/cli.mjs';
 
 const FIELDS = ['level', 'builder', 'builder_model', 'builder_effort', 'reviewer', 'reviewer_model', 'reviewer_effort'];
 
 function repo(status = 'draft') {
   const r = runRepo({ tickets: [['0001', { status }]], worktrees: 'true' });
-  const run = (cwd, ...a) => spawnSync(process.execPath, [CLI, ...a], { cwd, encoding: 'utf8', env });
+  const run = (cwd, ...a) => inProcess(cwd, env, ...a);
   return { ...r, run, ticket: path.join(r.dir, 'speck', 'tickets', '0001-t.md') };
 }
 

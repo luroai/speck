@@ -9,6 +9,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { CLI, env as shipEnv, gIn } from './support/ship.mjs';
 import { write } from './support/related.mjs';
+import { speckSetup } from './support/cli.mjs';
 
 const env = Object.fromEntries(Object.entries(shipEnv).filter(([k]) => k !== 'NODE_TEST_CONTEXT'));
 const REUSED = /^Reusing the passing test result from \d{4}-\d\d-\d\d \d\d:\d\d\b/m;
@@ -27,7 +28,7 @@ function counted() {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'speck-0677-')));
   const out = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'speck-0677-count-')));
   gIn(dir, 'init', '-q', '-b', 'main');
-  const speck = (...a) => spawnSync(process.execPath, [CLI, ...a], { cwd: dir, encoding: 'utf8', env: { ...env, COUNT_0677: path.join(out, 'count'), FAIL_0677: path.join(out, 'fail') }, timeout: 60_000, maxBuffer: 64 * 1024 * 1024 });
+  const speck = (...a) => speckSetup(dir, { ...env, COUNT_0677: path.join(out, 'count'), FAIL_0677: path.join(out, 'fail') }, a, { timeout: 60_000, maxBuffer: 64 * 1024 * 1024 });
   assert.equal(speck('init', '--skip-checks').status, 0);
   assert.equal(speck('config', 'set', 'commands.test_files', 'node --test {files}').status, 0);
   write(dir, 'scripts/code.mjs', 'export const a = 1;\n');

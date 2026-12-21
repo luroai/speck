@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { shipRepo, CLI, env, gIn } from './support/ship.mjs';
+import { shipRepo, env, gIn } from './support/ship.mjs';
+import { speckSetup } from './support/cli.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TEMPLATE = fs.readFileSync(path.join(ROOT, 'templates', 'config.yml'), 'utf8');
@@ -15,7 +15,7 @@ const BUILD = fs.readFileSync(path.join(ROOT, 'skills', 'speck-build', 'SKILL.md
 const REVIEW = fs.readFileSync(path.join(ROOT, 'skills', 'speck-review', 'SKILL.md'), 'utf8');
 
 const noTrace = res => assert.doesNotMatch(res.stderr, /^\s+at /m, 'no stack trace');
-const speck = (cwd, ...a) => spawnSync(process.execPath, [CLI, ...a], { cwd, encoding: 'utf8', env });
+const speck = (cwd, ...a) => speckSetup(cwd, env, a);
 
 // A file outside the repo that the test commands write to, so a test can see which ran and with what.
 function logFile() {

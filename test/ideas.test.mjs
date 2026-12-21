@@ -4,13 +4,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { ticketedStatus } from '../scripts/speck.mjs';
-import { CLI, gitIn } from './support/speck.mjs';
+import { gitIn } from './support/speck.mjs';
+import { speck as inProcess } from './support/cli.mjs';
 
 function ideaRepo() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'speck-'));
-  const run = (...a) => spawnSync(process.execPath, [CLI, ...a], { cwd: dir, encoding: 'utf8' });
+  const run = (...a) => inProcess(dir, process.env, ...a);
   gitIn(dir, 'init', '-q', '-b', 'main');
   assert.equal(run('init', '--skip-checks').status, 0);
   const ideas = path.join(dir, 'speck', 'ideas');

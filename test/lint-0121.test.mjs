@@ -6,11 +6,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { speck as inProcess } from './support/cli.mjs';
 
 // ---------- 0121: speck lint refuses a ticket that contains one of your private words ----------
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CLI = path.join(ROOT, 'scripts', 'speck.mjs');
 const body = `## Problem\nUsers cannot export.\n## Outcome\nUsers can export CSV.\n## Acceptance criteria\n1. Export button downloads a CSV.\n## Out of scope\n- PDF export\n## Notes\n`;
 
 // A fresh repo with one lint-clean ticket, and a fake home folder whose private-words file holds `words` (no file
@@ -25,7 +25,7 @@ function repo(words = null) {
     fs.writeFileSync(wordsFile, words);
   }
   const env = { ...process.env, HOME: home, USERPROFILE: home, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
-  const run = args => spawnSync(process.execPath, [CLI, ...args], { cwd: dir, encoding: 'utf8', env });
+  const run = args => inProcess(dir, env, ...args);
   spawnSync('git', ['init', '-q', '-b', 'main'], { cwd: dir });
   assert.equal(run(['init', '--skip-checks']).status, 0);
   const file = path.join(dir, run(['new', 'Placeholder']).stdout.trim());

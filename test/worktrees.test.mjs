@@ -6,15 +6,16 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { parseYaml, parseTicket } from '../scripts/speck.mjs';
-import { ROOT, CLI, good, gitEnv, approveVerdict, shipRepo, startRepo } from './support/speck.mjs';
+import { ROOT, good, gitEnv, approveVerdict, shipRepo, startRepo } from './support/speck.mjs';
 import { keepLatestReceipt } from './support/receipts.mjs';
 import { initBare } from './support/git-env.mjs';
+import { speck as inProcess } from './support/cli.mjs';
 
 function worktreeShipRepo({ addFile = false, autoShip = false, remote = false, test = 'true' } = {}) {
   const r = shipRepo({ approve: false, test });
   const env = { ...process.env, ...gitEnv };
   const gIn = (cwd, ...a) => spawnSync('git', a, { cwd, encoding: 'utf8', env });
-  const runIn = (cwd, ...a) => spawnSync(process.execPath, [CLI, ...a], { cwd, encoding: 'utf8', env });
+  const runIn = (cwd, ...a) => inProcess(cwd, env, ...a);
   if (addFile) { fs.writeFileSync(path.join(r.dir, 'new.txt'), 'from the branch\n'); r.g('add', '-A'); r.g('commit', '-qm', 'new file'); }
   if (autoShip) {
     const c = path.join(r.dir, 'speck', 'config.yml');
@@ -303,7 +304,7 @@ test('0028 (self-check): a failed start commit is undone in both modes', () => {
     const head = r.g('rev-parse', 'HEAD');
     // No identity anywhere, so the start commit fails.
     const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', HOME: os.tmpdir(), GIT_AUTHOR_NAME: '', GIT_AUTHOR_EMAIL: '', GIT_COMMITTER_NAME: '', GIT_COMMITTER_EMAIL: '', EMAIL: '' };
-    const res = spawnSync(process.execPath, [CLI, 'start', '1'], { cwd: r.dir, encoding: 'utf8', env });
+    const res = inProcess(r.dir, env, 'start', '1');
     assert.notEqual(res.status, 0, worktrees);
     assert.equal(r.g('branch', '--show-current'), 'main', worktrees);
     assert.equal(r.g('rev-parse', 'HEAD'), head, worktrees);
@@ -321,10 +322,10 @@ test('0028 AC3/AC5 (F1): from inside an in-progress worktree, speck start prints
   const env = { ...process.env, ...gitEnv };
   for (const status of ['building', 'reviewing', 'blocked']) {
     if (status !== 'building') {
-      spawnSync(process.execPath, [CLI, 'set', '1', 'status', status], { cwd: wt, env });
+      inProcess(wt, env, 'set', '1', 'status', status);
       spawnSync('git', ['commit', '-qam', status], { cwd: wt, env });
     }
-    const res = spawnSync(process.execPath, [CLI, 'start', '1'], { cwd: wt, encoding: 'utf8', env });
+    const res = inProcess(wt, env, 'start', '1');
     assert.notEqual(res.status, 0, status);
     assert.ok((res.stdout + res.stderr).includes(wt), `${status}: prints the worktree`);
     assert.equal(r.worktrees().length, 2, status);
@@ -378,7 +379,7 @@ test('0029 AC1/AC2: speck status shows each ticket being built in another worktr
   assert.equal(r.run('start', '2').status, 0);
   const [, wt1, wt2] = r.worktrees();
   const env = { ...process.env, ...gitEnv };
-  const inWt = (cwd, ...a) => spawnSync(process.execPath, [CLI, ...a], { cwd, encoding: 'utf8', env });
+  const inWt = (cwd, ...a) => inProcess(cwd, env, ...a);
   inWt(wt1, 'set', '1', 'status', 'reviewing'); spawnSync('git', ['commit', '-qam', 'reviewing'], { cwd: wt1, env });
   inWt(wt2, 'set', '2', 'status', 'blocked'); spawnSync('git', ['commit', '-qam', 'blocked'], { cwd: wt2, env });
 
@@ -407,7 +408,7 @@ test('0029 AC1: an approved ticket in a worktree shows as approved', () => {
   assert.equal(r.run('start', '1').status, 0);
   const wt = r.worktrees()[1];
   const env = { ...process.env, ...gitEnv };
-  spawnSync(process.execPath, [CLI, 'set', '1', 'status', 'approved'], { cwd: wt, env });
+  inProcess(wt, env, 'set', '1', 'status', 'approved');
   spawnSync('git', ['commit', '-qam', 'approved'], { cwd: wt, env });
   const out = r.run('status').stdout;
   assert.match(out, /^APPROVED \(1\)[^\n]*\n  0001 [^\n]*\n[^\n]*/m);
@@ -435,7 +436,7 @@ test('0029 AC4: the status skill says to resume an in-progress ticket in its wor
 function parallelRepo({ sameLines = false } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'speck-par-'));
   const env = { ...process.env, ...gitEnv };
-  const runIn = (cwd, ...a) => spawnSync(process.execPath, [CLI, ...a], { cwd, encoding: 'utf8', env });
+  const runIn = (cwd, ...a) => inProcess(cwd, env, ...a);
   const gIn = (cwd, ...a) => spawnSync('git', a, { cwd, encoding: 'utf8', env }).stdout.trim();
   const run = (...a) => runIn(dir, ...a);
   const g = (...a) => gIn(dir, ...a);

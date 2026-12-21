@@ -5,14 +5,15 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import { CLI, env, gitEnv, runRepo } from './support/run.mjs';
+import { env, gitEnv, runRepo } from './support/run.mjs';
 import { stopBuild } from '../scripts/run.mjs';
+import { speck as inProcess } from './support/cli.mjs';
 
 Object.assign(process.env, gitEnv); // stopBuild commits in this process
 
 function repo(status, worktrees = 'true') {
   const r = runRepo({ tickets: [['0001', { status }]], worktrees });
-  const start = (dir = r.dir) => spawnSync(process.execPath, [CLI, 'start', '0001'], { cwd: dir, encoding: 'utf8', env });
+  const start = (dir = r.dir) => inProcess(dir, env, 'start', '0001');
   const ticket = dir => fs.readFileSync(path.join(dir, 'speck', 'tickets', '0001-t.md'), 'utf8');
   const branches = () => r.g('for-each-ref', '--format=%(refname:short)', 'refs/heads/speck/');
   return { ...r, start, ticket, branches };
@@ -67,7 +68,7 @@ test('0219 AC2: speck start on a blocked ticket that has a branch still refuses,
   const first = r.start();
   assert.equal(first.status, 0, first.stderr);
   const wt = first.stdout.trim().split('\n').pop();
-  assert.equal(spawnSync(process.execPath, [CLI, 'set', '0001', 'status', 'blocked'], { cwd: wt, encoding: 'utf8', env }).status, 0);
+  assert.equal(inProcess(wt, env, 'set', '0001', 'status', 'blocked').status, 0);
   spawnSync('git', ['commit', '-qam', 'blocked'], { cwd: wt, env });
   const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: wt, encoding: 'utf8' }).stdout;
   const res = r.start();

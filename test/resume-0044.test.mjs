@@ -3,15 +3,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { CLI, env, runRepo } from './support/run.mjs';
+import { env, runRepo } from './support/run.mjs';
 import { T, fakePage, queueRows, panelModel, page, ROOT, fullViewOf, pageScript } from './support/panel.mjs';
+import { speck as inProcess } from './support/cli.mjs';
 
 // ---------- 0044: show how to resume a blocked build's session ----------
 
 const runsPath = (dir, name) => path.join(dir, 'speck', '.cache', 'runs', name);
 const statusJson = dir => {
-  const res = spawnSync(process.execPath, [CLI, 'status', '--json'], { cwd: dir, encoding: 'utf8', env });
+  const res = inProcess(dir, env, 'status', '--json');
   assert.equal(res.status, 0, res.stderr);
   return JSON.parse(res.stdout);
 };
@@ -53,7 +53,7 @@ test('0044 AC1: session is null when the run record is missing, not JSON, not an
 test('0044 AC1: session comes from the main checkout\'s run records, even when status runs in a ticket\'s worktree', () => {
   const r = runRepo({ tickets: [['0001', {}]], worktrees: 'true' });
   writeRecord(r.dir, '0001', { id: '0001', session: SESSION, cwd: r.dir });
-  const started = spawnSync(process.execPath, [CLI, 'start', '0001'], { cwd: r.dir, encoding: 'utf8', env });
+  const started = inProcess(r.dir, env, 'start', '0001');
   assert.equal(started.status, 0, started.stderr);
   const wt = started.stdout.trim().split('\n').pop();
   assert.deepEqual(ticket(wt, '0001').session, { id: SESSION, cwd: r.dir });

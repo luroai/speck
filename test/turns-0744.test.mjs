@@ -10,6 +10,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { shipRepo, CLI, env as baseEnv } from './support/ship.mjs';
 import { BUSY_MS } from './support/run.mjs';
 import { GAVE_UP_EXIT, turnWaitMs } from '../scripts/turns.mjs';
+import { speckSetup } from './support/cli.mjs';
 
 const WAITING = /^Waiting for a turn to run the tests/m;
 const GAVE_UP = /Gave up this run's place in the queue after waiting .* for a turn to run the tests/;
@@ -21,7 +22,7 @@ async function until(cond, what) {
   }
 }
 const envWith = ms => ({ ...baseEnv, SPECK_TURN_WAIT_MS: String(ms) });
-const speck = (cwd, ms, ...a) => spawnSync(process.execPath, [CLI, ...a], { cwd, encoding: 'utf8', env: envWith(ms) });
+const speck = (cwd, ms, ...a) => speckSetup(cwd, envWith(ms), a);
 function speckAsync(cwd, ms, ...a) {
   const child = spawn(process.execPath, [CLI, ...a], { cwd, env: envWith(ms) });
   const out = { stdout: '', stderr: '' };

@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { CLI, env } from './support/run.mjs';
+import { env } from './support/run.mjs';
+import { speck as inProcess } from './support/cli.mjs';
 
 // ---------- 0123: bring an old speck section in AGENTS.md up to date ----------
 
@@ -16,7 +17,7 @@ function repo(agents) {
   spawnSync('git', ['init', '-q', '-b', 'main'], { cwd: dir, env });
   if (agents !== undefined) fs.writeFileSync(path.join(dir, 'AGENTS.md'), agents);
   const init = () => {
-    const res = spawnSync(process.execPath, [CLI, 'init', '--skip-checks'], { cwd: dir, encoding: 'utf8', env });
+    const res = inProcess(dir, env, 'init', '--skip-checks');
     assert.equal(res.status, 0, res.stderr);
     return res.stdout;
   };

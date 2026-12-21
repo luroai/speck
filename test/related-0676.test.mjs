@@ -11,12 +11,13 @@ import { ROOT } from './support/panel.mjs';
 import { repo, write } from './support/related.mjs';
 import { nextRunFiles, summariseTap } from '../scripts/tap.mjs';
 import { NEXT_RUN } from '../scripts/turns.mjs';
+import { speckSetup } from './support/cli.mjs';
 
 const BRIEF = fs.readFileSync(path.join(ROOT, 'docs', 'brief.md'), 'utf8');
 
 // Without node --test's own marker, so the tests speck runs report TAP as they would for a build.
 const env = Object.fromEntries(Object.entries(shipEnv).filter(([k]) => k !== 'NODE_TEST_CONTEXT'));
-const speck = (cwd, ...a) => spawnSync(process.execPath, [CLI, ...a], { cwd, encoding: 'utf8', env });
+const speck = (cwd, ...a) => speckSetup(cwd, env, a);
 
 const PASS = "import { test } from 'node:test';\ntest('fine', () => {});\n";
 const FAIL = "import { test } from 'node:test';\ntest('broken', () => { throw new Error('no'); });\n";

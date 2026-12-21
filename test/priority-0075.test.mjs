@@ -5,14 +5,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { fakePage, items, queueRows } from './support/panel.mjs';
 import { runRepo } from './support/run.mjs';
 import { ORDER_CASES, runUntilLaunched } from './support/quick-run.mjs';
+import { speck as inProcess } from './support/cli.mjs';
 
 // ---------- 0075: treat a ticket with no priority the same everywhere ----------
 
-const CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'speck.mjs');
 const env = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
 const good = `## Problem\nUsers cannot export.\n## Outcome\nUsers can export CSV.\n## Acceptance criteria\n1. Export button downloads a CSV.\n## Out of scope\n- PDF export\n`;
 // The three ways to have no priority: no line, a bare `priority:` and `priority: ""`.
@@ -21,7 +20,7 @@ const NONE = { missing: null, bare: 'priority:', quoted: 'priority: ""' };
 // A repo with speck installed and the given tickets: [id, status, priority line or null], written by hand.
 function repo(tickets) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'speck-prio-')));
-  const run = (...a) => spawnSync(process.execPath, [CLI, ...a], { cwd: dir, encoding: 'utf8', env });
+  const run = (...a) => inProcess(dir, env, ...a);
   spawnSync('git', ['init', '-q', '-b', 'main'], { cwd: dir });
   assert.equal(run('init', '--skip-checks').status, 0);
   fs.mkdirSync(path.join(dir, 'speck', 'tickets'), { recursive: true });
@@ -136,6 +135,6 @@ test('0075 AC4: the panel shows no priority tag for each of the three forms', as
 });
 
 test('0075 AC3: speck help says priority "" clears it', () => {
-  const out = spawnSync(process.execPath, [CLI, 'help'], { encoding: 'utf8' });
+  const out = inProcess(process.cwd(), process.env, 'help');
   assert.match(out.stdout + out.stderr, /speck set <id> <field> <value> .*priority "" clears it/);
 });

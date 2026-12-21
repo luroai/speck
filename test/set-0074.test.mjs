@@ -5,18 +5,17 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { speck as inProcess } from './support/cli.mjs';
 
 // ---------- 0074: speck set writes values that read back exactly as given ----------
 
-const CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'speck.mjs');
 const VALUES = ['It\'s fine', 'A \'quoted\' word', 'Say "hi" now', 'Ends with a quote\'', 'Tom\'s and Ann\'s', 'plain title'];
 const body = `## Problem\nUsers cannot export.\n## Outcome\nUsers can export CSV.\n## Acceptance criteria\n1. Export button downloads a CSV.\n## Out of scope\n- PDF export\n`;
 
 // A fresh repo with one ticket made from the template, with a filled-in body so it can pass lint.
 function repo() {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'speck-set-')));
-  const run = (...a) => spawnSync(process.execPath, [CLI, ...a], { cwd: dir, encoding: 'utf8' });
+  const run = (...a) => inProcess(dir, process.env, ...a);
   spawnSync('git', ['init', '-q'], { cwd: dir });
   assert.equal(run('init', '--skip-checks').status, 0);
   const file = path.join(dir, run('new', 'Placeholder').stdout.trim());

@@ -8,6 +8,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { parseTicket, setField } from '../scripts/speck.mjs';
 import { CLI, good, gitEnv } from './support/speck.mjs';
 import { copied } from './support/copy.mjs';
+import { speck as inProcess } from './support/cli.mjs';
 
 // A speck repo, or with `title`, a copy of one holding that ticket as add() writes it, with its path as `p`: set up once
 // per title, and copied for each call (0429).
@@ -21,7 +22,7 @@ function cancelRepo(title) {
   return cancelRepoIn(fs.mkdtempSync(path.join(os.tmpdir(), 'speck-cancel-')), env);
 }
 function cancelRepoIn(dir, env, setUp = true) {
-  const run = (...a) => spawnSync(process.execPath, [CLI, ...a], { cwd: dir, encoding: 'utf8', env });
+  const run = (...a) => inProcess(dir, env, ...a);
   // The same, without blocking the file's other work while it runs (0429).
   const runAsync = (...a) => new Promise(resolve => {
     const c = spawn(process.execPath, [CLI, ...a], { cwd: dir, env });

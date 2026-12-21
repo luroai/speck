@@ -5,13 +5,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { CLI, env, gIn } from './support/ship.mjs';
+import { env, gIn } from './support/ship.mjs';
 import { RETRY_NOTE } from '../scripts/tap.mjs';
+import { speckSetup } from './support/cli.mjs';
 
 // Without NODE_TEST_CONTEXT, so the node --test runs these start report to them rather than to this file's run.
 const { NODE_TEST_CONTEXT, ...plain } = env; // eslint-disable-line no-unused-vars
-const speck = (cwd, args) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', env: plain });
+const speck = (cwd, args) => speckSetup(cwd, plain, args);
 const noTrace = res => assert.doesNotMatch(res.stderr, /^\s+at /m, 'no stack trace');
 
 // A folder outside the repo whose files count each test file's runs.

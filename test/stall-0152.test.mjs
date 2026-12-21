@@ -5,16 +5,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { shipRepo, CLI, env, gIn } from './support/ship.mjs';
+import { shipRepo, env, gIn } from './support/ship.mjs';
 import { testStallMs } from '../scripts/turns.mjs';
 import { hasStopped } from './support/stopped.mjs';
+import { speckSetup } from './support/cli.mjs';
 
 // speck's own tests can't wait minutes for a stall, so they set it in milliseconds.
 const STALL_MS = 1500;
 const fast = { ...env, SPECK_STALL_MS: String(STALL_MS) };
 const noTrace = res => assert.doesNotMatch(res.stderr, /^\s+at /m, 'no stack trace');
-const speck = (cwd, ...a) => spawnSync(process.execPath, [CLI, ...a], { cwd, encoding: 'utf8', env: fast, timeout: 60000 });
+const speck = (cwd, ...a) => speckSetup(cwd, fast, a, { timeout: 60000 });
 const STALLED = /The tests stalled: no output for 1\.5 seconds/;
 const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 

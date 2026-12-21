@@ -5,11 +5,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { speck as inProcess } from './support/cli.mjs';
 
 // ---------- 0083: speck lint warns when a ticket contains your home folder's path ----------
 
-const CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'speck.mjs');
 const body = `## Problem\nUsers cannot export.\n## Outcome\nUsers can export CSV.\n## Acceptance criteria\n1. Export button downloads a CSV.\n## Out of scope\n- PDF export\n## Notes\n`;
 
 // A fresh repo with one lint-clean ticket. Every command runs with HOME set to `home` (a fake home folder by default,
@@ -21,7 +20,7 @@ function repo() {
     // Setting ready commits the ticket on main (0108), so git needs an identity without the real home folder.
     const env = { ...process.env, HOME: home, USERPROFILE: home, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
     if (home === null) { delete env.HOME; delete env.USERPROFILE; }
-    return spawnSync(process.execPath, [CLI, ...args], { cwd: dir, encoding: 'utf8', env });
+    return inProcess(dir, env, ...args);
   };
   spawnSync('git', ['init', '-q', '-b', 'main'], { cwd: dir });
   assert.equal(run(['init', '--skip-checks']).status, 0);

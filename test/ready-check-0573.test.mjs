@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { ROOT, CLI, gitEnv, fakePage, full, click, items, top } from './support/panel.mjs';
+import { ROOT, gitEnv, fakePage, full, click, items, top } from './support/panel.mjs';
+import { speck as inProcess } from './support/cli.mjs';
 
 // ---------- 0573: speck calls the check that a ticket is ready to build the ready check ----------
 
@@ -13,7 +14,7 @@ import { ROOT, CLI, gitEnv, fakePage, full, click, items, top } from './support/
 function repo() {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'speck-check-')));
   const env = { ...process.env, ...gitEnv };
-  const run = (...args) => spawnSync(process.execPath, [CLI, ...args], { cwd: dir, encoding: 'utf8', env });
+  const run = (...args) => inProcess(dir, env, ...args);
   spawnSync('git', ['init', '-q', '-b', 'main'], { cwd: dir });
   assert.equal(run('init', '--skip-checks').status, 0);
   run('new', 'Export bookings');

@@ -8,6 +8,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { osFacts, nodeFacts, suggestCommands } from '../scripts/detect.mjs';
+import { speck as inProcess } from './support/cli.mjs';
 
 // ---------- 0086: speck detect reports the facts setup needs as JSON ----------
 
@@ -31,7 +32,7 @@ const home = () => tmp('speck-home-');
 const envFor = (bin, h = home()) => ({ ...process.env, PATH: bin, HOME: h, XDG_CONFIG_HOME: h, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: path.join(h, '.gitconfig') });
 
 function detect(dir, { bin = fakeBin(), env } = {}) {
-  const r = spawnSync(process.execPath, [CLI, 'detect'], { cwd: dir, encoding: 'utf8', env: env || envFor(bin) });
+  const r = inProcess(dir, env || envFor(bin), 'detect');
   return { ...r, json: (() => { try { return JSON.parse(r.stdout); } catch { return undefined; } })() };
 }
 
@@ -120,7 +121,7 @@ test('0086 AC1: the package runs detect through its speck bin, as npx does befor
 });
 
 test('0086 AC1: detect is listed in the help', () => {
-  const r = spawnSync(process.execPath, [CLI, 'help'], { encoding: 'utf8' });
+  const r = inProcess(process.cwd(), process.env, 'help');
   assert.match(r.stdout, /speck detect\s+\S/);
 });
 

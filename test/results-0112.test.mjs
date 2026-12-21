@@ -5,11 +5,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { shipRepo, CLI, env, gIn } from './support/ship.mjs';
+import { shipRepo, env, gIn } from './support/ship.mjs';
+import { speckSetup } from './support/cli.mjs';
 
 const noTrace = res => assert.doesNotMatch(res.stderr, /^\s+at /m, 'no stack trace');
-const speck = (cwd, ...a) => spawnSync(process.execPath, [CLI, ...a], { cwd, encoding: 'utf8', env });
+const speck = (cwd, ...a) => speckSetup(cwd, env, a);
 const REUSED = /^Reusing the test result/m;
 
 // A test command that counts its runs in a file outside the repo, then prints `say` and exits with `code`.

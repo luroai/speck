@@ -7,6 +7,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { ROOT, CLI, env, good, fm } from './support/run.mjs';
 import { validateVerdict, ticketRounds } from '../scripts/speck.mjs';
+import { speck as inProcess } from './support/cli.mjs';
 
 // ---------- 0068: remove product.md so the code is the only source of truth ----------
 
@@ -16,7 +17,7 @@ const verdict = { verdict: 'changes_requested', criteria: [{ id: 1, status: 'pas
 function repo() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'speck-'));
   const g = (...a) => spawnSync('git', a, { cwd: dir, encoding: 'utf8', env });
-  const run = (...a) => spawnSync(process.execPath, [CLI, ...a], { cwd: dir, encoding: 'utf8', env });
+  const run = (...a) => inProcess(dir, env, ...a);
   g('init', '-q', '-b', 'main');
   return { dir, g, run, at: p => path.join(dir, p) };
 }

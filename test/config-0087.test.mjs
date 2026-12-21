@@ -7,11 +7,11 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { loadConfig } from '../scripts/core.mjs';
+import { speck as inProcess } from './support/cli.mjs';
 
 // ---------- 0087: speck config set changes one setting safely ----------
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CLI = path.join(ROOT, 'scripts', 'speck.mjs');
 const TEMPLATE = fs.readFileSync(path.join(ROOT, 'templates', 'config.yml'), 'utf8');
 
 // A fresh folder with speck/config.yml holding the given text (the template by default), in a git repo.
@@ -22,7 +22,7 @@ function repo(text = TEMPLATE) {
   const file = path.join(dir, 'speck', 'config.yml');
   return {
     dir, file,
-    run: (...a) => spawnSync(process.execPath, [CLI, 'config', 'set', '--repo', ...a], { cwd: dir, encoding: 'utf8' }),
+    run: (...a) => inProcess(dir, process.env, 'config', 'set', '--repo', ...a),
     read: () => fs.readFileSync(file, 'utf8'),
     cfg: () => loadConfig(dir),
   };
@@ -166,7 +166,7 @@ test('0087 AC3: the usage is shown when the key or value is missing', () => {
     assert.equal(out.status, 1);
     assert.match(out.stderr, /Usage: speck config set <key> <value>/);
   }
-  const other = spawnSync(process.execPath, [CLI, 'config', 'get', 'auto_ship'], { cwd: r.dir, encoding: 'utf8' });
+  const other = inProcess(r.dir, process.env, 'config', 'get', 'auto_ship');
   assert.equal(other.status, 1);
   assert.match(other.stderr, /Usage: speck config set <key> <value>/);
   assert.equal(r.read(), TEMPLATE);
@@ -256,7 +256,7 @@ test('0087 AC5: without speck/config.yml it says to run speck init and changes n
 });
 
 test('0087: speck help lists config set', () => {
-  const out = spawnSync(process.execPath, [CLI, 'help'], { encoding: 'utf8' });
+  const out = inProcess(process.cwd(), process.env, 'help');
   assert.match(out.stdout, /speck config set <key> <value>/);
 });
 
