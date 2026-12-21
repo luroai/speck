@@ -1,5 +1,38 @@
 # Changelog
 
+## 1.12.0 · 21 December 2026
+
+What's new since 1.11.0. A minor release about running several builds on one machine. Test runs from every project on the machine can now share its cores rather than each taking all of them, so builds going at once stop slowing each other down and stop failing tests that only fail on a busy machine. A ship that can't merge says so straight away, an approved task can ship by itself if you let it, and an initiative's owner can use its standing approval when it triages the inbox. Costs speck works out itself are still estimates at API list prices.
+
+### Getting started
+
+- Install this release with `npx github:luroai/speck#v1.12.0 init`.
+
+### Sharing the machine's test workers
+
+- Put `{workers}` in a test command, `commands.test`, `commands.test_full` or `commands.test_files`, where it says how many test files or processes to run at once, such as `node --test --test-concurrency={workers} {files}`, `vitest run --maxWorkers={workers}` or `pytest -n {workers}`. Each run then takes a share of the machine's test workers, and `{workers}` stands for how many it got.
+- Every such run, in every project of yours on the machine, draws on one budget, so the runs going at once never start more test processes together than the machine has cores for. The budget is one fewer than the machine's cores, or `machine_test_workers` when you set it with `speck config set machine_test_workers <number>`, which is saved in your home folder for every project and changes nothing in the repo. `speck config show` lists it.
+- A `speck test --files` or `--related` run of up to 40 test files, such as a build's check of its own files, is a small run: it takes a few workers, and a fifth of the budget, rounded down, is always kept back for small runs, so a build's check never waits behind a whole suite. A suite, or a run of many files, is a big run: it takes what's free of the rest once that's at least half of it, a ship's first, so one runs at a time, or two with half each. The full suite `speck run` runs on the base branch takes half a big run's share, so a ship or a build can run beside it.
+- A run that has to wait says once how many workers it needs and which runs hold them, and each run says how many it got when it starts. A share held by a run that has died is freed.
+- A test command with `{workers}` takes a share instead of a turn, so `max_parallel_tests` and `machine_parallel_tests` don't hold it back. A command without it takes a turn as before, and nothing changes until you add it.
+
+### Shipping
+
+- A ship whose merge into the base branch conflicts now refuses at the merge, without running the tests on the ticket's branch first. The tests run once the ticket comes back with the conflicts resolved.
+
+### Tasks that ship by themselves
+
+- `auto_ship_tasks`, off by default, lets `auto_ship` cover a task as it does a code ticket: a task the reviewer approved then ships without you reading its result first. Every other reason a ticket waits for you still applies. Off, or missing from an older `speck/config.yml`, a task waits for you as before.
+
+### An owner's triage
+
+- When an initiative's owner triages the ideas inbox in a round, the triage steps in `/speck-ticket` now say it sets the drafts it wrote ready with `speck owner ready` when its initiative has a standing approval, as the owner's own instructions already did. Without one, it still sets none ready.
+
+### Prices
+
+- The shipped price table has been refreshed with this release's rates, taken on 21 December 2026.
+
+
 ## 1.11.0 · 20 December 2026
 
 What's new since 1.10.0. A minor release that lets an initiative move while you're away. An initiative can be standing work with no end, and can have an owner: an agent speck starts in rounds to read what shipped and write the next tickets. With a standing approval you give it, the owner sets those tickets ready itself, within limits, a budget and the hours you choose. Every setting can be changed with one command or in the full-screen board. Costs speck works out itself are still estimates at API list prices.
