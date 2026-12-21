@@ -51,6 +51,7 @@ speck is ready to be released as 1.12.0.
 - In two runs of the full suite on `6ef30252`, one test failed in each and passed in the other, and each passes when its file runs alone: `test/build-log-0176.test.mjs` (AC1, a timing) and `test/panel-0476.test.mjs` (AC2, a swipe's timing).
 - Checked 2026-12-21: `npm run prices` runs `scripts/update-prices.mjs` (`package.json`).
 - Checked 2026-12-21: the `v1.11.0` tag is on the remote at `1912e24a` (`git ls-remote --tags origin v1.11.0`), and `.github/workflows/release.yml` is the release workflow.
+- Failing before this build: none
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
