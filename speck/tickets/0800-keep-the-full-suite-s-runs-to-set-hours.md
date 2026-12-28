@@ -52,6 +52,7 @@ A project can keep the full suite's runs to set hours, such as overnight, so day
 - After a failed night's run, its fix ticket is built and shipped as today, and the next night's run confirms it. Until then the failure doesn't count under Needs you, because no run has had the fix (`ranWithFix` in `scripts/full-fix.mjs`).
 - If `speck run` is off for the whole span, that night has no run, and the next one covers it.
 - Once this is released, the project that asked for it updates speck and sets `full_suite_hours` to `01:00-06:00`.
+- Failing before this build: none
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
