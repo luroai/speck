@@ -1,7 +1,7 @@
 ---
 id: "0804"
 title: "Fix the full suite failing on main at 5e0663a"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 0              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-28
 started: "2026-12-28T20:44:18.766Z"
+approved: "2026-12-28T20:58:43.148Z"
 
 ---
 # 0804 · Fix the full suite failing on main at 5e0663a
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 The full suite fails on main at commit 5e0663a (5e0663a502d2214538aa267361ff9c4a651f3530). Failing tests:
@@ -61,9 +62,14 @@ To see it, look at the next full run of the checks: these four pass, and far few
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 139,832
+- Elapsed since build started: 14 min
+- Changed lines: 0 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 - Follow-ups:
   - Skipped as a duplicate: "0622 AC1 AC2 AC3: a build that hit the limit while speck run was off…" (test/usage-limit-0622.test.mjs) is unsteady on main, already named in speck/ideas/2026-11-11-keep-speck-run-s-tests-off-your-real-agents.md and speck/ideas/done/2026-11-10-steady-the-0622-and-0549-ac1-run-tests-under-load.md (0689, done). New detail: it failed 4 of 12 runs of its file on main at 3b6e3be, at a load of about 7 on this machine. Two builds start together once the limit passes, and the test expects the resumed one's call to be recorded first.
