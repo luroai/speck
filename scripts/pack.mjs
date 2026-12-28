@@ -4,7 +4,8 @@ import { RISKY, SpeckError, sh, git, findRepoRoot, loadConfig, findTicket, parse
 import { ticketsRounds, NO_INSPECT, mergeRun, ordinaryRounds } from './review.mjs';
 import { picturesLines, panelPictures } from './pictures.mjs';
 import { documentLines, panelDocuments } from './output.mjs';
-import { criteriaChange, criteriaChangedLines } from './criteria-changed.mjs';
+import { criteriaChange, criteriaChangedLines, criteriaDecided } from './criteria-changed.mjs';
+import { autoShipBlocker } from './ship.mjs';
 import { unreceiptedRounds } from './receipts.mjs';
 import { standInWords } from './review-stand-in.mjs';
 import { leftChecks } from './app-check.mjs';
@@ -99,6 +100,12 @@ function receiptLines(repo, t, all, plain) {
     : `⚠️ No matching review receipt for ${list}: not recorded by speck's own run of the reviewer, or changed in the ticket since`];
 }
 
+// The Criteria changed part (0565). 0802: with whether the ticket ships by itself all the same.
+function criteriaLines(repo, cfg, t) {
+  const change = criteriaChange(repo, cfg, t.fm.id), decided = change !== null && criteriaDecided(repo, cfg, t);
+  return criteriaChangedLines(change, { decided, ships: decided && autoShipBlocker(repo, cfg, t.fm.id, t) === '' });
+}
+
 // What reviewPack and plainPack refuse with for a ticket that has no review rounds, so the panel can tell it apart.
 export const NO_ROUNDS = 'No review rounds recorded.';
 
@@ -125,7 +132,7 @@ export function reviewPack(repo, id, { pictures = true, documents = true } = {})
     '', `**Summary:** ${v.summary}`,
     ...leftLines(t),
     ...documentLines(repo, t, { links: documents }), // 0359: a task's result first, before the criteria
-    ...criteriaChangedLines(criteriaChange(repo, cfg, t.fm.id)), // 0565
+    ...criteriaLines(repo, cfg, t), // 0565
     '', '### Acceptance criteria', '| # | Criterion | Result | Evidence |', '|---|---|---|---|',
     ...v.criteria.map(c => `| ${c.id} | ${(ac[c.id - 1] || '').replace(/^\d+\.\s+/, '').replace(/\|/g, '\\|')} | ${icon[c.status] || c.status} | ${c.evidence.replace(/\n/g, ' ').replace(/\|/g, '\\|')} |`),
     ...(pictures ? picturesLines(repo, t.fm.id) : []),
@@ -186,7 +193,7 @@ export function plainPack(repo, id) {
     '', '### In plain words', sectionText(t, 'in plain words') || "The builder didn't write this change up in plain words.",
     '', '### Did it do what was asked?',
     ...ac.map((c, i) => `${i + 1}. ${label[v.criteria.find(x => x.id === i + 1)?.status] || label.unclear}: ${c.replace(/^\d+\.\s+/, '')}`),
-    ...criteriaChangedLines(criteriaChange(repo, cfg, t.fm.id)), // 0565: after the list, which stays in the order 0131 gives it
+    ...criteriaLines(repo, cfg, t), // 0565: after the list, which stays in the order 0131 gives it
   ].join('\n');
 }
 

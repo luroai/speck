@@ -16,7 +16,7 @@ import { cmdDiffstat } from './diffstat.mjs';
 import { cmdClose, commitTicketOnly } from './close.mjs';
 import { SKILL_DIRS, cmdDoctor, cmdInit } from './install.mjs';
 import { cmdShip, shipState, autoShipWhyNot, receiptWhyNot } from './ship.mjs';
-import { criteriaText, criteriaChange, criteriaChanges, shippedCriteriaChanged } from './criteria-changed.mjs';
+import { criteriaText, criteriaChange, criteriaChanges, criteriaDecided, shippedCriteriaChanged } from './criteria-changed.mjs';
 import { cmdMergeCheck } from './merge-check.mjs';
 import { cmdDetect } from './detect.mjs';
 import { cmdKeys } from './keys.mjs'; import { cmdLogins } from './logins.mjs'; // 0635
@@ -383,8 +383,8 @@ export function statusData(repo) {
     const after = Array.isArray(t.fm.after) ? t.fm.after : [];
     const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
     const builtOn = ['done', 'cancelled'].includes(t.fm.status) ? null : builtOnWaiting(repo, cfg, t.fm), shipsAfter = builtOn && !builtOn.cancelled ? builtOn.id : '', waiting_on = after.filter(id => !done.has(padId(id))); // 0674
-    const criteria_change = ['done', 'cancelled'].includes(t.fm.status) ? null : criteriaChange(t.at || repo, cfg, t.fm.id), criteria_changed = criteria_change !== null; // 0565
-    const shipsWhyNot = autoShipWhyNot(cfg, padId(t.fm.id), t.fm.risk, ticketRounds(t.raw).rounds, ticketKind(t), changesPending(t.raw, ticketRounds(t.raw).rounds).length > 0, criteria_changed, ['done', 'cancelled'].includes(t.fm.status) ? '' : () => receiptWhyNot(repo, t.fm.id, ticketRounds(t.raw).rounds), leftChecks(t.sections.notes), builtOn ?? ''); // 0629. 0679. 0674
+    const criteria_change = ['done', 'cancelled'].includes(t.fm.status) ? null : criteriaChange(t.at || repo, cfg, t.fm.id), criteria_changed = criteria_change !== null, criteria_decided = criteria_changed && criteriaDecided(t.at || repo, cfg, t); // 0565, 0802
+    const shipsWhyNot = autoShipWhyNot(cfg, padId(t.fm.id), t.fm.risk, ticketRounds(t.raw).rounds, ticketKind(t), changesPending(t.raw, ticketRounds(t.raw).rounds).length > 0, criteria_changed && !criteria_decided, ['done', 'cancelled'].includes(t.fm.status) ? '' : () => receiptWhyNot(repo, t.fm.id, ticketRounds(t.raw).rounds), leftChecks(t.sections.notes), builtOn ?? ''); // 0629. 0679. 0674
     const stop = inHand(t) ? buildStop(runs, t.fm.id) : null, builder = builderSpent(runs, t.fm.id), watch = watchSpent(runs, t.fm.id), delegated = delegatedSpent(runs, t.fm.id);
     return withAppCheck(cfg, watchAgent, withForeman(t, fixing, { // 0317
       ...t.fm,
@@ -418,6 +418,7 @@ export function statusData(repo) {
       auto_ship_why: shipsWhyNot, // 0583: why it won't ship by itself, or nothing when it will
       criteria_passed: criteriaPassed(ticketRounds(t.raw).rounds), // 0583: the ticks in its full view
       criteria_changed,
+      criteria_decided: ['done', 'cancelled'].includes(t.fm.status) ? null : criteria_decided, // 0802: whether a recorded decision covers the change, so it doesn't stop auto-ship. null once its branch has gone
       criteria_changes: criteriaChanges(criteria_change), // 0588: what each was when it was set ready and is now, or null
       rounds: ticketRounds(t.raw).rounds.map(r => ({
         round: r?.meta?.round ?? null,

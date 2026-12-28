@@ -685,13 +685,15 @@ const calloutHead = items => `I ${criteriaSaid(items)} while building`;
 const wasNow = (label, text) => el('div', 'was-now', null, el('span', 'label', label),
   typeof text === 'string' && text !== '' ? el('div', 'md', null, ...mdBlocks(markdown(text))) : el('div', 'md', '(none)'));
 // 0588: above its facts, on a ticket whose criteria changed: speck's face, sheepish, what changed and that it won't ship by itself.
+// 0802: or, when a recorded decision covers the change, that it still does, if nothing else stops it.
 function criteriaCallout(t) {
   if (t.criteria_changed !== true) return null;
   const items = changesOf(t);
   const face = globalThis.SpeckFace ? SpeckFace.draw({ mood: SpeckMood.beside(t, 'watching'), size: 40, label: `${speckCalled()}, sheepish` }) : null;
   return el('div', 'criteria-callout', null, face, el('div', 'callout-body', null, el('div', 'callout-head', calloutHead(items)),
     ...items.map(c => el('div', 'callout-change', null, Number.isInteger(c.n) ? el('div', 'callout-n', `Criterion ${c.n}${c.change === 'changed' ? '' : ` · ${c.change}`}`) : null, wasNow('Was', c.before), wasNow('Now', c.now))),
-    el('div', 'callout-line', "It won't ship by itself: it waits for you to ship it because a criterion changed since it was set ready.")));
+    el('div', 'callout-line', t.criteria_decided !== true ? "It won't ship by itself: it waits for you to ship it because a criterion changed since it was set ready."
+      : `It changed after a recorded decision to go with a recommendation${t.auto_ship === true ? ", so it still ships by itself once it's approved." : '.'}`)));
 }
 // 0465, 0583: the track and facts, by the list the ticket is in, and (0467) its dependency box. 0588: the callout between them.
 function paneSteps(t) {
@@ -843,6 +845,9 @@ const decidedFace = (mood, size) => (globalThis.SpeckFace ? SpeckFace.draw({ moo
 function decidedChanged(d) {
   if (d.criteria_changed !== true) return null;
   const t = list(state.tickets).find(x => x && String(x.id) === String(d.id));
+  // 0802: a decided change doesn't make it wait, and a shipped one's status (null) can't say whether it did.
+  if (t?.criteria_decided === true) return `I ${criteriaSaid(changesOf(t))} after a recorded decision${t.auto_ship === true ? ', so this one still ships by itself.' : '.'}`;
+  if (t?.criteria_decided === null) return `I ${criteriaSaid(changesOf(t))}.`;
   const end = t?.status === 'done' ? ', so this one waited for you at Ship.' : t?.status === 'cancelled' ? '.' : ', so this one waits for you at Ship.';
   return `I ${criteriaSaid(changesOf(t || {}))}${end}`;
 }

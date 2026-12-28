@@ -50,6 +50,8 @@ With `watch: decide`, a low-risk ticket whose criteria changed because of a reco
 - Relies on nothing outside this repo.
 - Overlap check, 28 December 2026: 0565 (done) set the rule this changes. No open ticket or idea covers it.
 - Failing before this build: not checked
+- Self-check: the panel's row, callout and Decided for you line, the README and the build skill also said a changed ticket always waits, so they now say when it doesn't.
+- Pictures: none, because no browser is installed on this machine for a real page (no Chromium, Chrome or Playwright). The change to the panel is wording only.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
