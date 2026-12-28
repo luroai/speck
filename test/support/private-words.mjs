@@ -4,10 +4,15 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { projectName, wordsInProject } from '../../scripts/private-words.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 export const privateWordsFile = (home = os.homedir()) => path.join(home, '.config', 'speck', 'private-words');
 
-// One word per line. Blank lines and lines starting with # are skipped. A missing file lists no words.
+// The words that apply to speck's own repo (0782), as written: one per line, with blank lines and lines starting with #
+// skipped. A missing file lists no words.
 export function readPrivateWords(home = os.homedir()) {
   let text;
   try { text = fs.readFileSync(privateWordsFile(home), 'utf8'); }
@@ -15,7 +20,7 @@ export function readPrivateWords(home = os.homedir()) {
     if (e.code === 'ENOENT' || e.code === 'ENOTDIR') return [];
     throw new Error(`Can't read ${privateWordsFile(home)} (${e.code}). Make it a readable file, or remove it to skip the check.`);
   }
-  return text.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+  return wordsInProject(text, projectName(ROOT));
 }
 
 // Tracked files outside speck/ that contain any of the words (case-insensitive, literal). Files under speck/ are

@@ -23,15 +23,17 @@ function machineProblem(key, v) {
   return typeof v === 'string' ? null : ['text', '<value>'];
 }
 
+// The repo's main checkout, whichever of its worktrees `repo` is, looked up once for each.
 const mainCheckouts = new Map();
-export function machineConfigFile(repo) {
+export function mainCheckoutOf(repo) {
   if (!mainCheckouts.has(repo)) {
     let main = repo;
     try { main = worktreeList(repo)[0]?.path || repo; } catch { /* not a git checkout: this one */ }
     mainCheckouts.set(repo, main);
   }
-  return path.join(mainCheckouts.get(repo), 'speck', '.cache', 'machine', 'config.yml');
+  return mainCheckouts.get(repo);
 }
+export const machineConfigFile = repo => path.join(mainCheckoutOf(repo), 'speck', '.cache', 'machine', 'config.yml');
 
 // This machine's values, as written in its file: only the settings it can hold, and {} when there's no file.
 // 0487: an old name is read as its new one, so the next save writes only the new name.

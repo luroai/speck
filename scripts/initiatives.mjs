@@ -63,7 +63,7 @@ export function readInitiatives(repo) {
 export const ticketInitiative = fm => text(fm?.initiative);
 
 // The repo a ticket's file is in: the folder above speck/tickets/ or speck/tickets/done/.
-function repoOf(file) {
+export function repoOf(file) {
   const dir = path.dirname(file);
   return path.resolve(path.basename(dir) === 'done' ? path.dirname(dir) : dir, '..', '..');
 }
