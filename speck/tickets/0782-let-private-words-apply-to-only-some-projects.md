@@ -44,6 +44,7 @@ A private word can be limited to the projects it's private in, so no project nee
 - Found 2026-11-28: another project had a local edit to `privateWordList` with the comment "Re-apply after each speck update"; the 1.8.0 update overwrote it and its own fix ticket put it back.
 - `privateWordList(repo)` in `scripts/private-words.mjs` reads the file; `test/luro-0082.test.mjs` reads it for speck's own repo, which keeps every word that applies to speck.
 - Once shipped, the user can put that project's name under `[speck]` and the other project can drop its local edit.
+- Failing before this build: 0585 AC4: at 320 px wide a row is at least 44 px tall and a long title is cut off on one line (0599); 0586 AC4: at 320 px wide each row is at least 44 px tall, long titles are cut off on one line (0599), and an empty lane shows the real face; 0587 AC4: at 320 px wide each row is at least 44 px tall, long titles are cut off on one line (0599), and the tiles fit; 0599 AC1, AC3, AC4: at 320 and 1280 px, every closed row is one title line and one details line; an open one wraps. (The recorded output is cut short, so the names come from fix ticket 0804, made for the same commit's failed run.)
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
