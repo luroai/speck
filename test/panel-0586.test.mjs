@@ -1,7 +1,7 @@
 import './support/tmp.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { T, boardPage, fakePage, click, items, notes, top, panelRepo, freePort, startPanel, stop, browserPage } from './support/panel.mjs';
+import { T, boardPage, fakePage, click, items, notes, top, panelRepo, freePort, startPanel, stop, browserPage, findChrome } from './support/panel.mjs';
 
 const note = (name, status, extra = '', captured = '2026-10-20') => ({ path: `speck/ideas/${name}.md`, title: name, status,
   body: `# ${name}\n\nCaptured: ${captured} · Status: ${status}\n${extra}\n## What\nThe whole text of ${name}.\n` });
@@ -140,7 +140,7 @@ test('0586 AC3: a lane with something in it has no sleeping speck', async () => 
   for (const box of ['shaping', 'capture']) assert.equal(face(p, p.byId(box)), undefined);
 });
 
-test('0586 AC4: at 320 px wide each row is at least 44 px tall, long titles are cut off on one line (0599), and an empty lane shows the real face', async () => {
+test('0586 AC4: at 320 px wide each row is at least 44 px tall, long titles are cut off on one line (0599), and an empty lane shows the real face', { skip: findChrome() ? false : 'no Chromium found: set SPECK_TEST_CHROME to run it' }, async () => {
   const r = panelRepo();
   const panel = await startPanel(r.dir, ['--port', String(await freePort())]);
   const b = await browserPage('about:blank');

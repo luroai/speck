@@ -1,7 +1,7 @@
 import './support/tmp.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { T, round, boardPage, items, notes, top, shippedRows, panelRepo, freePort, startPanel, stop, browserPage, openLane } from './support/panel.mjs';
+import { T, round, boardPage, items, notes, top, shippedRows, panelRepo, freePort, startPanel, stop, browserPage, findChrome, openLane } from './support/panel.mjs';
 
 const LONG = 'A ticket whose title is long enough that it never fits on one line of the panel at all, however wide the window is, because it keeps going and going well past any sensible length for a title';
 const SHORT = 'Short';
@@ -53,7 +53,7 @@ const ROWS = sel => `(async () => {
 })()`;
 const LANES = [['capture', '#capture .item:not(.open) .head'], ['plan', '#shaping .item:not(.open) .head'], ['build', '#queue .q .top'], ['shipped', '#shipped tr']];
 
-test('0599 AC1, AC3, AC4: at 320 and 1280 px, every closed row is one title line and one details line; an open one wraps', async () => {
+test('0599 AC1, AC3, AC4: at 320 and 1280 px, every closed row is one title line and one details line; an open one wraps', { skip: findChrome() ? false : 'no Chromium found: set SPECK_TEST_CHROME to run it' }, async () => {
   const panel = await startPanel(panelRepo().dir, ['--port', String(await freePort())]);
   const b = await browserPage('about:blank');
   const stub = `(() => { const real = window.fetch.bind(window); const json = b => new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } });
