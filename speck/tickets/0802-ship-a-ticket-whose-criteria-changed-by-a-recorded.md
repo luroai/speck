@@ -56,7 +56,11 @@ With `watch: decide`, a low-risk ticket whose criteria changed because of a reco
 - speck (2026-12-28 21:01 UTC) told you: Nothing is stuck, and you don't need to do anything. The build worked for 33 minutes, about 28 of them waiting for or running tests while other test runs shared the machine. It then sat stopped for 16 minutes, until the Codex reviewer's usage limit reset at 20:51 UTC and a build slot came free. It resumed at 21:00 UTC and started its first review round. The 48 minutes counts that stop as build time. Why: The logs show one 8-minute wait for a turn to run the tests, one test run cut off by a 10-minute time limit and a full rerun of about 10 minutes, then the stop from 20:44 to 21:00 UTC; the only 4 failing tests also fail on main and already have their own fix ticket, 0804.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+When you let speck make the obvious calls (`watch: decide`), going with a build's recommendation sometimes means correcting what the ticket asks for. Until now, a ticket corrected that way always came back to you to ship. Now, if it's low risk, it ships by itself like any other, as long as the decision was written down before the ticket was changed.
+
+To see it, open such a ticket in the panel or read its review pack: it still shows what each criterion was and is now, and says the ticket still ships by itself. Decided for you still marks the call as one that changed the criteria.
+
+A change nobody decided still waits for you, and so does any ticket that isn't low risk. Nothing changes if you use another `watch` setting. Worth an occasional look at Decided for you, as these tickets no longer stop for you before they ship.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -65,6 +69,8 @@ With `watch: decide`, a low-risk ticket whose criteria changed because of a reco
 <!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
 
 ## Delivery log
+- Follow-up, in the inbox: small test runs can wait for a very long time behind whole suites on an 8-core machine (`speck/ideas/2026-12-28-let-small-test-runs-start-beside-whole-suites.md`).
+- Follow-up, skipped: the four 320 px browser tests that failed here with no browser installed match ticket 0804, which has shipped on main.
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 
 ## Review rounds
