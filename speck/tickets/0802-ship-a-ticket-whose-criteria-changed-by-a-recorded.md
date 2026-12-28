@@ -49,6 +49,7 @@ With `watch: decide`, a low-risk ticket whose criteria changed because of a reco
 - The base branch's own commits merged into the branch aren't the ticket's changes: follow the branch's own line, as `branchStart` does.
 - Relies on nothing outside this repo.
 - Overlap check, 28 December 2026: 0565 (done) set the rule this changes. No open ticket or idea covers it.
+- Failing before this build: not checked
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
