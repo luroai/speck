@@ -1,7 +1,7 @@
 ---
 id: "0805"
 title: "Fix the full suite failing on main at 51ab07f"                # one outcome, no "and"
-status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 0              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -19,11 +19,12 @@ reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low 
 source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-28
+started: "2026-12-28T22:26:44.179Z"
 
 ---
 # 0805 · Fix the full suite failing on main at 51ab07f
 
-**Status:** 📋 ready
+**Status:** 🔨 building
 
 ## Problem
 The full suite fails on main at commit 51ab07f (51ab07f4c5a2d90f7bcc2b13b7e68822cbba385a). Failing tests:
