@@ -1,7 +1,7 @@
 ---
 id: "0782"
 title: "Let private words apply to only some projects"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -22,7 +22,7 @@ started: "2026-12-28T20:45:01.900Z"
 ---
 # 0782 · Let private words apply to only some projects
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 Every word in `~/.config/speck/private-words` applies to every project on the machine. A word kept out of one project, such as another project's name, is all over that other project's own files, so its commits are refused. A project worked round this with a local edit to its `.speck/scripts/private-words.mjs`, which the 1.8.0 update overwrote on 2026-11-26 and broke its main branch's tests.
@@ -49,7 +49,11 @@ A private word can be limited to the projects it's private in, so no project nee
 - speck (2026-12-28 21:16 UTC) told you: Nothing looks stuck, and you don't need to do anything. The code is written and the ticket's own tests pass, but about 20 of the build's minutes went on two runs of the related tests that were each cut off by the 10-minute limit on one command. The first never started, because ticket 0804's tests were using the shared test workers. The second also met that queue, then ran out of time partway through. A third run, started at 21:13 UTC without relying on that limit, is moving. The related run is large, 189 test files, mostly because this ticket changes docs/brief.md, which many tests read. Why: The build's log shows the two runs cut off at 21:03 and 21:13 UTC and the messages about waiting for 0804's workers, and the test output being written since 21:13 had reached about 500 tests by 21:16 with no failures.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+You can now limit a private word to the projects it's private in. In your private words list, add a line with a project's folder name in square brackets, such as `[speck]`, and put the words for that project under it. speck then ignores those words in every other project. Words above the first bracketed line still apply everywhere, so a list you don't change works as before.
+
+To see it, put a made-up word under another project's name, then commit a file holding it here: the commit goes through. Move the word under this project's name and the same commit is refused.
+
+Keep an eye on spelling: words under a name that matches no project folder aren't checked anywhere. Each project also needs this version of speck before it understands the bracketed lines. An older version still applies every word everywhere, and treats the bracketed line itself as a word.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -58,4 +62,82 @@ A private word can be limited to the projects it's private in, so no project nee
 <!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
 
 ## Delivery log
+- Follow-ups: none. The tests failing on the base branch before this build are covered by fix ticket 0804.
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "5c0c758752735e622e155534c6fc3e1ee17cee34",
+    "session": "fresh",
+    "thread_id": "01a2be9b-46f1-7790-99e8-779858dfa713",
+    "builder_response": "- Tests run: `speck test --related test/private-words-0782.test.mjs test/panel-0626.test.mjs` (the ticket's own file, the existing test file it changed, and every test file that names a changed file): 2117 tests, 0 failed, 11 skipped.\n- A project's name is its main checkout's folder name, so a ticket's worktree uses its project's words. Names are matched in any case.\n- An empty `[]` line names no project, so the words after it apply in every project.\n",
+    "seconds": 24,
+    "usage": {
+      "input_tokens": 156322,
+      "cached_input_tokens": 116526,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 830,
+      "reasoning_output_tokens": 58
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 39796,
+      "cached": 116526,
+      "write": 0,
+      "output": 830
+    },
+    "cost_usd": 0.0995446,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-28T21:43:20.616Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "scripts/private-words.mjs: wordsInProject filters sections and projectName resolves the main checkout's folder name. Passing 0782 AC1 tests cover global words, repeated sections, case handling and worktrees."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "lintTicket supplies the ticket's repository to privateWords; commit checks, shipping and review redaction use privateWordList(repo). Passing 0782 AC2 tests exercise ready checks, installed hooks in worktrees, shipping and saved review rounds."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "privateWordList adds loginPasswords(repo) independently of scoped list filtering. The passing 0782 AC3 test verifies passwords remain protected with absent and differently scoped lists, including worktree commits and project isolation."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "docs/brief.md's private-words section describes [<project>] lines, section boundaries and global words. The passing 0782 AC4 test checks the documented section syntax."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "Verified /tmp/speck-0782-tests.txt totals: 2117 tests, 2106 passed, 11 skipped and zero failures. The branch changes no tests listed as failing before the build; whole-suite verification remains the shipping gate."
+      }
+    ],
+    "findings": [],
+    "escalation_question": "",
+    "summary": "Private words can now apply to selected projects, consistently across checks, commits, shipping and review redaction. Worktrees use their main project's name, and saved login passwords remain protected. The tests exercise the actual behaviour and all reported checks passed. No blocking concerns found."
+  }
+}
+```
+
+</details>
