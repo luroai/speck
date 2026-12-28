@@ -42,6 +42,7 @@ The full suite passes on main again.
 
 ## Notes
 <!-- Constraints, links and decisions. Optional. -->
+- Failing before this build: none (the recorded result is a pass; the full run of 51ab07f failed on the test in the Problem, which fails by chance)
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
