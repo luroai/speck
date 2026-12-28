@@ -55,7 +55,11 @@ With `watch: decide`, a low-risk ticket that runs out of review rounds gets more
 - speck (2026-12-28 21:00 UTC) told you: Nothing is wrong with this build: it worked for about 13 minutes, then sat stopped for 35 minutes, first until the Codex reviewer's usage limit reset at 20:51 UTC and then until a build slot came free. It resumed at 20:59 UTC and its first review round is now running, so you don't need to do anything. The 47 minutes counts that wait as build time. Why: The logs show the build ended normally at 20:24 UTC on the reviewer's limit and resumed at 20:59, after other builds had held both slots past the reset; the full suite failure on main didn't hold it up, and already has its own fix ticket, 0804.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+When a build runs out of review rounds, it stops and asks what to do. With watch set to decide, speck now goes with the build's recommendation itself on a low-risk ticket, and the ticket gets 2 more review rounds straight away instead of waiting for you.
+
+To see it, set watch to decide. The next low-risk ticket that runs out of rounds carries on without appearing under Needs you, its notes say speck allowed the rounds, and its review pack marks them as rounds speck allowed.
+
+Keep in mind that each extra pair of rounds uses more of your reviewer's allowance. speck makes at most 3 such choices for one ticket, then asks you. High-risk tickets, and every other watch setting, still wait for you as before.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -64,4 +68,81 @@ With `watch: decide`, a low-risk ticket that runs out of review rounds gets more
 <!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
 
 ## Delivery log
-<!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+Follow-ups: none.
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "b247d1ee59aff7e6768e8630aa969a9ee21f65fe",
+    "session": "fresh",
+    "thread_id": "01a2be73-d11c-7332-a3e0-88c138924679",
+    "builder_response": "- Tests run: test/review-limit-0801.test.mjs test/review-limit-0680.test.mjs, with --related, which also ran every test file naming a changed file. All passed.\n- A round speck allowed is saved with `allowed: \"speck\"` in its meta. One the user allowed keeps `allowed: true`, so rounds saved before this read as before.\n- The watch agent's `decide` and `leave` on a check in the app also accept a review-limit question with watch: decide, as they do any other, and note the same line. The brief's `speck watch` row said it refuses there, so that clause was removed.\n- With watch: decide, `speck run` no longer says why a review-limit question waits unless the cap of 3 stops it. Other questions already behave so.\n",
+    "seconds": 31,
+    "usage": {
+      "input_tokens": 309549,
+      "cached_input_tokens": 238021,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 944,
+      "reasoning_output_tokens": 76
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 71528,
+      "cached": 238021,
+      "write": 0,
+      "output": 944
+    },
+    "cost_usd": 0.1762981,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-28T21:00:21.852Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "goWith and foremanAction add the speck allowance Notes line. review-limit.mjs nextRound supplies the allowance to review and record. Passing 0801 AC1 tests exercise automatic selection, Notes, next, review and record."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "goWith and cantDecide enforce low risk and MAX_DECIDED using choseCount. The passing 0801 AC2 test exercises taking the third recommendation and refusing further choices, high risk and missing recommendations."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "foremanFacts uses decidable and the recommendation count to set foreman_will. nextRound preserves allowed: \"speck\"; pack.mjs and close.mjs render its attribution. Passing 0801 AC3 tests cover Needs you, mixed attribution, the review pack and review log."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "foremanFixQueue leaves review-limit questions untouched outside decide; goWith refuses automatic allowance there. The passing 0801 AC4 test checks off, tell and fix, and the app-check test checks the agent's refusal with fix."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "The brief's Max rounds reached passage and watch: decide description document automatic two-round allowances and the three-recommendation cap. The document test checks setting and Notes-line facts. Reported related tests passed: 3,656 passes, zero failures; the changed 0680 test retains fix's refusal coverage."
+      }
+    ],
+    "findings": [],
+    "escalation_question": "",
+    "summary": "Low-risk tickets can now receive two more review rounds automatically with watch: decide. These decisions count towards the existing cap of three, and the review records correctly credit speck. Other watch modes still wait for the user. The tests cover the main paths and safeguards; no blocking concerns found."
+  }
+}
+```
+
+</details>
