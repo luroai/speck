@@ -4,6 +4,7 @@ import { sumParts } from './spend.mjs';
 import { buildTimes, LAST_SHIPPED } from './long-build.mjs';
 import { stoppedForYou } from './foreman.mjs';
 import { projectLine, stationOf } from './panel-line.mjs';
+import { autoShipFailed, carriedOn } from './carried-on.mjs'; // 0781
 
 const WEEK_MS = 7 * 864e5;
 const list = v => (Array.isArray(v) ? v : []);
@@ -15,15 +16,10 @@ const shipping = t => !!t.ship && typeof t.ship === 'object' && t.ship.running =
 // auto-ship didn't finish). Nothing ships one auto_ship doesn't cover, or any while speck run is off.
 function atShip(t, tickets, runOn) {
   if (t.status !== 'approved' || shipping(t)) return false;
-  const s = t.ship && typeof t.ship === 'object' ? t.ship : null, approved = time(t.approved), ended = s ? time(s.ended) ?? time(s.started) : null;
-  const failed = !!s && s.running === false && s.auto === true && (approved === null || (ended !== null && ended >= approved));
   // 0709: one built on a ticket that hasn't shipped (ships_after) waits for that one, not for you.
-  if (!failed) return !(typeof t.ships_after === 'string' && t.ships_after) && (t.auto_ship !== true || !runOn);
+  if (!autoShipFailed(t)) return !(typeof t.ships_after === 'string' && t.ships_after) && (t.auto_ship !== true || !runOn);
   // Unless speck run carries it on: handed back to its build since, which is at work on it or has other tickets on their way.
-  const handed = time(t.handed_back);
-  const carried = runOn && handed !== null && (ended === null || handed >= ended)
-    && (t.build_running === true || tickets.some(o => String(o.id) !== String(t.id) && ['ready', 'building', 'reviewing', 'approved'].includes(o.status)));
-  return !carried;
+  return carriedOn(t, tickets, runOn) === null;
 }
 
 // `board` is speck status --json's data, `foreman` foremanView's and `run` panelRunState's. Each thing that needs you is

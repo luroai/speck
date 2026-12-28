@@ -42,7 +42,7 @@ import { startWaits, startedOn, mergeBuiltOn, markBuiltOn, builtOnWaiting, Cance
 import { baseCheckout, checkTicketInitiative, cmdLintInitiatives, initiativeArg, initiativesView, printActive, readInitiatives, ticketInitiative } from './initiatives.mjs'; import { cmdInitiative } from './initiative-measure.mjs'; import { checkRoundCancel, checkRoundNew, checkRoundSet, noteRoundTicket, roundTicketText } from './owner.mjs'; /* 0793 */ import { busyOf } from './owner-hours.mjs'; /* 0796 */ import { withBudgetWaits } from './budget.mjs'; /* 0795 */ import { NOT_READINGS } from './measures.mjs'; /* 0788, 0789 */ import { withViewExtras } from './initiative-view.mjs'; // 0797: each initiative's rounds, approval and agents, for its view on the board
 import { cmdOwner, ownerDecided } from './owner-ready.mjs'; // 0794
 import { cmdBuiltOn } from './built-on-cancelled.mjs'; // 0710
-import { beginBoardCheck } from './closed-board.mjs'; // 0721
+import { beginBoardCheck } from './closed-board.mjs'; import { carriedTickets } from './carried-status.mjs'; // 0721. 0781
 
 // Every name speck.mjs exported before it was split into modules (0018, 0078) can still be imported from it.
 export { panelServer };
@@ -479,12 +479,15 @@ function cmdStatus(args = []) {
     // 0709: an approved ticket built on one that hasn't shipped waits for that one, not for you.
     // 0710: one built on a ticket that was cancelled never ships after it, so it's yours, with the ways on.
     const on = new Map(s === 'approved' ? group.map(({ t }) => [t.fm.id, builtOnWaiting(repo, cfg, t.fm)]).filter(([, b]) => b) : []);
-    const after = new Map([...on].filter(([, b]) => !b.cancelled).map(([id, b]) => [id, b.id])), yours = group.length - after.size;
-    console.log(`\n${s.toUpperCase()} (${group.length})${s === 'approved' && yours ? `: ${after.size ? `${yours} ` : ''}waiting for you. Read \`speck pack <id>\`, then run /speck-ship <id>` : ''}`);
+    const after = new Map([...on].filter(([, b]) => !b.cancelled).map(([id, b]) => [id, b.id]));
+    // 0781: nor does one speck run is carrying on after its auto-ship failed, in the panel's words (0338).
+    const carried = s === 'approved' ? carriedTickets(runs, tickets, groupLeader()) : new Map(), handled = id => carried.has(id) && !on.get(id)?.cancelled, yours = group.filter(({ t }) => !after.has(t.fm.id) && !handled(t.fm.id)).length;
+    console.log(`\n${s.toUpperCase()} (${group.length})${s === 'approved' && yours ? `: ${yours < group.length ? `${yours} ` : ''}waiting for you. Read \`speck pack <id>\`, then run /speck-ship <id>` : ''}`);
     for (const { t, priority } of group) {
       console.log(`  ${t.fm.id}${TYPES.includes(t.fm.type) ? ` ${t.fm.type}` : ''}  P${priority === null ? '-' : typeof priority === 'object' ? JSON.stringify(priority) : priority}  ${t.fm.size}/${t.fm.risk}  ${t.fm.title}${ticketStream(t.fm) ? `  [${ticketStream(t.fm)}]` : ''}`);
       if (t.at) console.log(`        ↳ being built in ${t.at}`);
-      if (after.has(t.fm.id)) console.log(`        ↳ ships after ${after.get(t.fm.id)}, which it was built on: nothing to do until that has shipped`);
+      if (handled(t.fm.id)) console.log(`        ↳ ${name} is handling it. ${carried.get(t.fm.id)}.`);
+      else if (after.has(t.fm.id)) console.log(`        ↳ ships after ${after.get(t.fm.id)}, which it was built on: nothing to do until that has shipped`);
       else if (on.get(t.fm.id)?.cancelled) console.log(`        ! ${CancelledWhy(t.fm.id, on.get(t.fm.id).id, cfg.base_branch)}`);
       const killed = inHand(t) ? buildKilled(runs, t.fm.id) : null;
       if (killed) console.log(`        ! Build stopped unexpectedly. ${resumeHint(cfg, killed)}`);
