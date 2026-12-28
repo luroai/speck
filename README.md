@@ -69,7 +69,7 @@ Every approved ticket has a one-page **review pack**, written for someone who do
 Once you trust the work, turn on auto-ship, in the panel's Settings or with `speck config set auto_ship true`, and `speck run` ships each approved ticket one at a time, while you're away. Auto-ship stays off until you turn it on, and even then some tickets wait for you at Ship:
 
 - a high-risk ticket, unless you add high to `auto_ship_risk`
-- a ticket whose acceptance criteria changed after you set it ready, with its review pack showing what changed
+- a ticket whose acceptance criteria changed after you set it ready, with its review pack showing what changed, unless it's low risk and the change followed a decision speck or you made with `watch: decide`
 - a task, as reading its result is its review, unless you set `auto_ship_tasks` to true in `speck/config.yml`
 - a ticket whose approving review speck didn't run itself, or whose review record has changed since, so only a review speck saw for itself can ship work unseen
 
@@ -82,7 +82,7 @@ The review pack is still there whenever you want to check the work.
 - **speck checks the running app itself.** When a build asks how something looks or works, speck starts your app, signs in with your test logins and looks, and keeps the screenshots in the review pack.
 - **speck picks the crew for each ticket.** Build a quick fix at low effort and a hard one at a deep level, or give a ticket a model of its own, without changing your settings in between.
 - **speck works round usage limits.** When Claude, Codex or Cursor hits its usage limit, speck hands the work to the next agent on your team's bench, or picks it up again once the limit resets, so a limit overnight doesn't leave the queue stuck until morning.
-- **speck holds back a ticket whose criteria changed.** If a ticket's acceptance criteria changed after you set it ready, it never ships by itself: it waits for you at Ship, showing what each criterion was and is now.
+- **speck holds back a ticket whose criteria changed.** If a ticket's acceptance criteria changed after you set it ready, it waits for you at Ship, showing what each criterion was and is now. The one exception is with `watch: decide`: a low-risk ticket still ships by itself when every change came after a recommendation speck or you went with.
 - **speck raises its own fix tickets.** If `main` breaks, speck has the build that finds it write a priority-0 fix ticket and send it to the front of the queue, instead of patching it inside someone else's work.
 - **speck sorts out its own merge conflicts.** When `main` has moved on, speck has the build merge it in, keep what both sides meant and have the merge reviewed again.
 - **speck files its own follow-ups.** When a build spots a bug or a better idea, speck has it save the idea to your inbox, after checking it isn't there already.
