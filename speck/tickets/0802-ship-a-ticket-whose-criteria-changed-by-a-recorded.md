@@ -1,7 +1,7 @@
 ---
 id: "0802"
 title: "Ship a ticket whose criteria changed by a recorded decision with watch: decide"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 1              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: []                # ticket ids that must be done first
 created: 2026-12-28
 started: "2026-12-28T20:12:17.693Z"
 waited_seconds: 945
+approved: "2026-12-28T22:09:58.934Z"
 
 ---
 # 0802 · Ship a ticket whose criteria changed by a recorded decision with watch: decide
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 With `watch: decide`, speck takes a build's recommendation to correct a ticket's acceptance criteria, then refuses to ship the ticket because its criteria changed (0565). So its own decision comes back to the user as a ship to press. On 28 December 2026 an approved low-risk ticket in another project sat for over four hours this way, holding up the ticket after it and picking up a merge conflict meanwhile.
@@ -66,9 +67,15 @@ A change nobody decided still waits for you, and so does any ticket that isn't l
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): changes requested: F1 criteriaDecided compares criteria at every first-parent commit, including merges.; F2 AC5's new brief rule has no test coverage and is not marked checked by review.
+Round 2 (codex): approve.
 
 ## Delivery log
+- Review rounds: 2
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 385,126
+- Elapsed since build started: 118 min
+- Changed lines: 112 (limit 5000)
 - Follow-up, in the inbox: small test runs can wait for a very long time behind whole suites on an 8-core machine (`speck/ideas/2026-12-28-let-small-test-runs-start-beside-whole-suites.md`).
 - Follow-up, skipped: the four 320 px browser tests that failed here with no browser installed match ticket 0804, which has shipped on main.
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
@@ -161,6 +168,97 @@ A change nobody decided still waits for you, and so does any ticket that isn't l
     ],
     "escalation_question": "",
     "summary": "The ordinary decision paths work and have useful tests. One merge-history edge case still makes eligible tickets wait for the user. The new rule in the brief also needs the required factual test coverage."
+  }
+}
+```
+
+</details>
+
+<details><summary>Round 2 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 2,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "43b1ca0ee4172380af8ad375876747f616bc9db1",
+    "session": "continued",
+    "thread_id": "01a2be74-9c85-74e1-ae43-5ee1f7135d3f",
+    "builder_response": "- Tests run: test/criteria-decided-0802.test.mjs test/panel-0585.test.mjs test/panel-0586.test.mjs test/panel-0587.test.mjs test/panel-0599.test.mjs (plus the commands.checks files). The 4 browser tests that fail also fail on main on this machine, which has no browser, as in round 1. Ticket 0804, now shipped on main, covers exactly those 4.\n- F1: fixed. In scripts/criteria-changed.mjs, criteriaDecided no longer counts a merge commit's criteria as the ticket's own change when they're exactly what the merged-in base branch commit had. Criteria a merge leaves otherwise (changed while resolving it), or taken from a branch that isn't the base branch, still count. Tests: \"criteria the base branch changed, merged in before the decision, are not the ticket's own change\" (your scenario, and it's held until there is a decision), \"a change made while merging, before the decision, is the ticket's own\", and \"criteria merged in before the decision from a branch that is not the base branch count\".\n- F2: fixed. \"0802 AC5: the brief gives the setting, the risk and the recorded line…\" checks that the brief's auto-ship paragraph names `watch: decide`, low-risk, the criteria, the Notes and the `Went with the recommendation` line, without checking prose or order.\n",
+    "seconds": 18,
+    "usage": {
+      "input_tokens": 382810,
+      "cached_input_tokens": 308076,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2316,
+      "reasoning_output_tokens": 504
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 7967,
+      "cached": 139580,
+      "write": 0,
+      "output": 673
+    },
+    "cost_usd": 0.036622,
+    "tests": {
+      "failing": 4,
+      "second_try": []
+    },
+    "saved_at": "2026-12-28T22:09:56.214Z"
+  },
+  "verdict": {
+    "round": 2,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "scripts/criteria-changed.mjs:criteriaDecided now excludes criteria imported unchanged from the base branch. Passing AC1 tests cover decisions by speck and the user, queue launch, --auto shipping, other blockers and the reported merge-history edge case."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "Passing AC2 tests cover absent, late, invalid and simultaneous decisions, reverted changes, imported decision lines, merge-resolution changes and criteria imported from another branch. These remain held with the existing reason."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "criteriaDecided requires watch: decide and low risk. Passing AC3 tests verify that high-risk tickets and watch off, tell and fix remain held."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "pack.mjs:criteriaLines retains the criteria comparison and checks remaining shipping blockers. Passing AC4 tests exercise both packs, panel wording and the changed-criteria marker in Decided for you."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "docs/brief.md principle 4 describes the exception. The new passing AC5 test checks its documented facts without fixing prose or order. The supplied run reports only the same four pre-existing browser failures."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "scripts/criteria-changed.mjs",
+        "issue": "Base-branch criteria imported before a decision were incorrectly counted as the ticket's own change.",
+        "suggested_fix": "Implemented through fromBase, with passing regressions for imported criteria, merge-resolution changes and non-base merges.",
+        "state": "resolved"
+      },
+      {
+        "id": "F2",
+        "severity": "blocking",
+        "file": "test/criteria-decided-0802.test.mjs",
+        "issue": "The brief's new rule lacked factual test coverage.",
+        "suggested_fix": "Implemented by the passing AC5 documentation-facts test.",
+        "state": "resolved"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "Both findings are resolved. Eligible low-risk tickets can ship automatically after a recorded recommendation, while undecided changes still wait for the user. The review pack preserves visibility of what changed. No new test failures are reported."
   }
 }
 ```
