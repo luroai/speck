@@ -1,7 +1,7 @@
 ---
 id: "0800"
 title: "Keep the full suite's runs to set hours"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -24,7 +24,7 @@ started: "2026-12-28T21:43:44.093Z"
 ---
 # 0800 · Keep the full suite's runs to set hours
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 While `speck run` is on, it runs `commands.test_full` on the base branch after ships. On a machine with few cores that run takes half the test workers big runs share, so a ship that comes while it runs takes about twice as long. A project that ships many tickets a day can't put these runs off to a quiet time without turning the full suite off.
@@ -57,7 +57,11 @@ A project can keep the full suite's runs to set hours, such as overnight, so day
 - speck (2026-12-28 22:18 UTC) told you: Nothing is stuck, and you don't need to do anything, but the build has spent about 32 of its 34 minutes waiting for a turn to run its tests. The code and the ticket's own test file are written, but those tests haven't run yet. Four times the build queued for 8 minutes, gave up its place without running a test, and queued again; it is now queueing for the fifth time. The test workers were taken by the full suite on main, ships and builds of other tickets, and for a while another project's full suite. It can carry on once enough workers are free, though I can't say when that will be. Separately, the full suite now running on main at 51ab07f shows one failed test so far (from ticket 0622). It isn't what is slowing this build, and I haven't looked into it. Why: The build's log shows four waits, ending at 21:52, 22:01, 22:09 and 22:17 UTC, each saying no tests were run, with 6 of the 7 test workers in use and at least 2 needed; the full suite was still writing results at 22:18 UTC.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+You can now keep the full suite's runs to a quiet time, such as overnight, so they don't slow your ships down during the day. Set `full_suite_hours` to a span such as 01:00-06:00, in your computer's local time. Each night speck run starts the full suite once on the newest work. When that run gives a result, passed or failed, there's no other until the next night. A run still going when the hours end is left to finish, and a failure still gets its fix ticket.
+
+To see it, run `speck config set full_suite_hours 01:00-06:00`, then `speck config show`, which lists it under Shipping with what it does. Leave it blank and nothing changes.
+
+Worth keeping an eye on: a problem only the full suite catches can now go unnoticed until the next night. If speck run is off for the whole span, that night has no run.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -67,3 +71,81 @@ A project can keep the full suite's runs to set hours, such as overnight, so day
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+- Follow-ups: none.
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "f095c7d95304d92bb256d25aca5df39ed8292bf0",
+    "session": "fresh",
+    "thread_id": "01a2bed4-f198-7782-ae9d-c4c593c1017b",
+    "builder_response": "- Tests run: `speck test --related test/full-suite-hours-0800.test.mjs`, which ran that file (the ticket's own) and every existing test file that names a file this branch changed, 215 in all. All passed.\n",
+    "seconds": 28,
+    "usage": {
+      "input_tokens": 200825,
+      "cached_input_tokens": 152604,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 969,
+      "reasoning_output_tokens": 203
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 48221,
+      "cached": 152604,
+      "write": 0,
+      "output": 969
+    },
+    "cost_usd": 0.1213924,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-28T22:46:24.063Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "scripts/full-suite.mjs: fullSuiteQueue gates launches through hoursLet and hoursAllow. Passing AC1 tests cover ordinary and midnight-crossing hours, boundaries, and a real run continuing after the hours end."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "runFull persists its start time in ran.json after a result; hoursLet checks it against spanStart. Passing AC2 tests cover passes, failures, newer commits, queue restarts, retries without results, late completion and a clock put back."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "fullSuiteQueue retains the recordedAt check before launch. The passing AC3 test exercises an unchanged commit, speck-only changes and a subsequent code change."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "scripts/config.mjs validates full_suite_hours with parseHours and supplies valid examples; scripts/settings.mjs explains it in config show. Passing AC4 tests exercise blank and missing settings, accepted and rejected values, and displayed configuration."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "docs/brief.md's speck run entry describes local hours, midnight crossing, continued execution and one result per span. The documentation test checks only the setting's name. Verified test output reports 2,374 passes, zero failures and five skips."
+      }
+    ],
+    "findings": [],
+    "escalation_question": "",
+    "summary": "The change lets projects restrict full-suite runs to chosen local hours and remembers completed runs across restarts. Tests cover the requested behaviour and preserve existing behaviour when the setting is blank. No blocking issues found."
+  }
+}
+```
+
+</details>
