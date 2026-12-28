@@ -43,6 +43,9 @@ The full suite passes on main again.
 ## Notes
 <!-- Constraints, links and decisions. Optional. -->
 - Failing before this build: none (the recorded result is a pass; the full run of 51ab07f failed on the test in the Problem, which fails by chance)
+- Cause: a race in speck, not only in the test. `speck run` reads the limit twice in one check: to carry on stopped builds, then to launch ready tickets. When the limit ended between the two, new work took the slot first. New work now waits until a check has ended the wait. In scratch copies without the fix the order swapped in 2 of 5 runs; with it, 21 of 21 runs of the failing test pass.
+- The failing test also uses a session name of its own now: another run of it at the same time on this machine was taken for its build, seen while looking into this.
+- Self-check: dropped a first fix that only loosened the test's order check, as it hid the race
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
