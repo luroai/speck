@@ -51,6 +51,7 @@ speck is ready to be released as 1.13.0.
 - Say plainly in the changelog and the release notes that a project already on `watch: decide` behaves differently after updating: speck allows more review rounds itself (0801), and ships a low-risk ticket whose criteria changed by a recorded decision (0802).
 - A project with a local edit to `.speck/scripts/private-words.mjs` loses it on updating. The release notes say to move its words under a `[<project>]` line first (0782).
 - Checked 2026-12-28: `npm run prices` runs `scripts/update-prices.mjs` (`package.json`), and `.github/workflows/release.yml` is the release workflow.
+- Failing before this build: not checked
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
