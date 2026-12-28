@@ -3,6 +3,7 @@ import './support/tmp.mjs'; // first: sends every temporary folder into one per-
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { ROOT } from './support/panel.mjs';
 import { privateWordList } from '../scripts/private-words.mjs';
 
 const FILE = new URL('./panel-0516.test.mjs', import.meta.url);
@@ -26,7 +27,7 @@ test('0626 AC1: every sample project in the project menu\'s tests is speck or a 
 
 test('0626 AC1: the project menu\'s tests hold none of the user\'s private words', () => {
   const src = fs.readFileSync(FILE, 'utf8').toLowerCase();
-  const { words } = privateWordList();
+  const { words } = privateWordList(ROOT);
   const found = words.filter(w => src.includes(w));
   assert.equal(found.length, 0, `${found.length} of the private words appear`); // without repeating them
 });

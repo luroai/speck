@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { SpeckError, sh } from './core.mjs';
 import { loginPasswords } from './logins.mjs';
+import { mainCheckoutOf } from './machine.mjs';
 
 // The user's home folder without a trailing slash, or '' when it can't be found, isn't absolute or is the root.
 export function homeFolder() {
@@ -27,22 +28,46 @@ export function tildePaths(text, home = homeFolder()) {
   return text.replace(homePathPattern(home, 'gu'), '~');
 }
 
-// The words in ~/.config/speck/private-words, lower-cased: one per line, skipping blank lines and # lines.
-// { words }, with none when there's no file or home folder, or { error } saying why the file can't be read.
-// 0635: given `repo`, also `logins`, each test login's password saved for it on this machine (speck logins), lower-cased,
-// which count as private words too. Throws a plain error when the logins file can't be read.
-export function privateWordList(repo) {
-  const logins = repo ? loginPasswords(repo) : [];
+// The words in `text`, a private-words file, that apply in the project called `project`: one per line, skipping blank
+// lines and # lines. 0782: words under a `[<project>]` line, up to the next such line, apply only in the project of that
+// name, in any case. The words before the first apply in every project, as do those under a line naming none (`[]`), so
+// a slip there never leaves a word unchecked.
+export function wordsInProject(text, project) {
+  const here = project.toLowerCase(), words = [];
+  let applies = true;
+  for (const l of text.split('\n').map(x => x.trim()).filter(x => x && !x.startsWith('#'))) {
+    const scope = /^\[(.*)\]$/.exec(l)?.[1].trim().toLowerCase();
+    if (scope !== undefined) applies = scope === '' || scope === here;
+    else if (applies) words.push(l);
+  }
+  return words;
+}
+
+// The name a `[<project>]` line gives the project `repo` is a checkout of: its main checkout's folder name, so a
+// ticket's worktree has its project's name. '' for no repo.
+export const projectName = repo => (repo ? path.basename(mainCheckoutOf(repo)) : '');
+
+// The words in ~/.config/speck/private-words that apply in `repo`'s project, lower-cased, or given no repo, only those
+// for every project. { words }, with none when there's no file or home folder, or { words, error } saying why the file
+// can't be read.
+export function privateWords(repo) {
   let home = '';
   try { home = os.homedir(); } catch { /* no home folder */ }
-  if (!home) return { words: [], logins };
+  if (!home) return { words: [] };
   let list;
   try { list = fs.readFileSync(path.join(home, '.config', 'speck', 'private-words'), 'utf8'); }
   catch (e) {
-    if (e.code === 'ENOENT' || e.code === 'ENOTDIR') return { words: [], logins };
-    return { words: [], logins, error: e.code || e.message };
+    if (e.code === 'ENOENT' || e.code === 'ENOTDIR') return { words: [] };
+    return { words: [], error: e.code || e.message };
   }
-  return { words: list.split('\n').map(l => l.trim().toLowerCase()).filter(l => l && !l.startsWith('#')), logins };
+  return { words: wordsInProject(list, projectName(repo)).map(w => w.toLowerCase()) };
+}
+
+// privateWords(repo), and 0635: `logins`, each test login's password saved for the repo on this machine (speck logins),
+// lower-cased, which count as private words too, whatever the list says. Throws a plain error when the logins file can't
+// be read.
+export function privateWordList(repo) {
+  return { ...privateWords(repo), logins: repo ? loginPasswords(repo) : [] };
 }
 
 // 0633: `value` with each of `words` (lower-cased, as privateWordList gives them), in any case, in every string in it
