@@ -42,6 +42,15 @@ export function hoursAllow(owner, ms) {
   return m < hours.end && dayOk((today + 6) % 7); // the small hours of a span that started yesterday
 }
 
+// 0800: when the span of `hours`, such as 22:00-06:00, that `ms` falls in started (ms): the day before for the small hours
+// of one that crosses midnight.
+export function spanStart(hours, ms) {
+  const { start } = parseHours(hours), d = new Date(ms);
+  d.setHours(Math.floor(start / 60), start % 60, 0, 0);
+  if (d.getTime() > ms) { d.setDate(d.getDate() - 1); d.setHours(Math.floor(start / 60), start % 60, 0, 0); }
+  return d.getTime();
+}
+
 // The first time from `ms` on that `owner` lets a round start: `ms` itself when it may start then, otherwise the start
 // of a minute. Null when none comes in the next eight days.
 export function nextAllowed(owner, ms) {
