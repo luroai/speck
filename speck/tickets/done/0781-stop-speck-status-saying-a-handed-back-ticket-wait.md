@@ -1,7 +1,7 @@
 ---
 id: "0781"
 title: "Stop speck status saying a handed-back ticket waits for you"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ created: 2026-11-28
 started: "2026-12-28T20:25:00.937Z"
 waited_seconds: 884
 approved: "2026-12-28T20:59:37.666Z"
+finished: "2026-12-28T21:39:25.415Z"
 
 ---
 # 0781 · Stop speck status saying a handed-back ticket waits for you
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 When an approved ticket's ship fails and speck run hands it back to its build, `speck status` lists it under "APPROVED: waiting for you. Read `speck pack <id>`, then run /speck-ship <id>", while its own top lines say speck is working on it. On 2026-11-27 an agent in another project read that header and asked the user to push 0084 through while speck was already handling it. The panel has said this correctly since 0338.
