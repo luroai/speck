@@ -53,6 +53,7 @@ A project can keep the full suite's runs to set hours, such as overnight, so day
 - If `speck run` is off for the whole span, that night has no run, and the next one covers it.
 - Once this is released, the project that asked for it updates speck and sets `full_suite_hours` to `01:00-06:00`.
 - Failing before this build: none
+- speck (2026-12-28 22:18 UTC) told you: Nothing is stuck, and you don't need to do anything, but the build has spent about 32 of its 34 minutes waiting for a turn to run its tests. The code and the ticket's own test file are written, but those tests haven't run yet. Four times the build queued for 8 minutes, gave up its place without running a test, and queued again; it is now queueing for the fifth time. The test workers were taken by the full suite on main, ships and builds of other tickets, and for a while another project's full suite. It can carry on once enough workers are free, though I can't say when that will be. Separately, the full suite now running on main at 51ab07f shows one failed test so far (from ticket 0622). It isn't what is slowing this build, and I haven't looked into it. Why: The build's log shows four waits, ending at 21:52, 22:01, 22:09 and 22:17 UTC, each saying no tests were run, with 6 of the 7 test workers in use and at least 2 needed; the full suite was still writing results at 22:18 UTC.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
