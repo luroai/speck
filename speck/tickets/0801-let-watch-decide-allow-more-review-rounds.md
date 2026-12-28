@@ -49,6 +49,7 @@ With `watch: decide`, a low-risk ticket that runs out of review rounds gets more
 - `atReviewLimit` and `decidable` in `scripts/foreman.mjs`, the refusal in `goWith` in `scripts/go-with.mjs` and `allowedLine` in `scripts/review-limit.mjs` hold today's rule. `scripts/run.mjs` and `scripts/ship.mjs` are at their 600-line limit.
 - Relies on nothing outside this repo.
 - Overlap check, 28 December 2026: 0680 (done) set the rule this changes. No open ticket or idea covers it.
+- Failing before this build: not checked
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
