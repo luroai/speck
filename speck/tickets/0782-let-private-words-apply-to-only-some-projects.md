@@ -1,7 +1,7 @@
 ---
 id: "0782"
 title: "Let private words apply to only some projects"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -18,11 +18,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-11-28
 started: "2026-12-28T20:45:01.900Z"
+approved: "2026-12-28T21:43:28.038Z"
 
 ---
 # 0782 · Let private words apply to only some projects
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 Every word in `~/.config/speck/private-words` applies to every project on the machine. A word kept out of one project, such as another project's name, is all over that other project's own files, so its commits are refused. A project worked round this with a local edit to its `.speck/scripts/private-words.mjs`, which the 1.8.0 update overwrote on 2026-11-26 and broke its main branch's tests.
@@ -59,9 +60,14 @@ Keep an eye on spelling: words under a name that matches no project folder aren'
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 157,152
+- Elapsed since build started: 58 min
+- Changed lines: 68 (limit 5000)
 - Follow-ups: none. The tests failing on the base branch before this build are covered by fix ticket 0804.
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 
