@@ -1,7 +1,7 @@
 ---
 id: "0781"
 title: "Stop speck status saying a handed-back ticket waits for you"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -19,11 +19,12 @@ after: []                # ticket ids that must be done first
 created: 2026-11-28
 started: "2026-12-28T20:25:00.937Z"
 waited_seconds: 884
+approved: "2026-12-28T20:59:37.666Z"
 
 ---
 # 0781 · Stop speck status saying a handed-back ticket waits for you
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 When an approved ticket's ship fails and speck run hands it back to its build, `speck status` lists it under "APPROVED: waiting for you. Read `speck pack <id>`, then run /speck-ship <id>", while its own top lines say speck is working on it. On 2026-11-27 an agent in another project read that header and asked the user to push 0084 through while speck was already handling it. The panel has said this correctly since 0338.
@@ -59,9 +60,14 @@ Worth knowing: an approved ticket that is simply in line to ship by itself, or i
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 145,303
+- Elapsed since build started: 35 min
+- Changed lines: 62 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 Follow-ups:
 - `speck status` still counts an approved ticket that auto-ship covers, waiting in the ship queue or shipping now, as waiting for you. Not saved to the inbox: `speck/ideas/2026-11-26-say-whether-speck-is-handling-it-or-waiting-on-you.md` covers it.
