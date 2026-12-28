@@ -1,7 +1,7 @@
 ---
 id: "0805"
 title: "Fix the full suite failing on main at 51ab07f"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 0              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-28
 started: "2026-12-28T22:26:44.179Z"
+approved: "2026-12-28T23:21:44.538Z"
 
 ---
 # 0805 · Fix the full suite failing on main at 51ab07f
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 The full suite fails on main at commit 51ab07f (51ab07f4c5a2d90f7bcc2b13b7e68822cbba385a). Failing tests:
@@ -57,9 +58,14 @@ This showed up as a test that failed by chance, and that test now passes steadil
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 180,007
+- Elapsed since build started: 55 min
+- Changed lines: 6 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 Follow-ups:
 - None saved to the inbox.
