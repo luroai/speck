@@ -50,6 +50,7 @@ With `watch: decide`, a low-risk ticket that runs out of review rounds gets more
 - Relies on nothing outside this repo.
 - Overlap check, 28 December 2026: 0680 (done) set the rule this changes. No open ticket or idea covers it.
 - Failing before this build: not checked
+- Self-check: no changes
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->

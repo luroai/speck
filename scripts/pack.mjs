@@ -1,7 +1,7 @@
 // speck pack: the review pack, and the review totals the delivery log shares.
 
 import { RISKY, SpeckError, sh, git, findRepoRoot, loadConfig, findTicket, parseTicket, lintTicket, changedLines, branchChangedLines, forkPoint, ticketBranches, contentLines, repoPath, roundTokenCount } from './core.mjs';
-import { ticketsRounds, NO_INSPECT, mergeRun, ordinaryRounds } from './review.mjs';
+import { ticketsRounds, NO_INSPECT, mergeRun, ordinaryRounds, whoAllowed, allowedGroups } from './review.mjs';
 import { picturesLines, panelPictures } from './pictures.mjs';
 import { documentLines, panelDocuments } from './output.mjs';
 import { criteriaChange, criteriaChangedLines } from './criteria-changed.mjs';
@@ -20,13 +20,12 @@ function sessionLabel(r, earlier) {
 }
 
 // How many rounds there were, how many of them re-reviewed a merge of the base branch and which was an extra round
-// past max_review_rounds (0242), and which you allowed past it (0680), for the pack and the delivery log.
+// past max_review_rounds (0242), and which you or speck allowed past it (0680, 0801), for the pack and the delivery log.
 export function roundsLine(all) {
   const merges = all.length - ordinaryRounds(all);
   const extra = all.find(r => r.meta.extra);
-  const allowed = all.filter(r => r.meta.allowed).map(r => r.meta.round);
-  const yours = allowed.length ? `, ${allowed.length === 1 ? `round ${allowed[0]} a round` : `rounds ${allowed.slice(0, -1).join(', ')} and ${allowed.at(-1)} rounds`} you allowed` : '';
-  return `Review rounds: ${all.length}${merges ? `, ${merges} of them ${merges === 1 ? 'a merge round' : 'merge rounds'}` : ''}${extra ? `, round ${extra.meta.round} an extra round` : ''}${yours}`;
+  const allowed = allowedGroups(all).map(({ who: by, rounds: n }) => `, ${n.length === 1 ? `round ${n[0]} a round` : `rounds ${n.slice(0, -1).join(', ')} and ${n.at(-1)} rounds`} ${by} allowed`).join('');
+  return `Review rounds: ${all.length}${merges ? `, ${merges} of them ${merges === 1 ? 'a merge round' : 'merge rounds'}` : ''}${extra ? `, round ${extra.meta.round} an extra round` : ''}${allowed}`;
 }
 
 export const who = m => `${m.reviewer}, model ${m.reviewer_model || 'default'}, effort ${m.reviewer_effort || 'default'}`;
@@ -119,7 +118,7 @@ export function reviewPack(repo, id, { pictures = true, documents = true } = {})
   const blind = all.filter(r => r.meta.sandbox_ok === false);
   const lines = [
     `## ${t.fm.id} · ${t.fm.title}`,
-    `**Verdict:** ${v.verdict === 'approve' ? '✅ Approved by reviewer' : `⛔ ${v.verdict}`} (${ranOn(last.meta)}, ${last.meta.merge ? `merge round ${mergeRun(all)} of ${cfg.limits.max_merge_rounds}` : `round ${ordinaryRounds(all)} of ${cfg.limits.max_review_rounds}${last.meta.extra ? ', an extra round' : ''}${last.meta.allowed ? ', a round you allowed' : ''}`})`,
+    `**Verdict:** ${v.verdict === 'approve' ? '✅ Approved by reviewer' : `⛔ ${v.verdict}`} (${ranOn(last.meta)}, ${last.meta.merge ? `merge round ${mergeRun(all)} of ${cfg.limits.max_merge_rounds}` : `round ${ordinaryRounds(all)} of ${cfg.limits.max_review_rounds}${last.meta.extra ? ', an extra round' : ''}${last.meta.allowed ? `, a round ${whoAllowed(last.meta)} allowed` : ''}`})`,
     ...(blind.length ? ['', ...blind.map(r => `${NO_INSPECT} (round ${r.meta.round})`)] : []),
     ...receiptLines(repo, t, all, false),
     '', `**Summary:** ${v.summary}`,
@@ -137,7 +136,7 @@ export function reviewPack(repo, id, { pictures = true, documents = true } = {})
       const f = r.verdict.findings;
       const open = f.filter(x => x.severity === 'blocking' && ['open', 'dispute_rejected'].includes(x.state)).length;
       const closed = f.filter(x => x.severity === 'blocking').length - open;
-      return `- Round ${r.meta.round}${r.meta.merge ? ', merge round' : ''}${r.meta.extra ? ', extra round' : ''}${r.meta.allowed ? ', a round you allowed' : ''} (${ranOn(r.meta)}): **${r.verdict.verdict}**, ${open} open blocking, ${closed} resolved, ${f.filter(x => x.severity === 'minor').length} minor; ${sessionLabel(r, all.slice(0, i))}`;
+      return `- Round ${r.meta.round}${r.meta.merge ? ', merge round' : ''}${r.meta.extra ? ', extra round' : ''}${r.meta.allowed ? `, a round ${whoAllowed(r.meta)} allowed` : ''} (${ranOn(r.meta)}): **${r.verdict.verdict}**, ${open} open blocking, ${closed} resolved, ${f.filter(x => x.severity === 'minor').length} minor; ${sessionLabel(r, all.slice(0, i))}`;
     }),
     ...(latest.size ? ['', '<details><summary>Findings</summary>', '',
       ...[...latest.values()].map(f => `- **${f.id}** (${f.severity}, ${f.state}) \`${f.file}\`: ${f.issue}`), '', '</details>'] : []),
