@@ -21,7 +21,7 @@ after: []                # ticket ids that must be done first
 created: 2026-12-28
 started: "2026-12-28T20:12:17.693Z"
 waited_seconds: 945
-approved: "2026-12-28T22:09:58.934Z"
+approved: "2026-12-28T23:21:57.668Z"
 
 ---
 # 0802 · Ship a ticket whose criteria changed by a recorded decision with watch: decide
@@ -69,13 +69,14 @@ A change nobody decided still waits for you, and so does any ticket that isn't l
 ## Review log
 Round 1 (codex): changes requested: F1 criteriaDecided compares criteria at every first-parent commit, including merges.; F2 AC5's new brief rule has no test coverage and is not marked checked by review.
 Round 2 (codex): approve.
+Round 3 (codex, merge round): approve.
 
 ## Delivery log
-- Review rounds: 2
+- Review rounds: 3, 1 of them a merge round
 - Reviewer: codex, model gpt-6.1-sol, effort default
-- Reviewer tokens: 385,126
-- Elapsed since build started: 118 min
-- Changed lines: 112 (limit 5000)
+- Reviewer tokens: 580,922
+- Elapsed since build started: 190 min
+- Changed lines: 113 (limit 5000)
 - Follow-up, in the inbox: small test runs can wait for a very long time behind whole suites on an 8-core machine (`speck/ideas/2026-12-28-let-small-test-runs-start-beside-whole-suites.md`).
 - Follow-up, skipped: the four 320 px browser tests that failed here with no browser installed match ticket 0804, which has shipped on main.
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
@@ -259,6 +260,98 @@ Round 2 (codex): approve.
     ],
     "escalation_question": "",
     "summary": "Both findings are resolved. Eligible low-risk tickets can ship automatically after a recorded recommendation, while undecided changes still wait for the user. The review pack preserves visibility of what changed. No new test failures are reported."
+  }
+}
+```
+
+</details>
+
+<details><summary>Round 3 · codex · approve · merge round</summary>
+
+```json
+{
+  "meta": {
+    "round": 3,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "8f5f80e4526ef0e79c19208a398e6167cc877dbc",
+    "merge": true,
+    "session": "continued",
+    "thread_id": "01a2be74-9c85-74e1-ae43-5ee1f7135d3f",
+    "builder_response": "- Merge round: main (with 0801, 0804 and others) merged into the branch after a ship conflict.\n- docs/brief.md (class logic, one conflict): both sides edited the long `speck panel` table row in different sentences. Kept main's row, with 0801's new sentence \"At the review limit, that allows the ticket 2 more review rounds.\", and this ticket's wording in the callout sentence (\"…and whether that stops it shipping by itself\").\n- scripts/speck.mjs: merged cleanly, but to 601 lines, over the repo's 600-line limit (0078). Put `criteria_changed` and `criteria_decided` on one line; no change in behaviour.\n- 0801 adds its review-limit line below the `Went with the recommendation` line, on a line of its own, so criteriaDecided reads the decision as before.\n- Tests run: test/criteria-decided-0802.test.mjs test/panel-0585.test.mjs test/panel-0586.test.mjs test/panel-0587.test.mjs test/panel-0599.test.mjs (plus the commands.checks files).\n",
+    "seconds": 24,
+    "usage": {
+      "input_tokens": 577746,
+      "cached_input_tokens": 478998,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 3176,
+      "reasoning_output_tokens": 504
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 24014,
+      "cached": 170922,
+      "write": 0,
+      "output": 860
+    },
+    "cost_usd": 0.0737202,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-28T23:21:57.115Z"
+  },
+  "verdict": {
+    "round": 3,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "criteriaDecided retains the approved history checks and base-merge exclusion. Passing AC1 tests cover both decision sources, queue launch, --auto shipping and other blockers. The statusData edit only combines two properties onto one line."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "Passing AC2 tests retain coverage of absent, late, simultaneous and invalid decisions, reverted changes, imported decisions and merge-resolution changes."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "criteriaDecided still requires watch: decide and low risk. Both AC3 tests pass after the merge."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "The pack and panel behaviour remains unchanged from the approved implementation. All five AC4 tests pass, covering comparisons, shipping wording and Decided for you."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "The brief retains the documented exception and its passing factual test. The resolved panel row preserves main's review-limit sentence and this ticket's callout wording. The supplied run reports 215 passes, four skips and no failures."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "scripts/criteria-changed.mjs",
+        "issue": "Base-branch criteria imported before a decision were incorrectly counted as the ticket's own change.",
+        "suggested_fix": "The approved fromBase fix and its passing regression tests remain intact after the merge.",
+        "state": "resolved"
+      },
+      {
+        "id": "F2",
+        "severity": "blocking",
+        "file": "test/criteria-decided-0802.test.mjs",
+        "issue": "The brief's new rule lacked factual test coverage.",
+        "suggested_fix": "The factual AC5 test remains present and passes after the merge.",
+        "state": "resolved"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The merge preserves both tickets' changes and introduces no new issue. All acceptance criteria remain satisfied, both earlier findings stay resolved, and the reported tests have no failures."
   }
 }
 ```
