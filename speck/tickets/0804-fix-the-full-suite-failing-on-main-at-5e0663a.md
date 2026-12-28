@@ -1,7 +1,7 @@
 ---
 id: "0804"
 title: "Fix the full suite failing on main at 5e0663a"                # one outcome, no "and"
-status: draft            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 0              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -23,7 +23,7 @@ created: 2026-12-28
 ---
 # 0804 · Fix the full suite failing on main at 5e0663a
 
-**Status:** 📝 draft
+**Status:** 📋 ready
 
 ## Problem
 The full suite fails on main at commit 5e0663a (5e0663a502d2214538aa267361ff9c4a651f3530). Failing tests:
