@@ -1,6 +1,6 @@
 # speck — product brief
 
-Status: 1.12.0 · 21 December 2026
+Status: 1.13.0 · 28 December 2026
 
 ## Thesis
 

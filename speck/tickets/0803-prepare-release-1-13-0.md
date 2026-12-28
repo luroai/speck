@@ -52,6 +52,8 @@ speck is ready to be released as 1.13.0.
 - A project with a local edit to `.speck/scripts/private-words.mjs` loses it on updating. The release notes say to move its words under a `[<project>]` line first (0782).
 - Checked 2026-12-28: `npm run prices` runs `scripts/update-prices.mjs` (`package.json`), and `.github/workflows/release.yml` is the release workflow.
 - Failing before this build: not checked
+- Self-check: said that a failing full run gets its fix ticket only with `watch: fix` or `decide`, and made a test read the release notes' private words example with speck's own code.
+- Pictures: none, because the change alters no view: only the README's status line and figures, which render as text.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->

@@ -1,5 +1,42 @@
 # Changelog
 
+## 1.13.0 · 28 December 2026
+
+What's new since 1.12.0. A minor release about speck leaving you alone when it doesn't need you. The full suite can keep to set hours, such as overnight, so daytime ships don't share the machine with it. A private word can apply to only some of your projects. With `watch: decide`, speck settles two more kinds of low-risk question itself, so a project already on `decide` behaves differently after updating. `speck status` no longer asks you to ship a ticket speck is already handling. Costs speck works out itself are still estimates at API list prices.
+
+### Getting started
+
+- Install this release with `npx github:luroai/speck#v1.13.0 init`.
+
+### If you already use `watch: decide`
+
+These two change what speck does as soon as you update, without any setting to turn on. To keep being asked, set `watch` to `fix`, `tell` or `off`, where neither applies.
+
+- When a low-risk ticket runs out of review rounds, speck now goes with its build's recommendation and allows it 2 more review rounds itself. Before, that question always waited for you. It counts towards the 3 recommendations speck may take for one ticket: after the third, or when the ticket isn't low risk or its question has no recommendation, it waits for you as before. The ticket's Notes, its review pack and its review log say speck allowed the rounds, not you.
+- With `auto_ship` on, a low-risk ticket whose acceptance criteria changed now ships by itself when every change came after a recorded decision to go with a build's recommendation, whether speck or you made it. Before, any change to the criteria made it wait for you. A change with no such decision before it still waits, and so does a ticket anything else holds back. The review pack still shows what each criterion was and is now, and says whether the ticket ships by itself.
+
+### The full suite's hours
+
+- `full_suite_hours` keeps the full suite, `commands.test_full`, which `speck run` runs on the base branch after ships, to a span of hours in the machine's local time. Set it with `speck config set full_suite_hours 01:00-06:00`. The span may cross midnight, such as `22:00-06:00`.
+- A run starts only within the hours, and one still going when they end carries on. Once a run has a result, passed or failed, no other starts until the hours next come round, even when newer work ships or `speck run` restarts. A run that ends without a result is tried again within the hours. With `watch: fix` or `decide`, a failure still gets its fix ticket as before.
+- Blank or missing, as it is until you set it, full runs start at any time. `speck config show` lists the setting under Shipping.
+
+### Private words for some projects
+
+- In `~/.config/speck/private-words`, words under a line `[<project>]`, giving the name of a project's folder, now apply only in that project, up to the next such line. The ready check, the commit check, ships and saved review rounds ignore them in every other project. Words before the first such line apply in every project, so a list you don't change works as before.
+- Each project needs this version before it understands these lines: an older one still applies every word. If you edited a project's `.speck/scripts/private-words.mjs` to get round this, updating replaces your edit, so move its words under a `[<project>]` line first.
+- Saved test logins' passwords still count as private words in their own project, whatever the list says.
+
+### `speck status`
+
+- An approved ticket whose ship didn't finish, and which `speck run` is carrying on, is no longer counted as waiting for you. Its line says speck is handling it and what it's doing: its build is working on it, or it will be shipped again when `main` or its branch has a new commit. One that nothing is carrying on is still listed as waiting for you.
+- `/speck-status` now tells your agent never to ask you to ship a ticket speck is handling.
+
+### Prices
+
+- The shipped price table has been refreshed with this release's rates, taken on 28 December 2026.
+
+
 ## 1.12.0 · 21 December 2026
 
 What's new since 1.11.0. A minor release about running several builds on one machine. Test runs from every project on the machine can now share its cores rather than each taking all of them, so builds going at once stop slowing each other down and stop failing tests that only fail on a busy machine. A ship that can't merge says so straight away, an approved task can ship by itself if you let it, and an initiative's owner can use its standing approval when it triages the inbox. Costs speck works out itself are still estimates at API list prices.
