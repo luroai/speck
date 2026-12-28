@@ -141,6 +141,49 @@ test('0802 AC2: a decision that came in with a merge of the base branch is not t
   assert.equal(shown(r).auto_ship, false);
 });
 
+// main rewords its copy's criterion, and the branch takes it in with a merge, `also` changing the merged ticket.
+function mergeCriteria(r, also = s => s) {
+  edit(r, s => s.replace(OLD, '1. Criteria from main.'), r.dir);
+  assert.equal(gIn(r.wt, 'merge', '-q', '--no-commit', '--no-ff', 'main').status, 0);
+  fs.writeFileSync(path.join(r.wt, TICKET), also(read(r.wt, TICKET)));
+  assert.equal(gIn(r.wt, 'commit', '-qam', 'merge main').status, 0);
+  assert.equal(gIn(r.wt, 'rev-parse', '--verify', '-q', 'HEAD^2').status, 0, 'a merge');
+}
+
+test('0802 AC1: criteria the base branch changed, merged in before the decision, are not the ticket\'s own change', () => {
+  const r = repo();
+  mergeCriteria(r);
+  assert.match(read(r.wt, TICKET), /Criteria from main/);
+  held(r); // no decision yet
+  edit(r, noted(BY_SPECK));
+  edit(r, s => s.replace('1. Criteria from main.', NEW));
+  assert.equal(shown(r).auto_ship_why, '');
+  assert.equal(queued(r).length, 1);
+});
+
+test('0802 AC2: a change made while merging, before the decision, is the ticket\'s own', () => {
+  const r = repo();
+  mergeCriteria(r, s => s.replace('1. Criteria from main.', '1. Something the build wrote.'));
+  edit(r, noted(BY_SPECK));
+  held(r);
+});
+
+test('0802 AC2: criteria merged in before the decision from a branch that is not the base branch count', () => {
+  const r = repo();
+  r.g('checkout', '-qb', 'elsewhere');
+  edit(r, s => s.replace(OLD, '1. Criteria from elsewhere.'), r.dir);
+  r.g('checkout', '-q', 'main');
+  assert.equal(gIn(r.wt, 'merge', '-q', '--no-edit', 'elsewhere').status, 0);
+  edit(r, noted(BY_SPECK));
+  held(r);
+});
+
+test('0802 AC5: the brief gives the setting, the risk and the recorded line that let a changed ticket ship by itself', () => {
+  const brief = fs.readFileSync(new URL('../docs/brief.md', import.meta.url), 'utf8');
+  const rule = brief.split('\n').filter(l => l.includes('auto_ship_risk') && l.includes('Went with the recommendation'));
+  assert.ok(rule.some(l => ['`watch: decide`', 'low-risk', 'criteria', 'Notes'].every(w => l.includes(w))), 'one paragraph on auto-ship names them all');
+});
+
 test('0802 AC1: merging the base branch in after a decided change leaves it decided', () => {
   const r = repo();
   edit(r, noted(BY_SPECK));

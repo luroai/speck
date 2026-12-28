@@ -66,3 +66,97 @@ With `watch: decide`, a low-risk ticket whose criteria changed because of a reco
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · changes_requested</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "70cf8c046cd80701367610e1abd18988dcc577cc",
+    "session": "fresh",
+    "thread_id": "01a2be74-9c85-74e1-ae43-5ee1f7135d3f",
+    "builder_response": "- Tests run: test/criteria-decided-0802.test.mjs test/panel-0585.test.mjs test/panel-0586.test.mjs test/panel-0587.test.mjs test/panel-0599.test.mjs (plus the commands.checks files). Before that, `speck test --related test/criteria-decided-0802.test.mjs` ran every test file naming a changed file: 5794 tests, 4 failed.\n- The 4 failures (0585 AC4, 0586 AC4, 0587 AC4, 0599 AC1/AC3/AC4) aren't from this change: they spawn a real browser without skipping when none is installed (\"The \"file\" argument must be of type string. Received null\"). The same 4 fail in a clean worktree of main on this machine. They're left unchanged and listed as a follow-up.\n- The panel, README and build skill are changed as well as the brief, because each said a ticket whose criteria changed always waits for the user, which is no longer true. No pictures: no browser is installed here, and the panel change is wording only.\n",
+    "seconds": 47,
+    "usage": {
+      "input_tokens": 235263,
+      "cached_input_tokens": 168496,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1643,
+      "reasoning_output_tokens": 504
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 66767,
+      "cached": 168496,
+      "write": 0,
+      "output": 1643
+    },
+    "cost_usd": 0.1668136,
+    "tests": {
+      "failing": 4,
+      "second_try": []
+    },
+    "saved_at": "2026-12-28T21:01:29.540Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "changes_requested",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "fail",
+        "evidence": "The supplied AC1 tests pass for ordinary decided changes. However, scripts/criteria-changed.mjs:criteriaDecided counts criteria imported by a base-branch merge before the decision as an undecided change, contrary to the ticket's explicit history exclusion."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "The supplied AC2 tests exercise missing decisions, earlier changes, reverted changes, simultaneous changes, invalid lines and decisions imported by merges. All passed."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "criteriaDecided requires watch: decide and risk: low. The supplied AC3 tests cover high risk and watch off, tell and fix through status, the queue and --auto; all passed."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "pack.mjs:criteriaLines preserves the comparison and checks other shipping blockers. The supplied AC4 tests cover both packs, the panel and Decided for you; all passed."
+      },
+      {
+        "id": 5,
+        "status": "unclear",
+        "evidence": "docs/brief.md principle 4 describes the exception, but no test exercises the newly documented rule. The reported browser failures are pre-existing; the supplied results show no new test failures."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "scripts/criteria-changed.mjs:89",
+        "issue": "criteriaDecided compares criteria at every first-parent commit, including merges. If main changes the criteria, the ticket merges main, then records a recommendation and makes its own criteria change, line 97 rejects the earlier imported change. This leaves an otherwise eligible ticket waiting for the user, although the ticket explicitly excludes the base branch's changes.",
+        "suggested_fix": "Distinguish criteria imported from the base branch from the ticket's own changes, while still checking changes made during conflict resolution. Add a regression covering a base criteria change merged before the recorded decision, followed by a decided ticket change.",
+        "state": "open"
+      },
+      {
+        "id": "F2",
+        "severity": "blocking",
+        "file": "test/criteria-decided-0802.test.mjs",
+        "issue": "AC5's new brief rule has no test coverage and is not marked checked by review.",
+        "suggested_fix": "Add a test of the documented facts: watch: decide, low risk and a recorded recommendation preceding criteria changes. Avoid asserting exact prose or sentence order.",
+        "state": "open"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The ordinary decision paths work and have useful tests. One merge-history edge case still makes eligible tickets wait for the user. The new rule in the brief also needs the required factual test coverage."
+  }
+}
+```
+
+</details>

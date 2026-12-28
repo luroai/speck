@@ -2,7 +2,7 @@
 // them doesn't ship by itself, and its review pack shows what changed. 0802: unless, with watch: decide, a recorded
 // decision came before every change to a low-risk ticket's.
 
-import { SpeckError, sh, git, forkPoint, parseTicket, ticketBranches, padId } from './core.mjs';
+import { SpeckError, sh, git, isAncestor, forkPoint, parseTicket, ticketBranches, padId } from './core.mjs';
 import { cachedShipped } from './closed-board.mjs';
 import { fixingOf } from './foreman.mjs';
 import { wentWithLines } from './foreman-took.mjs';
@@ -78,7 +78,8 @@ export function criteriaChange(repo, cfg, id) {
 
 // 0802: whether a recorded decision covers every change to ticket `t`'s criteria, so that they don't stop it shipping by
 // itself: watch is decide, it's low risk, and each commit on its branch's own line that changed the section comes after
-// one that added a "Went with the recommendation" line to its Notes. A line that came in with a merge isn't its own.
+// one that added a "Went with the recommendation" line to its Notes. What came in with a merge of the base branch isn't its
+// own, neither a line nor criteria taken just as the base branch had them; criteria a merge left otherwise are.
 export function criteriaDecided(repo, cfg, t) {
   if (fixingOf(cfg) !== 'decide' || t.fm.risk !== 'low') return false;
   const pad = padId(t.fm.id);
@@ -91,10 +92,11 @@ export function criteriaDecided(repo, cfg, t) {
       const s = sectionsAt(repo, ref, pad);
       return { criteria: s && text(criteriaIn(s)), went: (s?.notes ?? []).filter(l => wentWithLines([l]).length) };
     };
+    const fromBase = (now, merged) => merged.some(p => isAncestor(repo, p, cfg.base_branch) && at(p).criteria === now.criteria);
     let before = at(start), decided = false;
     for (const [sha, ...parents] of commits) {
       const now = at(sha);
-      if (now.criteria !== before.criteria && !decided) return false;
+      if (now.criteria !== before.criteria && !decided && !fromBase(now, parents.slice(1))) return false;
       if (parents.length === 1 && now.went.some(l => !before.went.includes(l))) decided = true;
       before = now;
     }
