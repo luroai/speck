@@ -1,7 +1,7 @@
 ---
 id: "0802"
 title: "Ship a ticket whose criteria changed by a recorded decision with watch: decide"                # one outcome, no "and"
-status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 1              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -19,11 +19,12 @@ reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low 
 source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-28
+started: "2026-12-28T20:12:17.693Z"
 
 ---
 # 0802 · Ship a ticket whose criteria changed by a recorded decision with watch: decide
 
-**Status:** 📋 ready
+**Status:** 🔨 building
 
 ## Problem
 With `watch: decide`, speck takes a build's recommendation to correct a ticket's acceptance criteria, then refuses to ship the ticket because its criteria changed (0565). So its own decision comes back to the user as a ship to press. On 28 December 2026 an approved low-risk ticket in another project sat for over four hours this way, holding up the ticket after it and picking up a merge conflict meanwhile.
