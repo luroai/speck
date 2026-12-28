@@ -41,6 +41,7 @@ When an approved ticket's ship fails and speck run hands it back to its build, `
 - The rest of the source idea: every ticket and question saying whether speck is handling it or waiting on you.
 
 ## Notes
+- Failing before this build: not checked
 - Raised by the user on 2026-11-28 after 0084 in another project.
 - The header is in `cmdStatus` in `scripts/speck.mjs` ("waiting for you. Read `speck pack <id>`…"), which excepts only tickets waiting for the one they were built on (0709). The panel's rule is `carried_by` in `templates/panel-model.js` and `atShip` in `scripts/panel-summary.mjs`.
 
