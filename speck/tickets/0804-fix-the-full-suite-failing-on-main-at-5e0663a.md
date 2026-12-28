@@ -46,6 +46,8 @@ The full suite passes on main again.
 ## Notes
 <!-- Constraints, links and decisions. Optional. -->
 - Failing before this build: 0585 AC4: at 320 px wide a row is at least 44 px tall and a long title is cut off on one line (0599); 0586 AC4: at 320 px wide each row is at least 44 px tall, long titles are cut off on one line (0599), and an empty lane shows the real face; 0587 AC4: at 320 px wide each row is at least 44 px tall, long titles are cut off on one line (0599), and the tiles fit; 0599 AC1, AC3, AC4: at 320 and 1280 px, every closed row is one title line and one details line; an open one wraps
+- Self-check: no changes
+- With the browser found, the related test files ran 4,769 tests with one failure: 0622 AC1 AC2 AC3 (a build that hit the limit while speck run was off). It's unsteady without this change too: it failed 4 of 12 runs on main at 3b6e3be. This ticket doesn't name it, so it's unchanged and a follow-up.
 - Cause: the tests' `findChrome()` found no browser, as this machine's is now in `~/.local/share/chrome-for-testing`, not `~/.cache/ms-playwright`. The other real-browser tests skip then (322 skipped in that run); these four have no skip, so they failed starting it. Given that browser, all four pass with no other change.
 
 ## In plain words

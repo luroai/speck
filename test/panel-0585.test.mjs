@@ -1,7 +1,7 @@
 import './support/tmp.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { T, boardPage, fakePage, click, queueRows, styles, panelRepo, freePort, startPanel, stop, browserPage } from './support/panel.mjs';
+import { T, boardPage, fakePage, click, queueRows, styles, panelRepo, freePort, startPanel, stop, browserPage, findChrome } from './support/panel.mjs';
 
 const NOW = Date.now();
 const ago = s => new Date(NOW - s * 1000).toISOString();
@@ -141,7 +141,7 @@ test('0585 AC3: Back to Plan, which was on the card, is in a ready ticket\'s ful
   assert.ok(p.calls.some(c => /\/api\/tickets\/0701\/draft$/.test(String(c.url)) && c.opts?.method === 'POST'));
 });
 
-test('0585 AC4: at 320 px wide a row is at least 44 px tall and a long title is cut off on one line (0599)', async () => {
+test('0585 AC4: at 320 px wide a row is at least 44 px tall and a long title is cut off on one line (0599)', { skip: findChrome() ? false : 'no Chromium found: set SPECK_TEST_CHROME to run it' }, async () => {
   const r = panelRepo();
   const panel = await startPanel(r.dir, ['--port', String(await freePort())]);
   const b = await browserPage('about:blank');
