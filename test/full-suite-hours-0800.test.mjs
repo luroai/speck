@@ -98,6 +98,13 @@ test('0800 AC2: a run counts for the hours it started in, however late it ends',
   assert.equal(q.launches.length, 1, 'a new span allows its own');
 });
 
+test('0800 AC2: a run that seems to have started in the future, as the clock was put back, holds no run back', () => {
+  const r = repo('01:00-06:00'), q = queue(r, { t: at(21, 2) });
+  quiet(() => runFull(r.dir, r.head(), at(28, 2)));
+  r.commit('two\n'); q.check();
+  assert.equal(q.launches.length, 1);
+});
+
 test('0800 AC2: a run that ended without a result is tried again within the hours, and not after them', () => {
   const r = repo('01:00-06:00'), clock = { t: at(21, 2) }, q = queue(r, clock);
   q.check();
