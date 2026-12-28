@@ -53,6 +53,7 @@ With `watch: decide`, a low-risk ticket whose criteria changed because of a reco
 - Failing before this build: not checked. Found during the build and confirmed on main's own code: `0585 AC4`, `0586 AC4`, `0587 AC4` and `0599 AC1, AC3, AC4` (the 320 px ones) fail on a machine with no browser, as they start one without skipping when there's none.
 - Self-check: the panel's row, callout and Decided for you line, the README and the build skill also said a changed ticket always waits, so they now say when it doesn't.
 - Pictures: none, because no browser is installed on this machine for a real page (no Chromium, Chrome or Playwright). The change to the panel is wording only.
+- speck (2026-12-28 21:01 UTC) told you: Nothing is stuck, and you don't need to do anything. The build worked for 33 minutes, about 28 of them waiting for or running tests while other test runs shared the machine. It then sat stopped for 16 minutes, until the Codex reviewer's usage limit reset at 20:51 UTC and a build slot came free. It resumed at 21:00 UTC and started its first review round. The 48 minutes counts that stop as build time. Why: The logs show one 8-minute wait for a turn to run the tests, one test run cut off by a 10-minute time limit and a full rerun of about 10 minutes, then the stop from 20:44 to 21:00 UTC; the only 4 failing tests also fail on main and already have their own fix ticket, 0804.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
