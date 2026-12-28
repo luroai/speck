@@ -1,0 +1,62 @@
+---
+id: "0802"
+title: "Ship a ticket whose criteria changed by a recorded decision with watch: decide"                # one outcome, no "and"
+status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+priority: 1              # 1 (highest) to 5, or 0 on a fix ticket
+size: M                  # S | M  (L is never ready; split it)
+risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
+kind: code               # code | task (what the build does: changes the project's code, or does a task and leaves its result in outputs/)
+type: ""                 # blank | bug (a ticket that fixes a defect) | fix (fixes a broken base branch, at priority 0)
+level: ""                # blank: no level, so the settings decide. Otherwise one of the levels in speck/config.yml, such as quick, balanced or deep
+stream: ""               # blank: no work stream. Otherwise the id of one listed under streams: in speck/config.yml
+initiative: ""           # blank: no initiative. Otherwise the id of an active one in speck/initiatives/
+builder: ""              # blank: the builder your settings give when the build starts
+builder_model: ""        # blank: your settings' builder_model, given only to the builder they name
+builder_effort: ""       # blank: your settings' builder_effort. Otherwise low | medium | high | xhigh | max
+reviewer: ""             # blank: the reviewer your settings give when each review round starts
+reviewer_model: ""       # blank: your settings' reviewer_model (blank there too: the reviewer's default)
+reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low | medium | high | xhigh | max
+source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
+after: []                # ticket ids that must be done first
+created: 2026-12-28
+
+---
+# 0802 · Ship a ticket whose criteria changed by a recorded decision with watch: decide
+
+**Status:** 📋 ready
+
+## Problem
+With `watch: decide`, speck takes a build's recommendation to correct a ticket's acceptance criteria, then refuses to ship the ticket because its criteria changed (0565). So its own decision comes back to the user as a ship to press. On 28 December 2026 an approved low-risk ticket in another project sat for over four hours this way, holding up the ticket after it and picking up a merge conflict meanwhile.
+
+## Outcome
+With `watch: decide`, a low-risk ticket whose criteria changed because of a recorded decision ships by itself, while a change nobody decided still waits for the user.
+
+## Acceptance criteria
+1. With `watch: decide`, a change to a low-risk ticket's criteria no longer stops `speck run`'s ship queue or `speck ship <id> --auto` when it was decided: every commit on its branch that changed the Acceptance criteria section comes after a commit that added a `Went with the recommendation` line to its Notes, whether speck or the user chose it. Everything else that stops an automatic ship still does.
+2. A ticket with any criteria change that came before the first such line, or with no such line, waits for the user, as today, with the same reason.
+3. A ticket that isn't low risk, or a project with `watch` set to `off`, `tell` or `fix`, is held back as today.
+4. The review pack still shows what changed in the criteria, and says the ticket ships by itself when it does. Decided for you still marks the decision as one that changed the criteria.
+5. The brief says when a ticket whose criteria changed ships by itself. No test that passed before this change fails.
+
+## Out of scope
+- Letting a build change criteria without a decision.
+- Decisions taken by typing an answer rather than going with a recommendation.
+
+## Notes
+- Asked for by the user on 28 December 2026: "These sorts of decisions shouldn't be coming to me". It narrows 0565's rule, which was made so that a ticket couldn't ship with criteria nobody agreed to: a change with no recorded decision still waits.
+- `autoShipWhyNot` in `scripts/ship.mjs` and `criteriaChange` in `scripts/criteria-changed.mjs` hold today's rule, and `statusData` in `scripts/speck.mjs` passes the same fact. `scripts/ship.mjs` is at its 600-line limit, so put the new check in `scripts/criteria-changed.mjs`.
+- The base branch's own commits merged into the branch aren't the ticket's changes: follow the branch's own line, as `branchStart` does.
+- Relies on nothing outside this repo.
+- Overlap check, 28 December 2026: 0565 (done) set the rule this changes. No open ticket or idea covers it.
+
+## In plain words
+<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+
+## Blocked question
+<!-- Filled in by speck only when status is blocked. -->
+
+## Review log
+<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+
+## Delivery log
+<!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
