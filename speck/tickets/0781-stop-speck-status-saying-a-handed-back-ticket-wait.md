@@ -42,6 +42,8 @@ When an approved ticket's ship fails and speck run hands it back to its build, `
 
 ## Notes
 - Failing before this build: not checked
+- Self-check: kept a handed-back ticket built on a cancelled one as waiting for you, since it can't ship as it is, with a test.
+- Pictures: none, because it only changes the text `speck status` prints in the terminal.
 - Raised by the user on 2026-11-28 after 0084 in another project.
 - The header is in `cmdStatus` in `scripts/speck.mjs` ("waiting for you. Read `speck pack <id>`…"), which excepts only tickets waiting for the one they were built on (0709). The panel's rule is `carried_by` in `templates/panel-model.js` and `atShip` in `scripts/panel-summary.mjs`.
 
