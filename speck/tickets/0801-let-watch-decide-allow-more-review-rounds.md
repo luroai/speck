@@ -1,7 +1,7 @@
 ---
 id: "0801"
 title: "Let watch: decide allow more review rounds"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 1              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: []                # ticket ids that must be done first
 created: 2026-12-28
 started: "2026-12-28T20:12:16.959Z"
 waited_seconds: 2095
+approved: "2026-12-28T21:00:28.884Z"
 
 ---
 # 0801 · Let watch: decide allow more review rounds
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 With `watch: decide`, speck takes every low-risk recommendation except one: at the review limit it always waits for the user to press "Allow 2 more review rounds". The user always presses it. On 28 December 2026 a low-risk ticket in another project waited over six hours for that press, then was approved in the next round.
@@ -65,9 +66,14 @@ Keep in mind that each extra pair of rounds uses more of your reviewer's allowan
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 310,493
+- Elapsed since build started: 48 min
+- Changed lines: 105 (limit 5000)
 Follow-ups: none.
 
 ## Review rounds
