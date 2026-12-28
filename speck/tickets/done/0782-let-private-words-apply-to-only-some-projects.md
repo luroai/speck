@@ -1,7 +1,7 @@
 ---
 id: "0782"
 title: "Let private words apply to only some projects"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -19,11 +19,12 @@ after: []                # ticket ids that must be done first
 created: 2026-11-28
 started: "2026-12-28T20:45:01.900Z"
 approved: "2026-12-28T21:43:28.038Z"
+finished: "2026-12-28T22:34:24.152Z"
 
 ---
 # 0782 · Let private words apply to only some projects
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 Every word in `~/.config/speck/private-words` applies to every project on the machine. A word kept out of one project, such as another project's name, is all over that other project's own files, so its commits are refused. A project worked round this with a local edit to its `.speck/scripts/private-words.mjs`, which the 1.8.0 update overwrote on 2026-11-26 and broke its main branch's tests.
