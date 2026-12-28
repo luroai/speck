@@ -52,6 +52,7 @@ With `watch: decide`, a low-risk ticket that runs out of review rounds gets more
 - Overlap check, 28 December 2026: 0680 (done) set the rule this changes. No open ticket or idea covers it.
 - Failing before this build: not checked
 - Self-check: no changes
+- speck (2026-12-28 21:00 UTC) told you: Nothing is wrong with this build: it worked for about 13 minutes, then sat stopped for 35 minutes, first until the Codex reviewer's usage limit reset at 20:51 UTC and then until a build slot came free. It resumed at 20:59 UTC and its first review round is now running, so you don't need to do anything. The 47 minutes counts that wait as build time. Why: The logs show the build ended normally at 20:24 UTC on the reviewer's limit and resumed at 20:59, after other builds had held both slots past the reset; the full suite failure on main didn't hold it up, and already has its own fix ticket, 0804.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
