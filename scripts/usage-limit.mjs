@@ -96,7 +96,7 @@ export function carryOn({ repo, runs, startBuild, resumeHint, countStop, now, sp
 // speck run's side. ended(id, log, file) reads a build that has ended, true when it stopped on the limit and speck run
 // will carry it on; agentEnded(agent, log) does the same for the watch agent's own run (0625); check(tickets), on each of its checks, ends the wait once it's over and resumes each stopped build
 // while a build slot is free. holds(agent) and holdsBuild(id) say whether an agent, or a ticket's build, may not start
-// now, heldSays(agent) says so in words, or null, waiting(id) whether a ticket is waiting to be carried on, and view() is
+// now, heldSays(agent) says in words that a ready ticket on it waits, or null, waiting(id) whether a ticket is waiting to be carried on, and view() is
 // what the Foreman's record keeps, or null. `settings`, `running`, `startBuild` and `runs` are speck run's. `countStop` leaves the wait out of the build's time.
 // 0644: each of Claude, Codex and Cursor has its own limit, held and carried on apart. `codexHome` is where Codex keeps
 // its session files. 0648: `takeOver` (build-take-over.mjs) moves a stopped build to another agent while its own is held.
@@ -217,7 +217,9 @@ export function usageLimitQueue({ repo, runs, settings, running, startBuild, res
   return {
     ended, agentEnded, check, view,
     holds: agent => LIMIT_AGENTS.includes(agent) && held(readLimit(runs(), agent)),
-    heldSays: agent => (LIMIT_AGENTS.includes(agent) && held(readLimit(runs(), agent)) ? `${agentName(agent)}'s usage limit is reached` : null), // a ready ticket's wait
+    // 0805: until check() has ended the wait, not just until its time: one that ends between check() and the ready tickets
+    // would let new work take the slot of a build that stopped on it.
+    heldSays: agent => (LIMIT_AGENTS.includes(agent) && readLimit(runs(), agent)?.carry_on ? `${agentName(agent)}'s usage limit is reached` : null), // a ready ticket's wait
     holdsBuild: id => { const agent = agentOf(readRec(path.join(runs(), `${id}.json`))); return LIMIT_AGENTS.includes(agent) && held(readLimit(runs(), agent)); },
     waiting: id => limitWaiting(runs()).includes(String(id)),
   };

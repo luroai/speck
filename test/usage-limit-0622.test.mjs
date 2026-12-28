@@ -13,7 +13,7 @@ import { goWithQueue } from '../scripts/go-with.mjs';
 import { launchAgent } from '../scripts/ticket-builder.mjs';
 import { saveRecord } from '../scripts/build-records.mjs';
 import { T } from './support/panel.mjs';
-import { runRepo, startRun, stopRun, waitFor, record } from './support/run.mjs';
+import { runRepo, startRun, stopRun, waitFor, record, ownSession } from './support/run.mjs';
 import { keptFile } from './support/copy.mjs';
 import { deadPid } from './support/blocked.mjs';
 
@@ -488,10 +488,11 @@ const RECORDING = REFUSING.replace(/if \(n === 0\) \{[\s\S]*\}\n$/, '');
 
 test('0622 AC1 AC2 AC3: a build that hit the limit while speck run was off is waited out when it starts, and holds new work too', async () => {
   const r = runRepo({ tickets: [['0001', { status: 'building' }], ['0002', {}]], command: `"${process.execPath}" "${keptFile('fake-recording.cjs', RECORDING)}" @repo --session-id {session} "/speck-build {id}"` });
+  const session = ownSession('off-session'); // 0805: its own, or another run of this test's is taken for it
   const runs = path.join(r.dir, 'speck', '.cache', 'runs'), resets = Math.ceil(Date.now() / 1000) + HOUR;
   fs.mkdirSync(runs, { recursive: true });
   fs.writeFileSync(path.join(runs, '0001.log'), log(event('rejected', resets), failedResult));
-  saveRecord(path.join(runs, '0001.json'), { id: '0001', session: 'off-session', cwd: r.dir, pid: deadPid(), started: new Date().toISOString() });
+  saveRecord(path.join(runs, '0001.json'), { id: '0001', session, cwd: r.dir, pid: deadPid(), started: new Date().toISOString() });
   const run = startRun(r.dir, { SPECK_RUN_LIMIT_GRACE_MS: '0' });
   try {
     await waitFor(() => /usage limit is reached until/.test(run.out()), 'the limit to be said', run.out);
@@ -504,7 +505,7 @@ test('0622 AC1 AC2 AC3: a build that hit the limit while speck run was off is wa
     await waitFor(() => r.calls().length === 2, 'the build to be resumed and the next launched', run.out);
     const [first, second] = r.calls();
     assert.equal(first.flag, '--resume');
-    assert.equal(first.session, 'off-session');
+    assert.equal(first.session, session);
     assert.ok(first.at >= passed, 'nothing started before the reset');
     assert.ok(second.at >= passed, 'nor did new work');
     assert.match(second.prompt, /speck-build 0002/);
