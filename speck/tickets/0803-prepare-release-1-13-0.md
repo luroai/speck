@@ -54,6 +54,7 @@ speck is ready to be released as 1.13.0.
 - Failing before this build: not checked
 - Self-check: said that a failing full run gets its fix ticket only with `watch: fix` or `decide`, and made a test read the release notes' private words example with speck's own code.
 - Pictures: none, because the change alters no view: only the README's status line and figures, which render as text.
+- speck (2026-12-28 23:58 UTC) told you: The build is healthy but stuck waiting for a turn to run its tests. The release files and tests are written and committed, and about 33 of its 35 minutes went on queueing for this machine's shared test workers. They were held first by 0805's ship and the full suite on main, then by 0802's ship and a carbon ticket's ship. Its own tests hadn't started when I looked, and its related tests (636 listed) and first review are still to come, so expect it to take a good while yet. Nothing needs doing: it queues again by itself and carries on once enough workers are free. Why: The build's log shows its test runs waiting since 23:23 UTC, two of them giving up after 8 minutes without running anything, with 6 of the 7 test workers in use each time it named them, and main isn't known to be broken, as the latest finished full suite run, on 8c229daf, passed.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
