@@ -1,7 +1,7 @@
 ---
 id: "0800"
 title: "Keep the full suite's runs to set hours"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-28
 started: "2026-12-28T21:43:44.093Z"
+approved: "2026-12-28T22:46:31.621Z"
 
 ---
 # 0800 · Keep the full suite's runs to set hours
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 While `speck run` is on, it runs `commands.test_full` on the base branch after ships. On a machine with few cores that run takes half the test workers big runs share, so a ship that comes while it runs takes about twice as long. A project that ships many tickets a day can't put these runs off to a quiet time without turning the full suite off.
@@ -67,9 +68,14 @@ Worth keeping an eye on: a problem only the full suite catches can now go unnoti
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 201,794
+- Elapsed since build started: 63 min
+- Changed lines: 52 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 - Follow-ups: none.
 
