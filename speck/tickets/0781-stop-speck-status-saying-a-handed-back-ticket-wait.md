@@ -49,7 +49,11 @@ When an approved ticket's ship fails and speck run hands it back to its build, `
 - The header is in `cmdStatus` in `scripts/speck.mjs` ("waiting for you. Read `speck pack <id>`…"), which excepts only tickets waiting for the one they were built on (0709). The panel's rule is `carried_by` in `templates/panel-model.js` and `atShip` in `scripts/panel-summary.mjs`.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+When a finished ticket fails to ship and speck passes it back to its build, `speck status` now says speck is handling it, and what it's doing about it. Before, it told you to ship the ticket yourself. The number waiting for you now leaves those tickets out.
+
+To see it, run `speck status` while speck is carrying on a ticket whose ship failed: the ticket has a line saying "speck is handling it". If speck run is off, or nothing is carrying the ticket on, it's still listed as waiting for you.
+
+Worth knowing: an approved ticket that is simply in line to ship by itself, or is shipping right now, is still counted as waiting for you there.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -59,3 +63,83 @@ When an approved ticket's ship fails and speck run hands it back to its build, `
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+Follow-ups:
+- `speck status` still counts an approved ticket that auto-ship covers, waiting in the ship queue or shipping now, as waiting for you. Not saved to the inbox: `speck/ideas/2026-11-26-say-whether-speck-is-handling-it-or-waiting-on-you.md` covers it.
+- The panel's page keeps its own copy of the rule in `scripts/carried-on.mjs`, as it can't import it. This ticket's tests check that the two agree.
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "52e402ff5f120cabbf71089ee54e33e6395b886e",
+    "session": "fresh",
+    "thread_id": "01a2be73-0566-7570-b099-f4ecb703abbe",
+    "builder_response": "- Tests run: test/status-carried-0781.test.mjs (with the project's commands.checks files). All pass.\n- Before that, `speck test --related test/status-carried-0781.test.mjs` ran the 161 related test files. Its only failure was one of this ticket's own new tests, whose fixture was wrong (the cancelled ticket wasn't committed on a branch). Only that test changed since, and it passes in the run above.\n- The rule and words moved out of `atShip` into `scripts/carried-on.mjs`, shared with `speck status`. The page's model keeps its own copy, as a page script can't import it; the new tests check that both give the same words from the same records.\n- AC3's tests passed before the change too: they pin today's behaviour.\n- An approved ticket built on a cancelled one stays counted as the user's, even if handed back, as it can't ship without their decision (0710).\n",
+    "seconds": 24,
+    "usage": {
+      "input_tokens": 144618,
+      "cached_input_tokens": 98556,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 685,
+      "reasoning_output_tokens": 42
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 46062,
+      "cached": 98556,
+      "write": 0,
+      "output": 685
+    },
+    "cost_usd": 0.1088296,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-28T20:59:22.244Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "cmdStatus in scripts/speck.mjs excludes carried tickets from the waiting count using carriedTickets. Passing AC1 tests cover a running build, another ticket on its way and a mixed approved group."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "scripts/carried-on.mjs returns the panel's existing wording. Passing AC2 tests compare status output with templates/panel-model.js and cover a custom project name."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "Passing AC3 tests exercise run off, no other work pending, draft-only work, absent or stale hand-back records and a cancelled prerequisite. These remain waiting for the user."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "skills/speck-status/SKILL.md explicitly tells agents to describe what a handling line says and 'never ask the user to ship it', including when speck has a custom name."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "Verified the supplied test log: 148 passed, 9 skipped and no failures. The panel-summary refactor preserves its previous decision rule; existing tests were not weakened. The whole-suite check remains part of shipping."
+      }
+    ],
+    "findings": [],
+    "escalation_question": "",
+    "summary": "Status now distinguishes approved tickets speck is handling from those waiting for the user, and explains what speck is doing using the panel's wording. Tickets needing user action still say so. The tests exercise the real status command and compare its results with the panel. No blocking concerns found."
+  }
+}
+```
+
+</details>
