@@ -2,7 +2,7 @@ import './support/tmp.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { panelBoard } from '../scripts/board-feed.mjs';
-import { T, round, fakePage, click, shippedRows, stoppedClock, panelRepo, freePort, startPanel, stop, browserPage, openLane } from './support/panel.mjs';
+import { T, round, fakePage, click, shippedRows, stoppedClock, panelRepo, freePort, startPanel, stop, browserPage, findChrome, openLane } from './support/panel.mjs';
 
 // Midday local time, so "today" covers what shipped minutes ago.
 const NOW = new Date(2026, 9, 28, 12, 0).getTime();
@@ -170,7 +170,7 @@ test('0587 AC3: total cost is a dash when no ticket has one (0606: it keeps its 
   assert.match(tile.title, /at least/);
 });
 
-test('0587 AC4: at 320 px wide each row is at least 44 px tall, long titles are cut off on one line (0599), and the tiles fit', async () => {
+test('0587 AC4: at 320 px wide each row is at least 44 px tall, long titles are cut off on one line (0599), and the tiles fit', { skip: findChrome() ? false : 'no Chromium found: set SPECK_TEST_CHROME to run it' }, async () => {
   const r = panelRepo();
   const panel = await startPanel(r.dir, ['--port', String(await freePort())]);
   const b = await browserPage('about:blank');

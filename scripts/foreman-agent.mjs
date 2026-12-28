@@ -17,7 +17,7 @@ import { buildTicket, saveRecord, foremanSubject, oldForemanSubject, byWatch } f
 import { readableLog } from './build-log.mjs';
 import { resumeFor, resumedRecord } from './hand-back.mjs';
 import { pidAlive } from './run-switch.mjs';
-import { runWords, choseCount, FOREMAN_CHOSE, callOf, withCall } from './go-with.mjs';
+import { runWords, choseCount, FOREMAN_CHOSE, callOf, withCall, limitLine } from './go-with.mjs';
 import { processesWithEnv, sessionInUse } from './build-procs.mjs';
 import { refsOf } from './ship-queue.mjs';
 import { fixingOf, speckActs, MAX_DECIDED } from './foreman.mjs';
@@ -503,7 +503,7 @@ function cantDecide(cfg, t, at, rec, checking = false) {
   if (watch !== 'decide' && !(checking && watch === 'fix')) return `speck watch decide works only with watch: decide${checking ? ' or fix' : ''}, and watch is ${watch} here`;
   if (t.fm.risk !== 'low') return `Ticket ${pad} is ${t.fm.risk === 'high' ? 'high risk' : 'of unknown risk'}, so its question waits for the user`;
   if (choseCount(t.sections.notes) >= MAX_DECIDED) return `${speckNameOf(cfg)} has already taken ${MAX_DECIDED} recommendations for ticket ${pad}, so its question waits for the user`;
-  for (const [fact, why] of [['sizeGuard', 'by the size guard'], ['reviewLimit', 'at the review limit, as only their answer allows it more review rounds']]) if (t.fm.status === 'blocked' && questionFacts(contentLines(t.sections['blocked question']))[fact] === true) return `Ticket ${pad} is blocked ${why}, so its question waits for the user`; // 0680
+  for (const [fact, why] of [['sizeGuard', 'by the size guard'], ...(watch === 'decide' ? [] : [['reviewLimit', 'at the review limit, as only their answer allows it more review rounds']])]) if (t.fm.status === 'blocked' && questionFacts(contentLines(t.sections['blocked question']))[fact] === true) return `Ticket ${pad} is blocked ${why}, so its question waits for the user`; // 0680, 0801
   if (!Object.hasOwn(rec || {}, 'exited') && Number.isInteger(rec?.pid) && rec.pid > 0 && pidAlive(rec.pid)) return `Ticket ${pad}'s build is still running`;
   const branch = sh('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: at }).stdout.trim();
   return branch.startsWith(`${cfg.branch_prefix}${pad}-`) ? null : `Ticket ${pad}'s branch isn't checked out where its build left it, so the choice can't be committed there`;
@@ -570,7 +570,7 @@ export function foremanAction(repo, args, { token = process.env.SPECK_FOREMAN_RU
     : action === 'fix' ? `made draft fix ticket ${fixId}: ${text}` : action === 'tell' ? `told you: ${text.replace(/\.$/, '')}` : `asked you: ${text}`;
   // 0567: decide says it as the button does, which is how the board reads it, and sets a blocked ticket building as it does.
   const checked = check ? checkedSays(check.line, saw, s.running.qa === true) : ''; // 0636: what it checked in the app and saw
-  if (going) noteInTicket(at, t, `- Went with the recommendation: ${text} (${FOREMAN_CHOSE}, as watch is ${fixingOf(cfg)}, ${when}).${action === 'leave' ? leftSays(check.line, saw) : checked}`, `${foremanSubject(id)} ${action}`,
+  if (going) noteInTicket(at, t, `- Went with the recommendation: ${text} (${FOREMAN_CHOSE}, as watch is ${fixingOf(cfg)}, ${when}).${action === 'leave' ? leftSays(check.line, saw) : checked}${limitLine(t, 'speck', when)}`, `${foremanSubject(id)} ${action}`,
     raw => (t.fm.status === 'blocked' ? syncHeader(waitFields(setField(raw, 'status', 'building'), 'blocked', 'building', now.getTime())) : raw));
   else if (resumeAt !== null) noteInTicket(at, t, `- speck (${when}) I'll resume ${id} at ${resumeClock(resumeAt, now.getTime())}: ${resumeWhy(why)} Its instruction: ${text}`, `${foremanSubject(id)} ${action}`); // 0625
   else noteInTicket(at, t, `- speck (${when}) ${checked ? did.replace(/\.$/, '') : did}.${checked} Why: ${why}`, `${foremanSubject(id)} ${action}`);

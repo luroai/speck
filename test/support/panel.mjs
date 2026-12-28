@@ -390,13 +390,14 @@ export const findText = (p, row, text) => p.all(row).find(n => n._text === text)
 // ---------- 0039: a real headless browser, for what the fake page can't show (text selection) ----------
 
 // A headless Chromium driven over the DevTools protocol, with no dependencies: SPECK_TEST_CHROME, or one Playwright installed.
+// 0804: or one in Chrome for Testing's folder, ~/.local/share/chrome-for-testing/<version>/.
 // 0734: SPECK_TEST_CHROME=none finds none, so the tests that need one are skipped.
 export function findChrome() {
   if (process.env.SPECK_TEST_CHROME === 'none') return null;
   if (process.env.SPECK_TEST_CHROME) return process.env.SPECK_TEST_CHROME;
-  const cache = path.join(os.homedir(), '.cache', 'ms-playwright');
-  const found = fs.existsSync(cache) ? fs.readdirSync(cache).sort().reverse().flatMap(d => [
-    path.join(cache, d, 'chrome-headless-shell-linux64', 'chrome-headless-shell'), path.join(cache, d, 'chrome-linux64', 'chrome')]) : [];
+  const folders = [path.join(os.homedir(), '.cache', 'ms-playwright'), path.join(os.homedir(), '.local', 'share', 'chrome-for-testing')];
+  const found = folders.filter(f => fs.existsSync(f)).flatMap(f => fs.readdirSync(f).sort().reverse().flatMap(d => [
+    path.join(f, d, 'chrome-headless-shell-linux64', 'chrome-headless-shell'), path.join(f, d, 'chrome-linux64', 'chrome')]));
   return [...found, '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome'].find(f => fs.existsSync(f)) || null;
 }
 // Every wait on Chrome has a time limit, and fails naming what it waited for rather than hanging the suite (0159).

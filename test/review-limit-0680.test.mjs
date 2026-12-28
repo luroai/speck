@@ -1,5 +1,5 @@
 // 0680: a ticket blocked at the review limit carries on for 2 more rounds once you've answered its question, and speck
-// never takes that question's recommendation by itself.
+// never takes that question's recommendation by itself with watch: fix. 0801: with decide it does, as review-limit-0801 checks.
 import './support/tmp.mjs'; // first: sends every temporary folder into one per-run folder that is cleaned up
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -159,12 +159,14 @@ test('0680 AC2: speck record accepts the rounds you allowed, and marks them', ()
   assert.equal(r.saved()[1].meta.allowed, true);
 });
 
-test('0680 AC3: speck never goes with a review-limit question\'s recommendation by itself, and says why once', () => {
+test('0680 AC3: with watch: fix, speck never goes with a review-limit question\'s recommendation by itself, and says why once; with decide it does (0801)', () => {
   const t = T('0001', 'blocked', { risk: 'low', blocked_recommendation: OPTION, blocked_noticeable: false, blocked_clear: true, blocked_review_limit: true });
   assert.equal(fixable(t), false);
-  assert.equal(decidable(t), false);
+  assert.equal(decidable(t), true);
+  assert.equal(decidable({ ...t, risk: 'high' }), false);
+  assert.equal(decidable({ ...t, blocked_recommendation: null }), false);
   assert.equal(fixable({ ...t, blocked_review_limit: false }), true, 'only because of the review limit');
-  for (const watch of ['fix', 'decide']) {
+  for (const watch of ['fix']) {
     const r = blockedRepo({ question: LIMIT_Q }), said = [];
     const went = [];
     const q = foremanFixQueue({ repo: r.dir, readConfig: () => ({ ...loadConfig(r.dir), watch }), say: m => said.push(m), goWith: (...a) => { went.push(a); return goWith(...a); } });

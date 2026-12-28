@@ -31,30 +31,46 @@ export function extraRoundDue(all, cfg) {
 }
 
 // 0680: each answer you give to a question a build asked at the review limit (`Review limit: yes`) allows this many more
-// rounds. It's noted in the ticket's Notes with ALLOWED_LINE's words, which only your answer writes: the Go with the
-// recommendation button and `speck answer` (or the panel's Answer). limits.max_review_rounds is left as it is.
+// rounds. It's noted in the ticket's Notes with ALLOWED_LINE's words, which your answer writes: the Go with the
+// recommendation button and `speck answer` (or the panel's Answer). 0801: so does speck when it takes the question's
+// recommendation with watch: decide, saying speck allowed them. limits.max_review_rounds is left as it is.
 export const ROUNDS_ALLOWED = 2;
 export const allowedLine = (who, when) => `- Review limit: ${who} allowed ${ROUNDS_ALLOWED} more review rounds (${when}).`;
-const ALLOWED_LINE = new RegExp(`^\\s*[-*]\\s+Review limit: .+ allowed ${ROUNDS_ALLOWED} more review rounds\\b`);
-// How many rounds past the limit a ticket's answers allow, from its text: ROUNDS_ALLOWED for each line in its Notes.
-export function allowedRounds(raw) {
+const ALLOWED_LINE = new RegExp(`^\\s*[-*]\\s+Review limit: (.+) allowed ${ROUNDS_ALLOWED} more review rounds\\b`);
+// Who allowed more rounds, from a ticket's text: 'speck' or 'you' for each such line in its Notes, in order.
+function allowers(raw) {
   let notes = [];
-  try { notes = parseTicket(String(raw ?? '')).sections.notes || []; } catch { return 0; }
-  return notes.filter(line => ALLOWED_LINE.test(line)).length * ROUNDS_ALLOWED;
+  try { notes = parseTicket(String(raw ?? '')).sections.notes || []; } catch { return []; }
+  return notes.map(line => ALLOWED_LINE.exec(line)).filter(Boolean).map(m => (m[1] === 'speck' ? 'speck' : 'you'));
 }
-const allowedUsed = all => all.filter(r => !r.meta?.merge && r.meta?.allowed).length;
+// How many rounds past the limit a ticket's answers allow, from its text: ROUNDS_ALLOWED for each line in its Notes.
+export const allowedRounds = raw => allowers(raw).length * ROUNDS_ALLOWED;
+const allowedOnes = all => all.filter(r => !r.meta?.merge && r.meta?.allowed);
+const allowedUsed = all => allowedOnes(all).length;
+// 0801: who allowed the next allowed round, the lines' rounds being used in order, and who allowed a round already run,
+// from its meta: `allowed` is 'speck' on a round speck allowed, and true on one you did.
+export const allowedBy = (raw, prior) => allowers(raw)[Math.floor(allowedUsed(prior) / ROUNDS_ALLOWED)] ?? 'you';
+export const whoAllowed = meta => (meta?.allowed === 'speck' ? 'speck' : 'you');
+// The allowed rounds in `all` by who allowed them, speck's first: [{ who, rounds }], leaving out whoever allowed none.
+export const allowedGroups = all => ['speck', 'you'].map(who => ({ who, rounds: allowedOnes(all).filter(r => whoAllowed(r.meta) === who).map(r => r.meta.round) })).filter(g => g.rounds.length);
 
-// What the next ordinary round is: { extra } for the extra one (0242), { allowed } for one your answer allowed (0680),
+// What the next ordinary round is: { extra } for the extra one (0242), { allowed } for one an answer allowed (0680),
 // or neither, refusing it when max_review_rounds is used up and neither is due. `allowed` is allowedRounds(the ticket).
 // `speck review` and `speck record` both check this before a reviewer runs or a round is saved.
 export function extraRound(prior, cfg, merge, allowed = 0) {
   const past = !merge && ordinaryRounds(prior) >= cfg.limits.max_review_rounds;
   if (past && nextAction(prior, cfg, allowed).action !== 'fix') {
-    const used = allowedUsed(prior);
-    throw new SpeckError(`Max review rounds (${cfg.limits.max_review_rounds}) reached${prior.at(-1)?.meta?.extra ? ', and the extra round too' : ''}${used ? `, and the ${used} you allowed` : ''}. Block the ticket. Add Review limit: yes beside its question, so the user's answer can allow more rounds.`, 3);
+    const used = allowedGroups(prior).map(g => `, and the ${g.rounds.length} ${g.who} allowed`).join('');
+    throw new SpeckError(`Max review rounds (${cfg.limits.max_review_rounds}) reached${prior.at(-1)?.meta?.extra ? ', and the extra round too' : ''}${used}. Block the ticket. Add Review limit: yes beside its question, so the answer to it can allow more rounds.`, 3);
   }
   if (!past) return { extra: false, allowed: false };
   return extraRoundDue(prior, cfg) ? { extra: true, allowed: false } : { extra: false, allowed: true };
+}
+
+// 0801: extraRound for a ticket's text, with `allowed` as the round's meta keeps it: false, true or 'speck'.
+export function nextRound(raw, prior, cfg, merge) {
+  const { extra, allowed } = extraRound(prior, cfg, merge, allowedRounds(raw));
+  return { extra, allowed: allowed && allowedBy(raw, prior) === 'speck' ? 'speck' : allowed };
 }
 
 // Decide what the builder must do next, given all rounds so far. 0680: `allowed` is how many rounds past the limit your
@@ -82,8 +98,8 @@ export function nextAction(all, cfg, allowed = 0) {
     const run = mergeRun(all);
     if (run >= cfg.limits.max_merge_rounds) return { action: 'block', reason: `No approval after ${run} merge rounds in a row re-reviewing the merge of ${cfg.base_branch || 'the base branch'} (limits.max_merge_rounds).` };
   } else if (ordinaryRounds(all) >= cfg.limits.max_review_rounds && !extraRoundDue(all, cfg) && allowedUsed(all) >= allowed) {
-    const used = allowedUsed(all);
-    return { action: 'block', reason: `No approval after ${ordinaryRounds(all)} review rounds${used ? `, ${used} of them ${used === 1 ? 'a round' : 'rounds'} you allowed` : last.meta?.extra ? ', the last of them an extra round' : ''}.` };
+    const used = allowedGroups(all).map(g => `${g.rounds.length} of them ${g.rounds.length === 1 ? 'a round' : 'rounds'} ${g.who} allowed`).join(' and ');
+    return { action: 'block', reason: `No approval after ${ordinaryRounds(all)} review rounds${used ? `, ${used}` : last.meta?.extra ? ', the last of them an extra round' : ''}.` };
   }
   return { action: 'fix' };
 }

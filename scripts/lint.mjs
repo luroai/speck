@@ -6,8 +6,8 @@ import { knownEffort } from './codex-models.mjs';
 import { ticketSameModelProblem } from './same-model.mjs';
 import { levelProblem, levelsOf, ticketLevel } from './levels.mjs';
 import { streamLint } from './streams.mjs';
-import { ticketInitiativeLint } from './initiatives.mjs';
-import { homeFolder, homePathPattern, privateWordList } from './private-words.mjs';
+import { repoOf, ticketInitiativeLint } from './initiatives.mjs';
+import { homeFolder, homePathPattern, privateWords } from './private-words.mjs';
 
 // `initiatives`, the project's as readInitiatives gives them, saves reading them for each of many tickets (0788).
 export function lintTicket(ticket, cfg, initiatives = null) {
@@ -63,7 +63,7 @@ export function lintTicket(ticket, cfg, initiatives = null) {
     .reduce((n, s) => n + contentLines(sections[s]).length, 0);
   if (body > L.max_ticket_body_lines) errors.push(`Ticket body is ${body} lines (max ${L.max_ticket_body_lines}). It's too big for one agent: split it.`);
   warnings.push(...homePathWarnings(ticket.raw));
-  const priv = privateWordProblems(ticket.raw);
+  const priv = privateWordProblems(ticket.raw, ticket.file ? repoOf(ticket.file) : null);
   errors.push(...priv.errors);
   warnings.push(...priv.warnings);
   return { errors, warnings, acceptanceCriteria: ac };
@@ -115,8 +115,9 @@ function homePathWarnings(text) {
 // Words the user keeps out of the repo, such as their real name, one per line in ~/.config/speck/private-words
 // (blank lines and # lines skipped). Each line of the ticket holding one, in any case and matched literally, is an
 // error that names the line but not the word. A missing file checks nothing; one that can't be read is a warning.
-function privateWordProblems(text) {
-  const { words, error } = privateWordList();
+// 0782: a word limited to projects other than `repo`'s doesn't count.
+function privateWordProblems(text, repo) {
+  const { words, error } = privateWords(repo);
   if (error) return { errors: [], warnings: [`Can't read ~/.config/speck/private-words (${error}), so this ticket wasn't checked for your private words. Make it a readable file, or remove it to skip the check.`] };
   if (!words.length) return { errors: [], warnings: [] };
   const errors = text.split('\n').flatMap((l, i) => words.some(w => l.toLowerCase().includes(w))

@@ -70,6 +70,10 @@ export function newBuildKeeps(runs, id) {
   return { ...(earlier.length ? { earlier_builds: earlier } : {}), ...(calls.length ? { calls } : {}) };
 }
 
+// 0801: what going with parsed ticket `t`'s question adds under its line in the Notes: the rounds `who` allowed, on a new
+// line, when the ticket is blocked at the review limit, otherwise nothing.
+export const limitLine = (t, who, when) => (t.fm.status === 'blocked' && questionFacts(contentLines(t.sections['blocked question'])).reviewLimit === true ? `\n${allowedLine(who, when)}` : '');
+
 // The words speck run starts builds with, as it reads them from speck/config.yml, or [] when it has none it can use.
 export function runWords(cfg) {
   if (codexBuilds(cfg)) return codexStartWords(cfg);
@@ -100,8 +104,8 @@ export function goWith(repo, id, now = new Date(), { by = 'user' } = {}) {
   if (t.fm.status !== 'blocked') return refuse(`Ticket ${pad} is "${t.fm.status}", not blocked, so it has no question waiting for you.`);
   const facts = questionFacts(contentLines(t.sections['blocked question'])), option = facts.recommendation;
   if (!option) return refuse(`Ticket ${pad}'s question has no recommendation to go with. ${byHand}`);
-  // 0680: only your answer allows a ticket at the review limit more rounds.
-  if (by === 'foreman' && facts.reviewLimit === true) return refuse(`Ticket ${pad} is blocked at the review limit, so its question waits for you: only your answer allows it more review rounds. ${byHand}`);
+  // 0680: only your answer allows a ticket at the review limit more rounds, 0801: unless watch is decide.
+  if (by === 'foreman' && watch !== 'decide' && facts.reviewLimit === true) return refuse(`Ticket ${pad} is blocked at the review limit, so its question waits for you: unless watch is decide, only your answer allows it more review rounds. ${byHand}`);
   if (by === 'foreman' && watch === 'decide') {
     if (t.fm.risk !== 'low') return refuse(`Ticket ${pad} is ${t.fm.risk === 'high' ? 'high risk' : 'of unknown risk'}, so this question waits for you. ${byHand}`);
     if (choseCount(t.sections.notes) >= MAX_DECIDED) return refuse(`${speckNameOf(cfg)} has already taken ${MAX_DECIDED} recommendations for ticket ${pad}, so this question waits for you. ${byHand}`);
@@ -117,7 +121,7 @@ export function goWith(repo, id, now = new Date(), { by = 'user' } = {}) {
   const when = `${now.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
   const line = `- Went with the recommendation: ${option} (${by === 'foreman' ? `${FOREMAN_CHOSE}, as watch is ${watch}` : 'chosen by the user in the panel'}, ${when}).`;
   let text;
-  const lines = [line, ...(facts.reviewLimit === true ? [allowedLine('you', when)] : [])].join('\n'); // 0680
+  const lines = `${line}${limitLine(t, by === 'foreman' ? 'speck' : 'you', when)}`; // 0680
   try { text = replaceSection(t.raw, 'Notes', old => (old ? `${old}\n${lines}` : lines), path.relative(at, t.file)); }
   catch (e) { if (e instanceof SpeckError) return refuse(e.message); throw e; }
   text = syncHeader(waitFields(setField(text, 'status', 'building'), 'blocked', 'building', now.getTime()));

@@ -18,11 +18,11 @@ import { reviewWaitMs, pendingRound, startRound, waitForRound, keepExitCode } fr
 import { REVIEWER_LIMITED, stopOnLimit, holdOnLimit, clearLimit, clearHeld, heldBy, agentHeld, waitForFirst } from './reviewer-limit.mjs';
 import { standInFor, standInRound, standInMeta, standInWords, benchFor, readyAgents } from './review-stand-in.mjs';
 import { keepUsage } from './agent-usage.mjs';
-import { openBlocking, isMergeRound, mergeRun, ordinaryRounds, extraRound, nextAction, allowedRounds } from './review-limit.mjs';
+import { openBlocking, isMergeRound, mergeRun, ordinaryRounds, nextRound, nextAction, allowedRounds } from './review-limit.mjs';
 import { ownBase, ticketAt, builtOnId } from './built-on.mjs';
 import { NOT_READINGS } from './measures.mjs'; // 0789
 
-export { openBlocking, isMergeRound, mergeRun, ordinaryRounds, extraRoundDue, nextAction, ROUNDS_ALLOWED, allowedLine, allowedRounds } from './review-limit.mjs';
+export { openBlocking, isMergeRound, mergeRun, ordinaryRounds, extraRoundDue, extraRound, nextAction, ROUNDS_ALLOWED, allowedLine, allowedRounds, allowedBy, whoAllowed, allowedGroups } from './review-limit.mjs';
 
 // The ticket without its Review rounds section, for the reviewer's diff and prompt.
 export function stripRounds(text) {
@@ -293,7 +293,7 @@ function reviewSetup(repo, id, opts) {
   // A merge round after an approval starts a new run, so only a run that hasn't approved yet can use up the limit.
   const used = prior.at(-1)?.verdict.verdict === 'approve' ? 0 : mergeRun(prior);
   if (merge && used >= cfg.limits.max_merge_rounds) throw new SpeckError(`Max merge rounds (${cfg.limits.max_merge_rounds}) reached. Block the ticket.`, 3);
-  const { extra, allowed } = extraRound(prior, cfg, merge, allowedRounds(ticket.raw));
+  const { extra, allowed } = nextRound(ticket.raw, prior, cfg, merge);
   requireCommitted(repo, ticket, 'Commit your work before review: the reviewer reviews commits, not the working tree.');
   const head = git(['rev-parse', 'HEAD'], repo).trim();
   const diff = reviewDiff(repo, sinceSha);
@@ -507,7 +507,7 @@ export function cmdRecord(args) {
   const meta = fs.existsSync(saved) ? JSON.parse(fs.readFileSync(saved, 'utf8')) : settingsMeta(reviewerSettings(findTicket(repo, id).fm, cfg));
   const prior = rounds(repo, id);
   const merge = isMergeRound(prior);
-  const { extra, allowed } = extraRound(prior, cfg, merge, allowedRounds(findTicket(repo, id).raw));
+  const { extra, allowed } = nextRound(findTicket(repo, id).raw, prior, cfg, merge);
   // 0529: a subagent reports no usage, so its round's tokens and cost are unknown.
   const rec = saveRound(repo, id, verdict, { reviewer, ...meta, model: meta.reviewer_model && meta.reviewer_model !== 'default' ? meta.reviewer_model : null, tokens: null, cost_usd: null, reviewed_sha: git(['rev-parse', 'HEAD'], repo).trim(), ...(merge ? { merge } : {}), ...(extra ? { extra } : {}), ...(allowed ? { allowed } : {}), ...testsSeen });
   endRound(repo, findTicket(repo, id).fm.id || id);
