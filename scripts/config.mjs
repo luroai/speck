@@ -15,6 +15,7 @@ import { FOREMAN_AGENTS } from './foreman-agent.mjs';
 import { benchList, benchProblem, newBenchProblem } from './bench.mjs';
 import { knownProviders } from './custom-providers.mjs';
 import { SHIP_MODES } from './pull-request.mjs';
+import { parseHours } from './owner-hours.mjs';
 
 const USAGE = 'Usage: speck config set <key> <value>, which saves your own settings for this machine only, speck config set --repo <key> <value> to change speck/config.yml\'s, speck config set --machine <key> "" to remove this machine\'s value, speck config set builder <name> [--replace] to switch the builder, or speck config show [--json] to see the main settings.';
 
@@ -29,6 +30,7 @@ const KINDS = Object.assign(Object.create(null), {
   watch_agent: 'agent', watch_model: 'text', watch_effort: 'effort', // 0287, 0487: were foreman_fixing, foreman, foreman_model and foreman_effort
   ship_mode: 'shipmode', // 0295
   speck_name: 'speckname', // 0575
+  full_suite_hours: 'hours', // 0800
   builder_effort: 'effort', // 0402
   builder_bench: 'bench', reviewer_bench: 'bench', watch_bench: 'bench', // 0645
   qa_agent: 'agent', qa_model: 'text', qa_effort: 'effort', qa_bench: 'bench', // 0651
@@ -64,6 +66,10 @@ export function checkConfigValue(key, value, providers = knownProviders()) {
     try { ok = value === '' || ['http:', 'https:'].includes(new URL(value.replaceAll('{port}', '1')).protocol); } catch { /* not an address */ }
     if (!ok) throw new SpeckError(`${key} must be blank or an http or https address, with {port} standing for the app's port (for example "http://127.0.0.1:{port}/"), got ${JSON.stringify(value)}.`);
     return value;
+  }
+  if (kind === 'hours') { // 0800
+    if (value.trim() && !parseHours(value)) throw new SpeckError(`${key} must be blank or a start and an end in 24-hour time, such as 01:00-06:00 or 22:00-06:00 (got ${JSON.stringify(value)}).`);
+    return value.trim();
   }
   if (kind === 'files' && value.trim() && !value.includes('{files}'))
     throw new SpeckError(`${key} must be blank or a command with {files} standing for the test files (for example "node --test {files}"), got ${JSON.stringify(value)}.`);

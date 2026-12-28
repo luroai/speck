@@ -333,6 +333,7 @@ export function loosens(was, will) {
 const COMMAND_EXPLAIN = {
   build_command: 'The command speck run starts each build with. Switching the builder sets it to that builder\'s own.',
   resume_command: 'The command the panel shows to reopen a blocked build\'s session.',
+  full_suite_hours: 'The hours the full suite, commands.test_full, may start in while speck run is on, in this machine\'s local time, such as 01:00-06:00, or 22:00-06:00, which crosses midnight, so ships at other times don\'t share the machine with it. A run going when they end carries on. Once a run has a result, passed or failed, no other starts until the hours next come round. Blank lets it start at any time.', // 0800
   'commands.test_full': 'The full suite, when commands.test is only the quick tests that each ship waits for. While speck run is on, it runs this on the base branch\'s newest commit after ships, in a checkout of its own, one run at a time, and a failure counts under Needs you until a run on a newer commit passes. speck ship and builds never run it, so a failing or slow full suite holds up nothing. Blank runs no full suite.', // 0630
 };
 
@@ -355,7 +356,7 @@ export function cmdConfigShow(args) {
   const repoCfg = loadConfig(repo, { machine: false }), agents = groups.find(g => g.settings.some(s => s.key === 'builder'));
   for (const key of ['build_command', 'resume_command']) if (Object.hasOwn(mine, key))
     agents.settings.push({ key, value: mine[key], is_default: false, speck_default: '', explain: COMMAND_EXPLAIN[key], this_machine: true, repo_value: repoCfg[key] ?? '' });
-  groups.find(g => g.title === 'Shipping')?.settings.push({ key: 'commands.test_full', value: String(repoCfg.commands?.test_full ?? ''), is_default: !String(repoCfg.commands?.test_full ?? '').trim(), speck_default: '', explain: COMMAND_EXPLAIN['commands.test_full'] }); // 0630: with Shipping, as ships run commands.test
+  groups.find(g => g.title === 'Shipping')?.settings.push({ key: 'commands.test_full', value: String(repoCfg.commands?.test_full ?? ''), is_default: !String(repoCfg.commands?.test_full ?? '').trim(), speck_default: '', explain: COMMAND_EXPLAIN['commands.test_full'] }, { key: 'full_suite_hours', value: String(repoCfg.full_suite_hours ?? ''), is_default: !String(repoCfg.full_suite_hours ?? '').trim(), speck_default: '', explain: COMMAND_EXPLAIN.full_suite_hours }); // 0630: with Shipping, as ships run commands.test
   groups.find(g => g.title === 'Building and reviewing')?.settings.push(...APP_SETTINGS.map(s => { const v = lookup(repoCfg, s.key), value = v === undefined || v === null || v === '' ? s.default : v; return { key: s.key, value, is_default: JSON.stringify(value) === JSON.stringify(s.default), speck_default: s.default, explain: s.explain }; })); // 0634: speck app, with the builds that check the app
   for (const { group, row } of [...benchRows(repoCfg, mine), ...qaRows(repoCfg, mine)]) groups.find(g => g.title === group)?.settings.push(row); addHomeSettingRow(groups); if (json) { console.log(JSON.stringify({ groups }, null, 2)); return; }
   const show = v => Array.isArray(v) ? `[${v.join(', ')}]` : shown(v);
