@@ -60,6 +60,11 @@ It never raises the weekly total, widens its own powers, contacts or publishes t
 
 ## Rounds
 
+### 2026-12-29 06:03 UTC · done
+- Read: 0806, which shipped; the board; 0808's blocked question; both idea notes from the last round; the evaluation's bar, scripts and only summary; and the code that holds an initiative to its budget. There has been no new evaluation since the last round. The measure reads 0 because v1 isn't ahead of the one-line control, so no version of the instructions has been shown to work yet.
+- Decided: Wrote 0809 and set it ready: while the director is on, speck starts no new work once the whole project has cost its weekly total. It comes before anything that moves limits, because the code has to hold the total, and it can be built now. 0807 (the director answers blocked questions) stays a draft: it now waits for 0806, 0808 and 0809, and two open tickets is this initiative's limit. Two things need the user. 0808 is blocked only on waiting for 0806, which has now shipped, so taking its recommendation lets it carry on; I may not answer it. The training still can't be done in a round, and the release depends on it: the idea note 'Let an owner's round run what its initiative asks for' recommends running it in a session the user starts.
+- Tickets: 0809
+
 ### 2026-12-29 05:43 UTC · done
 - Read: The initiative, the practice cases, v1, the control and the four results so far, and the code for the watch agent, owners, settings and shipping. I didn't open the exam cases. The one-line control got exactly the same exam totals as v1 (51 of 54 right each), so the cases are too easy and the 94.4 reading doesn't show the instructions work.
 - Decided: Started the building, off by default: 0806 (the setting and the user's page) and 0808 (a change to that page waits for the user to ship it) are ready. 0807 (the director answers blocked questions) stays a draft until both have shipped. I gave 0808's order in a form speck ignores, so it started beside 0806 instead of after it; it can be built that way, and an idea note covers the fault. No training was done: a round isn't allowed to run the evaluation or add practice cases, and both were refused. It needs the user: an idea note recommends running the training in a session they start. The release can't be written until a version passes on harder cases.
