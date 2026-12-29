@@ -64,7 +64,11 @@ With the director on, an approved ticket held back only because its criteria cha
 - speck (2026-12-29 20:59 UTC) told you: Nothing is broken in this build. About 20 of its 49 minutes went on waiting for a turn to run its tests: it gave up twice after 8 minutes, then waited about 5 more. The second time, ticket 0813's tests and a full test run held 6 of the machine's 7 test workers. Another 10 minutes went on a run of all 646 related test files that the build's shell cut off at its time limit; run again in five parts, they all passed in about 5 minutes. 0813, which has since shipped, is meant to keep workers free for small runs like these, so that wait should be rarer. The build has now finished its work and ended, but it isn't reviewed yet: the Codex reviewer is at its usage limit until 21:38 UTC, and speck run should carry it on after that. Why: The build's log shows the two waits that gave up, the cut-off run and the later passes with their times, and its last message says the review is waiting for the Codex limit to reset.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+When a build changes what its own ticket is judged by, the approved ticket used to wait for you to ship it. With the project's director on, two agents now look at it first. A second agent, running on another company's model than the director, argues against shipping. If it finds nothing you'd miss, the director decides. Only when both agree does the ticket ship by itself. If either has doubts, or something goes wrong, it waits for you as before, with the reason.
+
+To see it, open such a ticket in the panel: it shows what changed, whether the two agents are still deciding, and what each said. Tickets they let through are in Decided for you, with both reasons, and the review pack says who let it ship.
+
+Worth knowing: you need two agents from different companies set up on this machine, such as Claude and Codex. If speck can't tell whose model an agent runs on, it doesn't count that agent as different, and the ticket waits for you. Their agreement covers only the exact wording they saw, so another change means both are asked again. Turning the director off stops all of this.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -73,7 +77,9 @@ With the director on, an approved ticket held back only because its criteria cha
 <!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
 
 ## Delivery log
-<!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+Follow-ups, none saved to the inbox:
+- `speck test --related` chose 646 test files here and couldn't finish within the shell's 10-minute limit, so the rest were run in parts with `speck test --files`. Close to speck/ideas/2026-10-15-let-a-build-s-full-suite-run-past-ten-minutes.md, which was dropped.
+- Known limit: a ticket left with the user because no agent of another make was set up isn't asked about again when one is set up later, unless its criteria change. It still ships from its review pack.
 
 ## Review rounds
 <!-- Written by speck after each review round. Don't edit it by hand. -->
@@ -155,6 +161,89 @@ With the director on, an approved ticket held back only because its criteria cha
     ],
     "escalation_question": "",
     "summary": "The two-agent shipping flow and its safeguards are well covered by passing tests. One safeguard needs fixing: two names for the same model service can count as independent makes, allowing automatic shipping without the required independent check."
+  }
+}
+```
+
+</details>
+
+<details><summary>Round 2 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 2,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "c00c9a31eb3d5af5d6c6ab449ad56307c6463b96",
+    "session": "continued",
+    "thread_id": "01a2c3be-2033-7f50-8ad8-6de103ebaa04",
+    "builder_response": "- Tests run: test/director-ship-0830.test.mjs test/director-ship-agreed-0830.test.mjs\n- F1: fixed. makeOf() in scripts/agent-make.mjs no longer falls back to the provider's name. A provider's make comes only from its model's name, or from an address at Anthropic or OpenAI; otherwise, or when the name points to more than one make, it's null. secondAgent() leaves the ticket with the user when the director's make is unknown, and never picks an agent whose make is. The new regression test has two differently named providers at one address with the model 'production'. A few more makers are recognised by model name (such as Qwen and Mistral), so those providers still count, and the brief says an unknown maker doesn't.\n",
+    "seconds": 18,
+    "usage": {
+      "input_tokens": 604977,
+      "cached_input_tokens": 524629,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2748,
+      "reasoning_output_tokens": 645
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 6012,
+      "cached": 153265,
+      "write": 0,
+      "output": 670
+    },
+    "cost_usd": 0.0340505,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-29T21:41:43.188Z"
+  },
+  "verdict": {
+    "round": 2,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "shipRun(), shipBrief() and secondAgent() implement the second-agent selection and adversarial brief. Passing AC1 tests cover sequencing, model and effort, required facts and commands, and rejection of unknown makers, including the two-gateway regression."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "directorQueue(), actOnShip() and shipBoard() require both answers and retain handover reasons. Passing AC2 tests cover shipping after agreement, handovers, missing commands, failed starts, unavailable agents and timeouts, with status and panel explanations."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "criteriaKey(), letShip() and actOnShip() bind agreement to criteria text and validate the active run. Passing AC3 tests cover changed criteria, base merges, other shipping holds, invalid tokens, repeated commands and tickets no longer approved."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "shipsDecided(), criteriaChangedLines(), actOnShip() and panel rendering preserve both reasons and the changed-criteria marker. Passing AC4 tests cover one agreement entry, both review packs, Notes and the panel's Decided list."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "The director skill's section 4 explains both roles, and docs/brief.md describes the commands and shipping conditions, including unknown makers. Passing AC5 tests cover command facts and director-off behaviour. The latest recorded run has 169 passes, four skips and no failures."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "scripts/agent-make.mjs:23",
+        "issue": "Custom provider aliases previously counted as different model makes even when both pointed at the same model endpoint. The provider-name fallback has been removed; unknown makers now return null and cannot establish independence.",
+        "suggested_fix": "Implemented and covered by the passing regression test using two differently named gateways with the opaque model name 'production'.",
+        "state": "resolved"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The independence safeguard is fixed. Changed-criteria tickets now require both agents' agreement, retain the other shipping safeguards and show both reasons. All criteria pass, with no blocking findings remaining."
   }
 }
 ```
