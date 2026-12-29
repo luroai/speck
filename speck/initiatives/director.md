@@ -57,3 +57,10 @@ You own this from start to finish: the user asked for it to be trained, released
 It never raises the weekly total, widens its own powers, contacts or publishes to anyone outside, loses what can't be made again, or treats something only a person can do, such as paying or signing in, as done. The code enforces what it can: instructions alone aren't enough.
 
 **Release it.** When the instructions in the skill are a version that cleared the bar and the tickets above have shipped, write the release ticket as earlier ones were written, and set it ready. It ships by itself. Then tell the user it's done and how to turn it on in a project.
+
+## Rounds
+
+### 2026-12-29 05:43 UTC · done
+- Read: The initiative, the practice cases, v1, the control and the four results so far, and the code for the watch agent, owners, settings and shipping. I didn't open the exam cases. The one-line control got exactly the same exam totals as v1 (51 of 54 right each), so the cases are too easy and the 94.4 reading doesn't show the instructions work.
+- Decided: Started the building, off by default: 0806 (the setting and the user's page) and 0808 (a change to that page waits for the user to ship it) are ready. 0807 (the director answers blocked questions) stays a draft until both have shipped. I gave 0808's order in a form speck ignores, so it started beside 0806 instead of after it; it can be built that way, and an idea note covers the fault. No training was done: a round isn't allowed to run the evaluation or add practice cases, and both were refused. It needs the user: an idea note recommends running the training in a session they start. The release can't be written until a version passes on harder cases.
+- Tickets: 0806, 0807, 0808
