@@ -1,7 +1,7 @@
 ---
 id: "0822"
 title: "Judge the director without a lead over the control"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -24,7 +24,7 @@ started: "2026-12-29T16:38:58.140Z"
 ---
 # 0822 · Judge the director without a lead over the control
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 A version of the director passes only if it's 15 points ahead of a one-line brief with no guidance, the control. The control already gets 96% of the exam's calls right, so no version can pass, however good it is. The user nearly always takes the recommendation, so an exam where good guidance is far ahead on ordinary calls wouldn't be like their real decisions.
@@ -56,7 +56,11 @@ A version passes on what it gets right and on making no blocking mistake, not on
 - Tests in this build ran with `node --test` directly, not `speck test --files`: a paused build in another project was first in the machine's line for small test runs, so every other small run waited behind it and gave up. The files were the ones `speck test --related` chose, with every file in `commands.checks`.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+A version of the director now passes its exam on what it gets right and on making no blocking mistake. It no longer has to be 15 points ahead of a one-line brief with no guidance. That brief must still fail the same exam, because otherwise passing would prove nothing.
+
+To see it, run the initiative's measure: it goes from 0 to 98, because the sixth version of the director's instructions already sat the exam and passes under the new rule. The fifth version still doesn't pass, as it made blocking mistakes. Its result is now kept with the others.
+
+Worth keeping an eye on: the initiative's number is now above its target of 90, so its owner may move on towards the release. The director itself hasn't changed.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -65,4 +69,85 @@ A version passes on what it gets right and on making no blocking mistake, not on
 <!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
 
 ## Delivery log
+Follow-ups:
+- Saved to the inbox: a paused build whose test run is waiting holds up every other small test run on the computer (`speck/ideas/2026-12-29-let-test-runs-pass-a-paused-build-in-the-queue.md`).
+- Not saved: `evals/director/run.mjs` counts a question as answered, wrongly, when `claude` fails without printing anything, because the failure's text is empty. If `claude` quits before reading its question, the script stops with an error. Both were there before this ticket.
+
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "c11e4d6a34f21b9948b3fbd761f0528ee6aa0d69",
+    "session": "fresh",
+    "thread_id": "01a2c2b8-9a44-7453-9bf5-157cf2d57061",
+    "builder_response": "- Tests run: test/brief-0111.test.mjs test/build-0116.test.mjs test/director-bar-0822.test.mjs test/director-evals-0812.test.mjs test/director-evals-0814.test.mjs test/director-evals-0819.test.mjs test/director-evals-0823.test.mjs test/director-exam-0815.test.mjs test/flaky-0207.test.mjs test/full-suite-0630.test.mjs test/history-0085.test.mjs test/initiatives-0789.test.mjs test/install-0253.test.mjs test/luro-0082.test.mjs test/panel-0161.test.mjs test/panel-0427.test.mjs test/panel-0543.test.mjs test/panel-0577.test.mjs test/panel-line-0764.test.mjs test/product-0068.test.mjs test/quick-waits-0232.test.mjs test/ready-0337.test.mjs test/related-0447.test.mjs test/repo-speck-0122.test.mjs test/review.test.mjs test/run-0245.test.mjs test/run-0247.test.mjs test/run-switch-0301.test.mjs test/setup-0107.test.mjs test/sleep-0344.test.mjs test/split-0018.test.mjs test/split-0078.test.mjs test/split-0270.test.mjs test/stopped-0173.test.mjs test/ticket-0205.test.mjs test/tmp-cleanup.test.mjs test/watch-at-0625.test.mjs\n- They ran with `node --test` directly rather than `speck test --files`, whose queue is held on this machine by another project's paused build (see the ticket's Notes). The files are exactly those `speck test --related` chose, plus every file in `commands.checks`.\n- AC5: `git diff main --stat -- evals/director` shows no case, answer, version or page.md changed. The one existing test edited is test/director-evals-0814.test.mjs: it copies the scripts by name, so judge.mjs joined its list. Its assertions are unchanged.\n- The new test file failed before the change (judge.mjs didn't exist).\n- 'The same cases' keeps run.mjs's earlier meaning: same exam and page fingerprint, same model.\n- By the new rule v6's committed exam result clears, so measure.mjs prints 98.\n",
+    "seconds": 33,
+    "usage": {
+      "input_tokens": 126320,
+      "cached_input_tokens": 90041,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 738,
+      "reasoning_output_tokens": 21
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 36279,
+      "cached": 90041,
+      "write": 0,
+      "output": 738
+    },
+    "cost_usd": 0.0889421,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-29T16:54:00.872Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "The bar.json diff removes only leads_control_by. The passing 0822 AC1 test verifies the four thresholds, blockers and three runs."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "judge.mjs checks measures, blocking mistakes and completeness, then selects the newest full control matching the exam fingerprint and model. Passing AC2 tests cover missing, mismatched and passing controls, newest-control selection, incomplete runs and run.mjs explanations."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "run.mjs prints the points ahead without a required lead. The passing AC2/AC3 integration test exercises the script and verifies that output."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "measure.mjs selects the newest full non-control exam result and rejudges it using judge(), ignoring saved clears_bar. Passing AC4 tests cover historical flags and newer incomplete results. Independently running measure.mjs printed 98."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "The diff changes no cases, answers, versions or page.md. The existing 0814 test only gains the required judge.mjs fixture copy; its assertions remain unchanged. The saved test output confirms 327 passed, four skipped and zero failures."
+      }
+    ],
+    "findings": [],
+    "escalation_question": "",
+    "summary": "The director now passes by meeting every measure without blocking mistakes, provided the matching control cannot also pass. The lead remains informational, and saved results are reassessed consistently. Tests cover the decision rules and script output; no blocking concerns found."
+  }
+}
+```
+
+</details>
