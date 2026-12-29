@@ -108,6 +108,7 @@
   #decided .decided-question { margin-top: 4px; }
   #decided .decided-fact { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 8px; margin-top: 4px; }
   #decided .decided-fact .label { font-size: 13px; color: var(--muted); }
+  #decided .decided-who { margin-top: 4px; color: var(--muted); }
   #decided .decided-when { margin-top: 4px; font-size: 13px; color: var(--muted); }
   #decided .decided-changed { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--needs-you-text); }
   #decided .decided-says { min-width: 0; }

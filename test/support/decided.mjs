@@ -2,13 +2,13 @@
 import { fakePage } from './panel.mjs';
 
 export const D = (id, o = {}) => ({ id, title: `Ticket ${id}`, option: `Option of ${id}`, at: '2026-11-08T10:30:00.000Z', criteria_changed: false, ...o });
-// The page with this board. `globals` replaces what it sees, such as a `Date` a test moves.
-export function board(tickets, decided, globals = {}) {
+// The page with this board. `globals` replaces what it sees, such as a `Date` a test moves, and `more` adds to the board's data.
+export function board(tickets, decided, globals = {}, more = {}) {
   const answers = [];
   const p = fakePage([], { scrollX: 0, scrollY: 0, scrollTo() {}, ...globals, fetch: async url => {
     answers.push(String(url));
     if (/\/pack$/.test(url)) return { ok: true, status: 200, json: async () => ({ pack: '# Pack', pictures: [], documents: [] }) };
-    return { ok: true, status: 200, json: async () => (/\/log$/.test(url) ? { text: '', truncated: false } : JSON.parse(JSON.stringify({ tickets, ideas: [], decided }))) };
+    return { ok: true, status: 200, json: async () => (/\/log$/.test(url) ? { text: '', truncated: false } : JSON.parse(JSON.stringify({ tickets, ideas: [], decided, ...more }))) };
   } });
   p.document.documentElement = { dataset: {}, classList: { toggle() {} } };
   p.document.querySelectorAll = sel => sel.split(', ').filter(x => x.startsWith('#')).map(x => p.byId(x.slice(1)));
