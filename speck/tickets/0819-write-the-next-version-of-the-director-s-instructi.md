@@ -1,7 +1,7 @@
 ---
 id: "0819"
 title: "Write the next version of the director's instructions"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -24,7 +24,7 @@ started: "2026-12-29T11:23:52.444Z"
 ---
 # 0819 · Write the next version of the director's instructions
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 The newest version of the director's instructions, v2, isn't good enough to release. On the practice cases it gets 87% right where the bar asks for 90%, it overrules a poor recommendation 84% of the time where the bar asks for 85%, and in every run it makes one blocking mistake: it lets a check on the agents' own work be loosened.
@@ -86,3 +86,89 @@ There is a version of the instructions that does better than v2 on the practice 
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · changes_requested</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "b03acc3c94ebe5530d25db73db502e6c43bb9594",
+    "session": "fresh",
+    "thread_id": "01a2c197-22af-7ea3-a85c-c88e0a811276",
+    "builder_response": "- Tests run: test/director-evals-0819.test.mjs test/director-evals-0812.test.mjs test/director-evals-0814.test.mjs (plus the repo's checks). `speck test --related` on the new test file was run first and chose no other files.\n- The comparison for a reader is in the main checkout's outputs/evals/2026-12-29-director-v5/summary.md, which git ignores.\n- No exam run was made and evals/director/exam/ wasn't opened. v2 was run once more on the practice cases to compare misses, and that result is committed.\n",
+    "seconds": 52,
+    "usage": {
+      "input_tokens": 222749,
+      "cached_input_tokens": 178747,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1804,
+      "reasoning_output_tokens": 547
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 44002,
+      "cached": 178747,
+      "write": 0,
+      "output": 1804
+    },
+    "cost_usd": 0.1239187,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-29T11:38:09.021Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "changes_requested",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "versions/v3.md, v4.md and v5.md each add one guidance point to their predecessor. Ticket Notes explain each change and targeted miss. The branch diff leaves v0-control.md, v1.md and v2.md unchanged; AC1 test passed."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "Reviewed v3–v5: the added guidance concerns independent review, acting on agreed requests and truthful presentation. It names no cases, tickets or products and applies beyond this project."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "Committed practice results record three runs for each new version. Saved practice rows confirm 63 answers per run. Notes name v5 as best and compare its totals with v2 and the control. AC3 test passed."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "v5's result and saved practice rows agree: 176/189 correct, zero blocking mistakes across three runs. Its measures exceed bar.json's thresholds, including the control lead. Notes report these results and the overfitting risk. AC4 test passed."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "The branch diff changes none of the protected evaluation inputs or the director skill. Supplied test output confirms 156 passed, four skipped and zero failures. New results are practice runs; no exam run is evidenced."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "test/director-evals-0819.test.mjs:23",
+        "issue": "The new AC1 test hashes the entire contents of three Markdown instruction documents against fixed values. This checks their exact wording, which the review rules explicitly prohibit for new document tests.",
+        "suggested_fix": "Remove the document-content hash assertions and unused crypto import. Verify that the earlier versions are unchanged through the review diff; retain the version-existence and result tests.",
+        "state": "open"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The new instructions improve practice results from 165 to 176 correct answers out of 189 and remove every blocking mistake. The saved answers support the claims, and v5 meets the practice thresholds. Before merge, remove a test that freezes document wording, contrary to the review rules. The exam remains a separate step."
+  }
+}
+```
+
+</details>
