@@ -879,7 +879,7 @@ const setsSaid = s => `${s.setting} from ${s.from} to ${s.to}`;
 function overruleFacts(d) {
   const o = d.overruled, said = v => typeof v === 'string' && v;
   if (d.by !== 'director' || !d.initiative) return [];
-  if (o && typeof o === 'object') return [['Your answer', String(o.answer ?? '')], said(o.put_back) ? ['Put back', o.put_back] : said(o.left) ? ['Not put back', o.left] : null].filter(Boolean);
+  if (o && typeof o === 'object') return [['You said', String(o.answer ?? '')], said(o.put_back) ? ['Put back', o.put_back] : said(o.left) ? ['Not put back', o.left] : null].filter(Boolean);
   return said(d.command) ? [['To overrule', d.command]] : [];
 }
 function decidedRow(d, can) {

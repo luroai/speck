@@ -255,7 +255,7 @@ test('0827 AC5: the panel\'s list shows the command, then your answer', async ()
   const command = 'speck owner answer alpha 1 "<your answer>"';
   assert.ok((await shown({ command })).includes(`To overrule${command}`));
   const over = await shown({ overruled: { answer: '<b>PDF</b>', at: 'x', put_back: 'owner.max_open to 3', left: null } });
-  assert.match(over, /Your answer<b>PDF<\/b>Put backowner\.max_open to 3/);
+  assert.match(over, /You said<b>PDF<\/b>Put backowner\.max_open to 3/);
   assert.doesNotMatch(over, /To overrule/);
   assert.match(await shown({ overruled: { answer: 'PDF', at: 'x', put_back: null, left: 'ticket 0900 has shipped' } }), /Not put backticket 0900 has shipped/);
   assert.doesNotMatch(await shown({ by: 'owner', command }), /To overrule/);
