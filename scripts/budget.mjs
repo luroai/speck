@@ -8,7 +8,7 @@ import { spendParts } from './spend.mjs';
 import { runsOf } from './spend-view.mjs';
 import { readUsage } from './agent-usage.mjs';
 import { configBuilder } from './build-model.mjs';
-import { readRounds } from './owner.mjs';
+import { readDirectorRuns, readRounds } from './owner.mjs';
 
 export const WEEK_MS = 7 * 864e5;
 const DAY_MS = 864e5;
@@ -55,11 +55,13 @@ export function agentUsage({ agent, roles }, readings, now = Date.now()) {
 }
 
 // Every cost of initiative `id`'s work that speck has a time for: { ended (ms), cost_usd }, from the builds, review
-// rounds and other runs of `own`, its tickets (parsed), kept in `runs`, and its owner's rounds kept for `repo`.
+// rounds and other runs of `own`, its tickets (parsed), kept in `runs`, its owner's rounds kept for `repo` and the
+// director's runs for its owner's questions (0811).
 function costsOf(repo, runs, id, own) {
   const parts = own.flatMap(t => spendParts(runs, t.fm.id, roundsOf(t))).map(p => ({ ended: Date.parse(p.ended), cost_usd: num(p.cost_usd) }));
   const rounds = readRounds(repo, id).map(r => ({ ended: Date.parse(r.finished ?? r.started), cost_usd: num(r.cost_usd) }));
-  return [...parts, ...rounds].filter(c => Number.isFinite(c.ended) && c.cost_usd !== null);
+  const asks = readDirectorRuns(repo, id).map(r => ({ ended: Date.parse(r.ended), cost_usd: num(r.cost_usd) }));
+  return [...parts, ...rounds, ...asks].filter(c => Number.isFinite(c.ended) && c.cost_usd !== null);
 }
 
 // The average cost of `own`'s shipped tickets, over those whose cost is known: { average_usd, shipped }.

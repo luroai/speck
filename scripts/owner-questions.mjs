@@ -14,7 +14,8 @@ const fileOf = (repo, id) => path.join(sharedCacheDir(repo, 'owners'), `${id}.qu
 
 // Every question of initiative `id`, oldest first: { number, question, recommendation, other_options, why, needs_person,
 // asked_at, round, state }, `round` being the token of the round that asked it and state waiting, answered (with answer,
-// answered_at and, once a finished round was given it, given_at) or withdrawn (with withdrawn_round).
+// answered_at and, once a finished round was given it, given_at) or withdrawn (with withdrawn_round). 0811: one the
+// project's director answered has answered_by 'director' and answer_why, its reason.
 function readAll(repo, id) {
   const file = fileOf(repo, id);
   let text;
@@ -28,6 +29,7 @@ const whole = q => !!q && typeof q === 'object' && Number.isInteger(q.number) &&
 const unreadable = (file, why) => new SpeckError(`speck/.cache/owners/${path.basename(file)} can't be read (${why}), so nothing changed. Mend it, or move it away to start the initiative's questions afresh.`);
 // For what only shows them: none when they can't be read.
 const readShown = (repo, id) => { try { return readAll(repo, id); } catch { return []; } };
+export { readShown as allQuestions }; // 0811
 
 // Changes initiative `id`'s questions with change(all), which gives { all, out } or throws, one writer at a time, as the
 // user may answer while a round asks. Returns `out`. A lock left for over 10 seconds by a process that ended is cleared.
@@ -51,22 +53,30 @@ export function update(repo, id, change) {
 export function changeWaiting(all, id, number, to) {
   const q = all.find(x => x.number === number);
   if (!q) throw new SpeckError(`Initiative "${id}" has no question ${number}, so nothing changed.`);
-  if (q.state !== 'waiting') throw new SpeckError(`Question ${number} of initiative "${id}" isn't waiting for an answer: it was ${q.state === 'answered' ? `answered, "${q.answer}"` : 'withdrawn'}. Nothing changed.`);
+  if (q.state !== 'waiting') throw new SpeckError(`Question ${number} of initiative "${id}" isn't waiting for an answer: it was ${q.state === 'answered' ? `answered${byDirector(q) ? ' by the director' : ''}, "${q.answer}"` : 'withdrawn'}. Nothing changed.`);
   const changed = { ...q, ...to(q) };
   return { all: all.map(x => (x === q ? changed : x)), out: changed };
 }
 
 // ---------- what shows them ----------
 
+const byDirector = q => q.answered_by === 'director'; // 0811
+
 // Initiative `it`'s ({ id, title }) waiting questions, as `speck status --json` gives them, oldest first.
 export const waitingQuestions = (repo, it) => readShown(repo, it.id).filter(q => q.state === 'waiting').map(q => ({
   initiative: it.id, initiative_title: it.title, number: q.number, question: q.question, recommendation: q.recommendation, other_options: q.other_options, why: q.why,
   needs_person: q.needs_person === true, asked_at: q.asked_at, command: `speck owner answer ${it.id} ${q.number} "<your answer>"` }));
 
-// Those that need the user, from `speck status --json`'s `initiatives`: the active ones' only.
-export const questionsOf = initiatives => (Array.isArray(initiatives) ? initiatives : []).filter(i => i && i.status === 'active').flatMap(i => (Array.isArray(i.questions) ? i.questions : []));
+// Those that need the user, from `speck status --json`'s `initiatives`: the active ones' only. 0811: not one the
+// project's director is to answer, or is answering (withDirector).
+export const questionsOf = initiatives => (Array.isArray(initiatives) ? initiatives : []).filter(i => i && i.status === 'active').flatMap(i => (Array.isArray(i.questions) ? i.questions : [])).filter(forUser);
+export const forUser = q => q.director_will !== true;
+// Why the director left one with the user, or ''.
+export const leftSays = q => (q.director_left ? `The director ${q.director_left.handed ? 'left it to you' : 'didn\'t answer it, so it waits for you'}: ${q.director_left.why}` : '');
+// What `speck status` says of one that's the director's.
+export const directorsLines = q => [`  The director will answer question ${q.number} of initiative "${q.initiative}" (${q.initiative_title}): ${q.question}`, `    To answer it first: ${q.command}`];
 // What one says after its question: its options, its reason, that it needs a person, and the command that answers it.
-export const questionFactsOf = q => [`Recommended: ${q.recommendation}`, `Other options: ${q.other_options.join('; ')}`, `Why: ${q.why}`, ...(q.needs_person ? ['It needs a person: paying, a password or signing in as you'] : [])];
+export const questionFactsOf = q => [`Recommended: ${q.recommendation}`, `Other options: ${q.other_options.join('; ')}`, `Why: ${q.why}`, ...(q.needs_person ? ['It needs a person: paying, a password or signing in as you'] : []), ...(leftSays(q) ? [leftSays(q)] : [])];
 export const questionLines = q => [`  Needs you: the owner of initiative "${q.initiative}" (${q.initiative_title}) asks, question ${q.number}: ${q.question}`,
   ...questionFactsOf(q).map(l => `    ${l}`), `    Answer with ${q.command}`];
 
@@ -85,8 +95,8 @@ export function forRound(repo, id) {
 export function briefQuestions({ waiting, answers }) {
   const options = q => `Recommended: ${q.recommendation}. Other options: ${q.other_options.join('; ')}.`;
   return [
-    ...(answers.length ? ['The user\'s answers to your questions, new since your last finished round:', ...answers.map(q => `- Question ${q.number}: ${q.question} ${options(q)} The user answered: ${q.answer}`)] : []),
-    ...(waiting.length ? ['Your questions still waiting for the user\'s answer:', ...waiting.map(q => `- Question ${q.number}: ${q.question} ${options(q)}`)] : []),
+    ...(answers.length ? ['The answers to your questions, new since your last finished round:', ...answers.map(q => `- Question ${q.number}: ${q.question} ${options(q)} ${byDirector(q) ? `The director answered: ${q.answer} (its reason: ${q.answer_why})` : `The user answered: ${q.answer}`}`)] : []), // 0811
+    ...(waiting.length ? ['Your questions still waiting for an answer:', ...waiting.map(q => `- Question ${q.number}: ${q.question} ${options(q)}`)] : []),
   ].join('\n');
 }
 
@@ -96,7 +106,7 @@ export function entryQuestions(repo, id, token, given) {
   const all = readShown(repo, id);
   return [...all.filter(q => q.round === token).map(q => `- Asked (${q.number}): ${q.question} Recommended: ${q.recommendation}. Other options: ${q.other_options.join('; ')}.`),
     ...all.filter(q => q.withdrawn_round === token).map(q => `- Withdrew (${q.number}): ${q.question}`),
-    ...given.map(q => `- Given your answer to (${q.number}): ${q.question} Answer: ${q.answer}`)];
+    ...given.map(q => `- Given ${byDirector(q) ? 'the director\'s' : 'your'} answer to (${q.number}): ${q.question} Answer: ${q.answer}`)];
 }
 
 // Marks `given`, the answers a finished round started with, so no later round is given them again.

@@ -2,6 +2,7 @@
 // question. Only the run speck run started for that ticket may use either, once, while the question is still the one it was
 // started for. An answer takes one of the options the question records, notes it in the ticket's Notes and sets the
 // ticket building, for speck run to resume its build with. What it may never do is refused here, whatever it was told.
+// 0811: and about a question an initiative's owner asked, named <initiative>#<number>, for the run started for that one.
 import fs from 'node:fs';
 import path from 'node:path';
 import { SpeckError, findRepoRoot, loadConfig, padId, setField, sh, syncHeader, waitFields, worktreeList } from './core.mjs';
@@ -11,9 +12,12 @@ import { noteInTicket } from './foreman-agent.mjs';
 import { recommendsSplit } from './foreman.mjs';
 import { pidAlive } from './run-switch.mjs';
 import { spaced } from './resume-at.mjs';
+import { baseCheckout, readInitiatives } from './initiatives.mjs'; // 0811
+import { allQuestions, changeWaiting, update } from './owner-questions.mjs';
+import { askKeyOf, askName, askOptions, fullUp, refOf } from './director-asks.mjs';
 import { MAX_ANSWERS, answeredLine, claimAct, directorActs, directorAnswers, dropAct, finishAct, questionOf, readAct, readDirectorState } from './director-board.mjs';
 
-const USAGE = 'Usage: speck director answer <id> "<option>" --why="<why>", or speck director hand-over <id> --why="<why>". Only the director speck run starts for a blocked question may run these.';
+const USAGE = 'Usage: speck director answer <id> "<option>" --why="<why>", or speck director hand-over <id> --why="<why>", <id> being a ticket\'s, or <initiative>#<number> for an owner\'s question. Only the director speck run starts for a question may run these.';
 const oneLine = v => String(v ?? '').replace(/\s+/g, ' ').trim();
 const plain = v => oneLine(v).replace(/\.$/, '').toLowerCase();
 
@@ -52,15 +56,17 @@ export function directorAct(repo, args, { token = process.env.SPECK_DIRECTOR_RUN
   let main = repo;
   try { main = worktreeList(repo)[0]?.path || repo; } catch { /* not a git checkout: this one */ }
   const runs = path.join(main, 'speck', '.cache', 'runs'), run = readDirectorState(runs).running;
-  if (!token || !run || run.token !== token) throw new SpeckError(`Only the director speck run starts for a blocked question may answer it or hand it over, and none is running as this one, so nothing changed. ${USAGE}`);
-  if (padId(rawId) !== run.id) throw new SpeckError(`This run is for ticket ${run.id}, not ${padId(rawId)}, so nothing changed.`);
+  if (!token || !run || run.token !== token) throw new SpeckError(`Only the director speck run starts for a question may answer it or hand it over, and none is running as this one, so nothing changed. ${USAGE}`);
+  const target = rawId.includes('#') ? rawId : padId(rawId), ask = refOf(run.id);
+  if (target !== run.id) throw new SpeckError(`This run is for ${ask ? askName(ask) : `ticket ${run.id}`}, not ${target}, so nothing changed.`);
   const already = () => new SpeckError(`This run has already dealt with ${run.id}'s question, so nothing changed. Stop here.`);
   if (readAct(runs, token)) throw already();
+  const claim = act => { try { claimAct(runs, token, act); } catch (e) { throw e.code === 'EEXIST' ? already() : new SpeckError(`Couldn't write in ${path.relative(main, runs)} (${e.message}), so nothing changed.`); } };
+  if (ask) return actOnAsk(repo, cfg, { ...ask, key: run.key, action, said, why, now, claim, drop: () => dropAct(runs, token), finish: act => finishAct(runs, token, act) }); // 0811
   const { at, t } = buildTicket(repo, cfg, run.id), id = run.id, q = questionOf(t);
   if (!q) throw new SpeckError(`Ticket ${id} is ${t.fm.status} now, no longer blocked on the question you were started for, so nothing changed. Stop here.`);
   if (q.key !== run.key) throw new SpeckError(`Ticket ${id}'s question has changed since you were started for it, so nothing changed. Stop here: speck run starts a new run for a new question.`);
   if (!why) throw new SpeckError(`Say why with --why="<why, in a sentence>", so nothing changed. ${USAGE}`);
-  const claim = act => { try { claimAct(runs, token, act); } catch (e) { throw e.code === 'EEXIST' ? already() : new SpeckError(`Couldn't write in ${path.relative(main, runs)} (${e.message}), so nothing changed.`); } };
   const note = (act, line, then) => { claim(act); try { noteInTicket(at, t, line, `speck(${id}): director: ${action}`, then); } catch (e) { dropAct(runs, token); throw e; } };
   if (action === 'hand-over') {
     if (said) throw new SpeckError(`speck director hand-over takes only the ticket and --why, so nothing changed. ${USAGE}`);
@@ -91,6 +97,50 @@ export function directorAct(repo, args, { token = process.env.SPECK_DIRECTOR_RUN
   try { saveRecord(file, { ...withCall(runs, id, rec, { ...callOf(q.facts, option, now), by: 'director', why }), go_with: { option, at: now.toISOString(), head, by: 'director', why, ...(split ? { split } : {}) } }); }
   catch (e) { throw new SpeckError(`Your answer is in ${id}'s Notes and it's set building, but its run record couldn't be saved (${e.message}), so speck run won't resume it. The user can carry on with /speck-build ${id}.`); }
   return `Noted in ${id}'s Notes. speck run resumes its build with "${option}". Stop here.`;
+}
+
+// 0811: why the director can't answer the waiting question `q` of initiative `it`, whose questions are `all`, whatever
+// option it takes, or null when it can.
+export function cantAnswerAsk(repo, cfg, it, all, q, now = Date.now()) {
+  if (!directorActs(repo, cfg)) return 'the director isn\'t on with a page that has no problem now';
+  if (it?.status !== 'active' || !it.owner?.agent) return 'the initiative isn\'t active with an owner now';
+  return q.needs_person === true ? 'the question needs a person' : fullUp(it.id, all, now);
+}
+
+// 0811: does `action` about question `number` of `initiative`, which the run was started for as `key`. An answer is saved
+// with the questions, checked again under their lock, so one the user gave first always stands.
+function actOnAsk(repo, cfg, { initiative, number, key, action, said, why, now, claim, drop, finish }) {
+  const at = baseCheckout(repo, cfg) ?? repo, name = askName({ initiative, number }), Name = `${name[0].toUpperCase()}${name.slice(1)}`, over = 'Hand it over with speck director hand-over instead.';
+  const waiting = all => {
+    const q = all.find(x => x.number === number);
+    if (!q || askKeyOf(q) !== key) throw new SpeckError(`${Name} isn't the one you were started for any more, so nothing changed. Stop here.`);
+    if (q.state !== 'waiting') throw new SpeckError(`${Name} has been ${q.state === 'answered' ? 'answered' : 'withdrawn'} since you were started for it, so nothing changed. Stop here.`);
+    return q;
+  };
+  const able = (all, q) => {
+    const cant = cantAnswerAsk(at, cfg, readInitiatives(at).find(i => i.id === initiative), all, q, now.getTime());
+    if (cant) throw new SpeckError(`${cant[0].toUpperCase()}${cant.slice(1)}, so nothing changed. ${over}`);
+  };
+  const all = allQuestions(at, initiative), q = waiting(all);
+  if (!why) throw new SpeckError(`Say why with --why="<why, in a sentence>", so nothing changed. ${USAGE}`);
+  if (action === 'hand-over') {
+    if (said) throw new SpeckError(`speck director hand-over takes only the question and --why, so nothing changed. ${USAGE}`);
+    const act = { action, why, at: now.toISOString(), done: false };
+    claim(act);
+    finish(act);
+    return `Left with the user: ${name} still waits, and speck status shows your reason with it. Stop here.`;
+  }
+  able(all, q);
+  if (!said) throw new SpeckError(`Say which option you choose, so nothing changed. ${USAGE}`);
+  const options = askOptions(q), option = options.find(o => oneLine(o) === said) ?? options.find(o => plain(o) === plain(said));
+  if (!option) throw new SpeckError(`"${said}" isn't one of the options of ${name}, so nothing changed. Choose one as it's written: ${options.map(o => `"${o}"`).join(', ')}.`);
+  const act = { action, option, why, at: now.toISOString(), done: false };
+  claim(act);
+  try {
+    update(at, initiative, latest => { able(latest, waiting(latest)); return changeWaiting(latest, initiative, number, () => ({ state: 'answered', answer: option, answered_at: act.at, answered_by: 'director', answer_why: why })); });
+  } catch (e) { drop(); throw e; }
+  finish(act);
+  return `Answered ${name} with "${option}". Its owner's next round is due, and starts with your answer and your reason. Stop here.`;
 }
 
 export function cmdDirectorAct(args) { console.log(directorAct(findRepoRoot(), args)); }

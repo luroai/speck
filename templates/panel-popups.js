@@ -961,12 +961,13 @@ function ownerQuestionsOf(st) {
 // while what it says is the same, so a refresh doesn't drop text selected in it.
 function ownerQuestionRows(st) {
   const kept = new Map(), rows = ownerQuestionsOf(st).map(q => {
-    const key = `${q.initiative} ${q.number}`, sig = signature([q.question, q.initiative_title, q.recommendation, q.other_options, q.why, q.needs_person, q.command]), was = ownerRowsKept.get(key);
+    const key = `${q.initiative} ${q.number}`, sig = signature([q.question, q.initiative_title, q.recommendation, q.other_options, q.why, q.needs_person, q.command, q.director_left]), was = ownerRowsKept.get(key);
     const said = (label, value) => el('div', 'owner-said', `${label}: ${value}`);
     const node = was && was.sig === sig ? was.node : el('div', 'q row owner-question-row', null, el('div', 'top', null,
       el('div', 'line', null, el('span', 'title', q.question)),
       detailsLine('where needs', [el('span', 'said', `${q.initiative_title} (${q.initiative})`), el('span', 'said', `question ${q.number} from its owner`), q.needs_person ? el('span', 'said', 'needs a person') : null]),
       said('Recommended', q.recommendation), said('Other options', list(q.other_options).join('; ')), said('Why', q.why),
+      q.director_left ? el('div', 'owner-said', `The director ${q.director_left.handed ? 'left it to you' : "didn't answer it, so it waits for you"}: ${q.director_left.why}`) : null, // 0811
       el('div', 'owner-said', 'Answer with ', el('code', 'cmd', q.command))));
     kept.set(key, { sig, node });
     return node;

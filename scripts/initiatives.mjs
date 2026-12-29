@@ -8,6 +8,8 @@ import { budgetLine, budgetView } from './budget.mjs'; // 0795
 import { projectHold } from './weekly-total.mjs'; // 0809
 import { checkLink, ownerLine, ownerView } from './owner.mjs'; // 0793
 import { waitingQuestions } from './owner-questions.mjs'; // 0810
+import { withDirector } from './director-asks.mjs'; // 0811
+import { runsOf } from './spend-view.mjs';
 import { againstTarget, measureOf, measureView } from './measures.mjs';
 import { lastWeeks, when } from './weeks.mjs';
 
@@ -133,7 +135,7 @@ export function initiativesView(all, tickets, at, now = new Date(), busy = []) {
     const own = tickets.filter(t => ticketInitiative(t.fm) === id), of = s => own.filter(t => t.fm.status === s);
     const budget = budgetView(at, cfg, { id, owner: o, budget: b }, tickets, now.getTime());
     const owner = heldRound(ownerView(at, { id, status, owner: o ?? ownerOf({}) }, of('done').filter(t => Number.isFinite(Date.parse(t.fm.finished))).map(t => ({ id: padId(t.fm.id), finished: t.fm.finished })), now.getTime(), busy), budget, total); // 0793
-    const asked = waitingQuestions(at, { id, title }); // 0810
+    const asked = withDirector(at, cfg, runsOf(at), { id, status, owner: o }, waitingQuestions(at, { id, title })); // 0810. 0811: each saying whether it's the director's
     const standing = type === 'standing', weeks = standing && shippedByWeek(own, now);
     return { id, title, type, status, goal, done_when, created, ...measureView(at, id, measure, standing), ...(standing ? { shipped_this_week: weeks.current.length, shipped_last_week: weeks.last.length } : {}), settings, owner, budget, ...(asked.length ? { questions: asked } : {}), tickets: Object.fromEntries(STATUSES.map(s => [s, of(s).map(t => (s === 'done' ? { id: padId(t.fm.id), finished: text(t.fm.finished) || null } : padId(t.fm.id)))])) };
   });
