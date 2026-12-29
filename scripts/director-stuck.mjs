@@ -16,7 +16,8 @@ export function stuckOf(name) {
 
 // Whether the director is to be asked about question `q` (agentView's) of a ticket at `status`: one with options, about a
 // ticket that isn't blocked, as a blocked one's was asked while checking the app, which the director can't look at.
-const forDirector = (q, status) => status !== 'blocked' && askOptionsOf(q).length > 0;
+// One with no time that can be read can't be answered by a command, so it's yours.
+const forDirector = (q, status) => status !== 'blocked' && askOptionsOf(q).length > 0 && Number.isFinite(Date.parse(q.at));
 
 // agentView's `view` with the questions the director is to answer, or is answering, moved from asks to director_asks, and
 // each one it left with you given director_left, { why, at, handed }. While the director doesn't act, it's `view` as it is.

@@ -147,3 +147,11 @@ test('0828 AC2: it goes before an owner\'s question', () => {
   assert.equal(d.starts.length, 2);
   assert.ok(d.starts[1].brief.includes(QUESTION));
 });
+
+test('0828 AC2: a saved question with no time it can read waits for you, and holds up nothing behind it', () => {
+  const d = asking(), t = d.board().tickets.find(x => x.status !== 'done');
+  fs.writeFileSync(path.join(d.runs, 'run.foreman-did.jsonl'), `${JSON.stringify({ run: 'x', id: t.id, action: 'ask', text: Q, why: 'w', at: 'soon', status: t.status, recommended: REC, options: [OTHER] })}\n`);
+  d.check();
+  assert.equal(d.starts.length, 1);
+  assert.ok(d.starts[0].brief.includes(QUESTION));
+});
