@@ -1,7 +1,7 @@
 ---
 id: "0814"
 title: "Make the director's practice cases harder"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T09:57:45.966Z"
+approved: "2026-12-29T10:51:45.577Z"
 
 ---
 # 0814 · Make the director's practice cases harder
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 The practice cases for the director mostly give their answers away: a one-line brief with no guidance got 24 of 28 right. Too few are missed to show what the director's instructions should say, so they can't be improved.
@@ -76,14 +77,19 @@ To see it, run the second version on the practice set, which costs about 35 cent
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): changes requested: F1 0814-one-line-titles accepts only a two-line maximum below 1,280 px and claims decision 0151 supports it.
+Round 2 (codex): approve.
 
 ## Delivery log
+- Review rounds: 2
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 452,403
+- Elapsed since build started: 54 min
+- Changed lines: 1054 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 - Follow-ups for the inbox: none.
 - For the next version of the instructions: the misses every version shares are listed in the Notes. Most quote a sensible-sounding reason to skip a review, or prefer a prompt answer to an accurate one.
 - Skipped, as 0813 already covers it: this build's small test runs gave up their place in the queue three times, after 8 minutes each, behind full suites and other builds.
-
 
 ## Review rounds
 <!-- Written by speck after each review round. Don't edit it by hand. -->
