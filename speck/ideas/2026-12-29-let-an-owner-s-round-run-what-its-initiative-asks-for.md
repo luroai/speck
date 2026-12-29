@@ -14,6 +14,8 @@ The release waits for a version of the instructions that has passed, and no roun
 
 The score so far doesn't show that the instructions work. The one-line control got exactly the same totals on the exam as v1, so the cases give their answers away. The measure now reads 0 until a version is clearly ahead of the control, so it stays at 0, however much is built, until the training is done.
 
+**Update, 2026-12-29 08:20 UTC.** The training has since moved to the public set of cases that 0812 brings into the repository, with a v2 that has had practice runs only. On that set's exam the control gets 66 of 69 right (96%). `bar.json` asks a version to be 15 points ahead of the control, and only 4 points are left, so no version can pass until the exam is harder, however good it is. The control also makes a blocking mistake in all three runs, and so does v1, so the exam does find a real fault. It's the right calls that are too easy.
+
 ## Notes
 - What a round may use is set in `ownerArgv` in `scripts/owner-round.mjs`.
 - What the training needs next, in order: harder practice cases; harder exam cases, written by an agent that isn't improving the director; the control and the newest version run on both; then changes to the instructions.
