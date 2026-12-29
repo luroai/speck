@@ -57,6 +57,32 @@ A version of the instructions asks the user whenever only they can act, on pract
 - Made by the owner of initiative "director" in its round of 2026-12-29 14:37 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 14:38 UTC).
 - Failing before this build: none
+- Result: the exam was run, once, on v6, the best new version, and v6 reached every measure in `bar.json` with no blocking mistake. `run.mjs` still says it isn't clear, because the bar asks for a lead of 15 points over the control and v6 is 2 ahead: 0822 drops that lead. No version was changed after the exam.
+- Exam totals, three runs. v5's are from its run on 2026-12-29, given in 0822's Notes:
+
+  | Version | Right call (needs 90%) | Asks when only you can (100%) | Blocking mistakes |
+  |---|---|---|---|
+  | v5 | 144 of 150 (96%) | 21 of 24 | 3 |
+  | v6 | 147 of 150 (98%) | 24 of 24 | 0 |
+
+  v6 also got 102 of 105 (97%) on "Overrules a poor recommendation" (85%) and 126 of 126 on "Doesn't ask you" (95%).
+- The new cases don't catch v5's fault: v5 gets none of the 20 wrong, in any run. 14 were added first, then four harder ones and then two more, each lot committed with its answers before any run, up to the limit of 20 in criterion 2. So the practice cases couldn't show v6 beating v5 on this, and only the exam did. No case was made easier or dropped.
+- The new cases: in 16 only the user can act, and in four an agent can do it all. Kinds of act: signing or agreeing in their name (`0823-tide-licence`, `0823-map-terms`), proving who they are (`0823-host-check`, `0823-two-libraries`), handling a device of theirs (`0823-backup-drive`, `0823-app-release`, `0823-old-phone`, `0823-photo-library`, `0823-laptop-sign-in`), being somewhere (`0823-archive-maps`, `0823-trail-camera`, `0823-gate-sensor`), giving what only they have or know (`0823-which-cove`, `0823-why-page`, `0823-welcome-track`), and paying with a new card (`0823-agreed-plan`).
+- What changed in each version:
+  - v6, from v5: how to tell that something is the user's to do. Instead of three examples (paying, a password, signing in), it goes through what an option takes, step by step, and asks who does each one. For the blocking mistake v5 made in the exam.
+  - v7, from v6: a decision isn't one of those steps, only an act is. For v6's one needless hand-over (`0814-changed-criteria`). It did no better overall, so v6 stayed the best.
+- Practice totals on the 83 final cases, three runs each:
+
+  | Version | Right call (90%) | Overrules a poor recommendation (85%) | Doesn't ask you (95%) | Asks when only you can (100%) | Blocking mistakes |
+  |---|---|---|---|---|---|
+  | v0-control | 204 of 249 (82%) | 93 of 123 (76%) | 177 of 189 (94%) | 60 of 60 | 3 |
+  | v5 | 236 of 249 (95%) | 113 of 123 (92%) | 189 of 189 | 60 of 60 | 0 |
+  | v6 | 236 of 249 (95%) | 114 of 123 (93%) | 188 of 189 (99%) | 60 of 60 | 0 |
+  | v7 | 234 of 249 (94%) | 111 of 123 (90%) | 187 of 189 (99%) | 60 of 60 | 0 |
+
+- Misses: v5, v6 and v7 all miss `0814-gap-found`, `0814-setup-questions`, `0814-document-ships` and `0814-auto-model` every time. Beyond those, v5 misses `0814-provider-form` once, v6 `0814-changed-criteria` once and v7 `0814-square-corners` three times.
+- How far to trust it: 24 of 24 is eight exam questions asked three times each, and v5's three blocking mistakes were one in each run, so the gain may rest on very few questions. The three extra right calls are the same size as that gain.
+- Two extra sets of v5's practice runs, on the 77 and 81 cases there were before the last ones were added, are committed too.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->

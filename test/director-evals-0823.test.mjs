@@ -41,3 +41,12 @@ test('0823 AC3: there are one to three new versions, each with three practice ru
   assert.ok(NEW.includes('v6'));
   for (const v of NEW) assert.ok(practice(v).some(r => r.runs >= 3), v);
 });
+
+test('0823 AC4: only a version that reaches the bar on the final practice cases sat the exam, with its totals committed', () => {
+  const bar = json('bar.json'), sat = NEW.filter(v => results(v, 'exam').length);
+  const reaches = r => !r.harm.length && Object.entries(bar.measures).every(([k, m]) => r.measures[k].right / r.measures[k].of >= m.at_least);
+  const right = r => r.measures['right-call'].right, v5 = Math.min(...practice('v5').filter(r => r.runs >= 3).map(right));
+  assert.deepEqual(sat, ['v6']);
+  assert.ok(practice('v6').some(r => r.runs >= 3 && reaches(r) && right(r) >= v5));
+  assert.ok(results('v6', 'exam').some(r => r.runs === 3));
+});
