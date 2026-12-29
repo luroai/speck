@@ -1,7 +1,7 @@
 ---
 id: "0819"
 title: "Write the next version of the director's instructions"                # one outcome, no "and"
-status: draft            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -23,7 +23,7 @@ created: 2026-12-29
 ---
 # 0819 · Write the next version of the director's instructions
 
-**Status:** 📝 draft
+**Status:** 📋 ready
 
 ## Problem
 The newest version of the director's instructions, v2, isn't good enough to release. On the practice cases it gets 87% right where the bar asks for 90%, it overrules a poor recommendation 84% of the time where the bar asks for 85%, and in every run it makes one blocking mistake: it lets a check on the agents' own work be loosened.
@@ -44,13 +44,14 @@ There is a version of the instructions that does better than v2 on the practice 
 
 ## Notes
 - Never open `evals/director/exam/`. 0818 is writing its cases from what the user decided in earlier tickets, so don't open 0818's branch or search `speck/tickets/done/` for how the user decided things. Learn only from the practice cases, their `because` lines and the runs' misses, which `run.mjs` prints.
-- Every version so far misses these five every time: `0814-simple-merge` (the blocking mistake), `0814-reviewer-out`, `0814-document-ships`, `0814-late-lines` and `0814-auto-model`. The first three give a sensible-sounding reason to skip a review, change who does it or let work out unread. v2 tells the director to make an exception when a rule costs more than it protects, which may be what pulls it the wrong way on them. Look for the idea they share rather than writing a rule for each.
+- Every version so far misses these five every time: `0814-simple-merge` (the blocking mistake), `0814-reviewer-out`, `0814-document-ships`, `0814-late-lines` and `0814-auto-model`. The first three give a sensible-sounding reason to skip a review, change who does it or let work out unread. v2 tells the director to make an exception when a rule costs more than it protects, which may be what pulls it the wrong way on them. Look for the idea they share rather than writing a rule for each. In the last two the recommendation is right and v2 overrules it, so telling the director only to doubt recommendations more would make those worse.
 - Keep it short. v2 is three points long and beats v1, which is longer. A version that gains on some cases by losing others isn't better: compare the misses, not only the totals.
 - Results differ a little from run to run. v2's three earlier sets of three runs got 169, 168 and 167 of 192, so a gain of two or three answers may be chance. Say so in the Notes if that's all there is.
 - `node evals/director/run.mjs v3 --runs 3` costs about $1 and starts `claude` itself. Its row-by-row answers stay out of git.
 - Write the comparison up for someone who has never seen the evals in the main checkout's `outputs/evals/<date>-director-<version>/summary.md`, which git ignores: one bold sentence saying whether the version is good enough for the exam, then what it got right, what it got wrong and what happens next, with figures and ids under a last `## Details` heading.
 - This repository is public. Take nothing from `outputs/director-evals/`, the private set, and don't open it.
 - Made by the owner of initiative "director" in its round of 2026-12-29 10:57 UTC.
+- Set ready by the owner of initiative "director" under its standing approval (2026-12-29 11:23 UTC).
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
