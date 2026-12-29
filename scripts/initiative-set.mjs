@@ -82,13 +82,29 @@ export function setInitiative(repo, [id, key, ...rest]) {
   refuseInRound('change an initiative\'s settings'); // 0793
   if (!id || !key || !rest.length) throw new SpeckError(USAGE);
   const value = key === 'title' ? rest.join(' ').replace(/\s+/g, ' ').trim() : rest.join(' ').trim();
-  const s = SETTINGS.find(x => x.key === key), rel = `${FOLDER}/${id}.md`, file = path.join(repo, FOLDER, `${id}.md`);
+  const s = SETTINGS.find(x => x.key === key), rel = `${FOLDER}/${id}.md`;
   if (!readInitiatives(repo).some(i => i.id === id)) throw new SpeckError(`No initiative "${id}" in ${FOLDER}/. \`speck initiative list\` lists them.`);
   if (!s) throw new SpeckError(`An initiative has no setting "${key}", so nothing changed. Use one of ${SETTINGS.map(x => x.key).join(', ')}.`);
   const why = refusalOf(s, value);
   if (why) throw new SpeckError(`${why} Nothing changed.`);
   const agentWhy = key === 'owner.agent' && value !== '' ? agentRefusal(repo, value) : null; // 0793
   if (agentWhy) throw new SpeckError(agentWhy);
+  const { raw, text, now } = writeSetting(repo, id, s, value, { check: was => checkWidening(was, key, value) }); // 0794: only you turn a standing approval on or widen its limits
+  const [name, field] = key.split('.');
+  console.log(text === raw ? `${id} ${key} is already ${value === '' ? 'blank' : value}` : value === '' ? `${id} ${key} is now blank` : `${id} ${key} → ${value}`);
+  // 0792: such as the Done when that a standing initiative made a goal hasn't got.
+  const had = key === 'type' ? initiativeShape(id, raw) : [], needs = key === 'type' ? initiativeShape(id, text).filter(e => !had.includes(e)) : [];
+  if (needs.length) console.log(`It needs fixing in ${rel} now: ${needs.join(' ')}`);
+  const missing = field && settingValue(now, { key: name, type: 'remove' }) ? SETTINGS.filter(x => x.key.startsWith(`${name}.`) && !x.blank && settingValue(now, x) === '').map(x => x.key) : [];
+  if (missing.length) console.log(`Its ${name} still needs ${missing.join(' and ')} before speck can use it: speck initiative set ${id} ${missing[0]} <value>`);
+}
+
+// Writes setting `s` of initiative `id` as `value`, already allowed for it, and commits the file: { raw, text, now }, the
+// file before and after and its frontmatter now. `check(was)`, given the frontmatter as it was, throws to refuse the
+// change, and it's all that decides who may make it: speck initiative set gives checkWidening, and the director's answer
+// to an owner's question its own bounds (0816, director-raise.mjs). Throws with nothing changed when it can't be made.
+export function writeSetting(repo, id, s, value, { check, message = `speck: initiative ${id}: ${s.key} ${value === '' ? 'cleared' : 'changed'}` }) {
+  const key = s.key, rel = `${FOLDER}/${id}.md`, file = path.join(repo, FOLDER, `${id}.md`);
   // As with setting a ticket ready: the change is committed, and builds and speck run read the base branch.
   const base = loadConfig(repo).base_branch, branch = sh('git', ['symbolic-ref', '--short', '-q', 'HEAD'], { cwd: repo }).stdout?.trim();
   if (branch !== base) throw new SpeckError(`This checkout is ${branch ? `on "${branch}"` : 'not on a branch'}, not ${base}, so the change would be committed to the wrong branch and nothing changed. Switch to ${base}, then run this again.`);
@@ -97,7 +113,7 @@ export function setInitiative(repo, [id, key, ...rest]) {
   try { raw = fs.readFileSync(file, 'utf8'); } catch { /* said below, with a file that has no frontmatter */ }
   const was = fmOf(raw), [name, field] = key.split('.');
   if (!was) throw new SpeckError(`${rel} can't be read as an initiative, so nothing changed. Run speck check ${id} to see why.`);
-  checkWidening(was, key, value); // 0794: only you turn a standing approval on or widen its limits
+  check(was);
   const block = field && settingValue(was, { key: name, type: 'remove' });
   if (block && (typeof block !== 'object' || Array.isArray(block))) throw new SpeckError(`${name} in ${rel} isn't a block with ${field} on a line of its own below it, so nothing changed. Remove it with \`speck initiative set ${id} ${name} ""\`, then run this again.`);
 
@@ -120,13 +136,8 @@ export function setInitiative(repo, [id, key, ...rest]) {
 
   if (text !== raw) try { fs.writeFileSync(file, text); } catch (e) { throw new SpeckError(`Couldn't write ${rel} (${e.code || e.message}), so nothing changed. Check that you can write there, then run this again.`); }
   if (sh('git', ['status', '--porcelain', '--', rel], { cwd: repo }).stdout.trim()) {
-    const commit = commitTicketOnly(repo, file, raw, `speck: initiative ${id}: ${key} ${value === '' ? 'cleared' : 'changed'}`);
+    const commit = commitTicketOnly(repo, file, raw, message);
     if (commit.status !== 0) throw new SpeckError(`Couldn't commit ${rel}, so nothing changed:\n${(commit.stderr || commit.stdout || '').trim().split('\n').slice(-5).join('\n')}\nFix that, then run this again.`);
   }
-  console.log(text === raw ? `${id} ${key} is already ${value === '' ? 'blank' : value}` : value === '' ? `${id} ${key} is now blank` : `${id} ${key} → ${value}`);
-  // 0792: such as the Done when that a standing initiative made a goal hasn't got.
-  const had = key === 'type' ? initiativeShape(id, raw) : [], needs = key === 'type' ? initiativeShape(id, text).filter(e => !had.includes(e)) : [];
-  if (needs.length) console.log(`It needs fixing in ${rel} now: ${needs.join(' ')}`);
-  const missing = field && settingValue(now, { key: name, type: 'remove' }) ? SETTINGS.filter(x => x.key.startsWith(`${name}.`) && !x.blank && settingValue(now, x) === '').map(x => x.key) : [];
-  if (missing.length) console.log(`Its ${name} still needs ${missing.join(' and ')} before speck can use it: speck initiative set ${id} ${missing[0]} <value>`);
+  return { raw, text, now };
 }

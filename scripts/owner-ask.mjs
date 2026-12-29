@@ -8,11 +8,12 @@ import { optionList } from './question-facts.mjs';
 import { changeWaiting, update, waitingQuestions } from './owner-questions.mjs';
 import { withDirector } from './director-asks.mjs'; // 0811
 import { runsOf } from './spend-view.mjs';
+import { setsArg } from './director-raise.mjs'; // 0816
 
 // How many of an initiative's questions may wait for an answer at once.
 export const MAX_WAITING = 3;
 const USAGE = {
-  ask: 'Usage: speck owner ask "<question>" --recommended="<option>" --options="<another>; <another>" --why="<why>" [--needs-person]   (in an owner\'s round)',
+  ask: 'Usage: speck owner ask "<question>" --recommended="<option>" --options="<another>; <another>" --why="<why>" [--sets="<setting>=<value>"] [--needs-person]   (in an owner\'s round)',
   withdraw: 'Usage: speck owner withdraw <number>   (in an owner\'s round)',
   answer: 'Usage: speck owner answer <initiative> <number> "<answer>"',
 };
@@ -49,16 +50,19 @@ function roundHere(repo, sub, env) {
 const numberOf = v => (/^\d{1,9}$/.test(String(v ?? '')) ? Number(v) : null);
 
 function ask(repo, args, env, now) {
-  const r = roundHere(repo, 'ask', env), { words, flags } = parse(args, ['recommended', 'options', 'why'], ['needs-person'], USAGE.ask), question = oneLine(words.join(' '));
+  const r = roundHere(repo, 'ask', env), { words, flags } = parse(args, ['recommended', 'options', 'why', 'sets'], ['needs-person'], USAGE.ask), question = oneLine(words.join(' '));
   if (!question) throw new SpeckError(USAGE.ask);
   if (!flags.recommended) throw new SpeckError(`Say which option you recommend with --recommended="<option>", so nothing was saved. ${USAGE.ask}`);
   if (!flags.why) throw new SpeckError(`Say why you recommend it with --why="<why>", so nothing was saved. ${USAGE.ask}`);
   const others = (optionList(flags.options ?? '') ?? []).filter(o => plain(o) !== plain(flags.recommended));
   if (!others.length) throw new SpeckError(`Give at least one other option with --options="<another>; <another>", so nothing was saved. ${USAGE.ask}`);
+  // 0816: the limit the recommended option raises
+  if (args.filter(a => /^--sets(?:=|$)/.test(String(a))).length > 1) throw new SpeckError(`Give --sets once, as a question can change one setting, so nothing was saved. ${USAGE.ask}`);
+  const cfg = loadConfig(repo), named = flags.sets === undefined ? null : setsArg(baseCheckout(repo, cfg) ?? repo, cfg, r.initiative, flags.sets);
   const q = update(repo, r.initiative, all => {
     const waiting = all.filter(x => x.state === 'waiting');
     if (waiting.length >= MAX_WAITING) throw new SpeckError(`Initiative "${r.initiative}" already has three questions waiting for an answer (${waiting.map(x => x.number).join(', ')}), so nothing was saved. Take one back with speck owner withdraw <number>, or ask in a later round.`);
-    const out = { number: Math.max(0, ...all.map(x => x.number)) + 1, question, recommendation: flags.recommended, other_options: others, why: flags.why, needs_person: flags['needs-person'] === true, asked_at: now.toISOString(), round: r.token, state: 'waiting' };
+    const out = { number: Math.max(0, ...all.map(x => x.number)) + 1, question, recommendation: flags.recommended, other_options: others, why: flags.why, needs_person: flags['needs-person'] === true, ...(named ? { sets: named.sets, sets_commit: named.commit } : {}), asked_at: now.toISOString(), round: r.token, state: 'waiting' };
     return { all: [...all, out], out };
   });
   console.log(`Saved as question ${q.number}. The user is asked it now, and your first round after they answer starts with the answer. Carry on with what doesn't wait on it.`);

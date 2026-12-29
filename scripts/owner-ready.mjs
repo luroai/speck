@@ -1,14 +1,15 @@
 // 0794: an initiative's standing approval. With owner.ready on, its owner sets the draft tickets it wrote ready itself,
 // in its round, with `speck owner ready <ticket>`: the user saying yes beforehand to whatever the owner writes for that
 // one initiative, of any kind and risk, within the limits owner.max_open and owner.max_per_week. Each ticket set ready
-// this way says so in its Notes, and is listed in what speck decided for you. Only the user turns it on or widens it.
+// this way says so in its Notes, and is listed in what speck decided for you. Only the user turns it on or widens it,
+// apart from a limit the project's director raises by answering an owner's question (0816, director-raise.mjs).
 import fs from 'node:fs';
 import path from 'node:path';
 import { SpeckError, findRepoRoot, findTicket, listTickets, loadConfig, padId, posix, sh, writeField } from './core.mjs';
 import { commitTicketOnly, replaceSection } from './close.mjs';
 import { lintTicket } from './lint.mjs';
 import { readInitiatives, ticketInitiative } from './initiatives.mjs';
-import { countOf, ownerOf, settingValue } from './initiative-settings.mjs';
+import { countOf, moneyOf, ownerOf, settingValue } from './initiative-settings.mjs';
 import { inAnyRound, ownerTickets, thisRound } from './owner.mjs';
 import { budgetText, budgetTickets, budgetView, clearsText } from './budget.mjs'; // 0795
 import { projectHold } from './weekly-total.mjs'; // 0809
@@ -40,7 +41,7 @@ export const ownerDecided = (tickets, now = Date.now()) => ownerReadies(tickets)
 export const notTheUser = env => (inAnyRound(env) ? 'an initiative\'s owner in its round' : env.SPECK_DIRECTOR_RUN ? 'the project\'s director' : env.SPECK_FOREMAN_RUN ? 'the watch agent' : env.SPECK_BUILD_SESSION ? 'a build' : null);
 
 // Refuses, from anyone but the user, a change to initiative frontmatter `was` that turns its standing approval on or
-// widens its limits: owner.ready on, a limit raised or cleared, and, while it's on, giving it an owner or making the
+// widens its limits: owner.ready on, a limit raised or cleared, its budget's included (0816), and, while it's on, giving it an owner or making the
 // initiative active again, which let its owner set tickets ready once more.
 export function checkWidening(was, key, value, env = process.env) {
   const who = notTheUser(env);
@@ -50,6 +51,9 @@ export function checkWidening(was, key, value, env = process.env) {
   if (key === 'owner.ready') widens = value === 'on' && !owner.ready;
   else if (key === 'owner.max_open' || key === 'owner.max_per_week') {
     const had = countOf(settingValue(was, { key })), to = countOf(value);
+    widens = had !== null && (value === '' || (to !== null && to > had));
+  } else if (key === 'budget.weekly_cost' || key === 'budget.hold_above') { // 0816
+    const had = moneyOf(settingValue(was, { key })), to = moneyOf(value);
     widens = had !== null && (value === '' || (to !== null && to > had));
   } else if (owner.ready && key === 'status') widens = value === 'active' && settingValue(was, { key }) !== 'active';
   else if (owner.ready && key === 'owner.agent') widens = value !== '' && !owner.agent;
