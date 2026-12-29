@@ -78,7 +78,7 @@ function doingNow(t, shipping, called) {
   if (t.run_waiting) return at('Approved · turn on Auto-build to ship it');
   // 0709: one built on a ticket that hasn't shipped waits for it, not for you, in the normal text colour.
   if (waitsToShipAfter(t) && !t.red && !t.to_ship) return { sentence: `Approved · ships after ${waitsToShipAfter(t)}`, tone: '', moving: false, after: true };
-  if (t.status === 'approved' && t.criteria_changed === true) return at('Approved · waiting for you because a criterion changed'); // 0565
+  if (t.status === 'approved' && t.criteria_changed === true && t.criteria_decided !== true) return at('Approved · waiting for you because a criterion changed'); // 0565, 0802
   if (t.doc_finished) return at('Finished · read the result'); // 0361, 0492
   if (approved) return at(autoShips ? 'Approved · waiting to ship' : 'Approved · waiting for you to ship it');
   const steps = Array.isArray(t.steps) ? t.steps : [], now = steps.findIndex(s => s.state === 'now');

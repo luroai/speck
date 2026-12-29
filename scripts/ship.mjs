@@ -4,8 +4,8 @@ import fs from 'node:fs'; import { refuseInRound } from './owner.mjs'; // 0793
 import os from 'node:os';
 import path from 'node:path';
 import { SpeckError, sh, git, findRepoRoot, loadConfig, findTicket, placeTicket, writeField, isAncestor, ticketBranches, ticketKind } from './core.mjs';
-import { criteriaChange } from './criteria-changed.mjs';
-import { rounds, ticketNext } from './review.mjs';
+import { criteriaHeld } from './criteria-changed.mjs';
+import { rounds, ticketsRounds, ticketNext } from './review.mjs';
 import { changesPending } from './changes-asked.mjs';
 import { testRun } from './results.mjs';
 import { failingTests } from './tap.mjs';
@@ -396,16 +396,15 @@ export function deleteRemoteBranch(repo, remote, branch) {
 }
 
 // Why an approved ticket can't ship without the user, or '' if config lets the builder ship it straight after approval.
-export function autoShipBlocker(repo, cfg, id) {
-  const pad = String(id).padStart(4, '0');
-  const t = findTicket(repo, pad);
-  const all = rounds(repo, pad);
-  return autoShipWhyNot(cfg, pad, t.fm.risk, all, ticketKind(t), changesPending(t.raw, all).length > 0, criteriaChange(repo, cfg, pad) !== null, () => receiptWhyNot(repo, pad, all), leftChecks(t.sections.notes), builtOnWaiting(repo, cfg, t.fm));
+// 0802: `t` is the ticket when it's already read, as the review pack has it from its branch.
+export function autoShipBlocker(repo, cfg, id, t = findTicket(repo, String(id).padStart(4, '0'))) {
+  const pad = String(id).padStart(4, '0'), all = ticketsRounds(repo, t);
+  return autoShipWhyNot(cfg, pad, t.fm.risk, all, ticketKind(t), changesPending(t.raw, all).length > 0, criteriaHeld(repo, cfg, t), () => receiptWhyNot(repo, pad, all), leftChecks(t.sections.notes), builtOnWaiting(repo, cfg, t.fm));
 }
 
 // The same, from a ticket's risk and its review rounds as already read, as `speck status --json` has them (0167).
 // 0355: a task never ships by itself, as reading it is its review, unless auto_ship_tasks is on. 0356: nor does one with
-// changes the user asked for (`changed`) that no round has reviewed yet. 0565: nor one whose criteria changed since it was set ready.
+// changes the user asked for (`changed`) that no round has reviewed yet. 0565: nor one whose criteria changed since it was set ready, unless a decision covers it (0802).
 // 0629: nor does one whose latest round has no matching receipt (`receipt`: receiptWhyNot's reason, or a function
 // giving it, read only when nothing else stops it). 0679: nor does one with a check in the app left for you (`left`,
 // each check as its Notes give it). 0674: nor one built on a ticket not shipped (`builtOn`: its id or builtOnWaiting's), or cancelled (0710).
