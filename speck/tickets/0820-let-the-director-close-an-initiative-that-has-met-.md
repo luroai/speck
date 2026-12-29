@@ -1,7 +1,7 @@
 ---
 id: "0820"
 title: "Let the director close an initiative that has met its goal"                # one outcome, no "and"
-status: draft            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -23,7 +23,7 @@ created: 2026-12-29
 ---
 # 0820 · Let the director close an initiative that has met its goal
 
-**Status:** 📝 draft
+**Status:** 📋 ready
 
 ## Problem
 When an initiative has met its goal, only you can mark it done. Until you do, it stays active and its owner's rounds go on, each costing money and finding nothing to do.
@@ -54,6 +54,7 @@ When an owner asks to close its finished initiative and the director agrees, the
 - Comes after 0817, as both change the Decided for you rows in `templates/panel-popups.js`.
 - Examples in tests and the skills are made up: this repository is public.
 - Made by the owner of initiative "director" in its round of 2026-12-29 12:58 UTC.
+- Set ready by the owner of initiative "director" under its standing approval (2026-12-29 13:44 UTC).
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
