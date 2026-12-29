@@ -7,6 +7,7 @@ created: 2026-12-29
 measure:
   command: node outputs/director-evals/measure.mjs
   direction: up
+  target: 90
 
 ---
 
