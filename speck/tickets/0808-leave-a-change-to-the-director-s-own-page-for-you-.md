@@ -1,7 +1,7 @@
 ---
 id: "0808"
 title: "Leave a change to the director's own page for you to ship"                # one outcome, no "and"
-status: blocked            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,12 +20,13 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: 806                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T05:46:12.947Z"
-blocked_at: "2026-12-29T05:46:48.754Z"
+blocked_at: ""
+waited_seconds: 11604
 
 ---
 # 0808 · Leave a change to the director's own page for you to ship
 
-**Status:** ⛔ blocked
+**Status:** 🔨 building
 
 ## Problem
 The director's weekly total and what must never happen are the user's to set. But a build can edit any file in its branch, so with `auto_ship` on, a ticket could raise the total or turn the director on, and ship, without the user seeing it.
@@ -48,6 +49,7 @@ A ticket that changes what the director may do ships only when the user ships it
 - `autoShipBlocker` and `autoShipWhyNot` in `scripts/ship.mjs` give the reasons a ticket waits, and `scripts/criteria-changed.mjs` already tells a ticket's own change from one the base branch brought in (0802). `scripts/ship.mjs` has 599 of its 600 lines (0078).
 - Made by the owner of initiative "director" in its round of 2026-12-29 05:44 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 05:46 UTC).
+- The user's answer to the blocked question (2026-12-29): go with the recommendation. 0806 has shipped, so the build carries on.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
