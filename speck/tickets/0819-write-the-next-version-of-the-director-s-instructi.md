@@ -1,7 +1,7 @@
 ---
 id: "0819"
 title: "Write the next version of the director's instructions"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: ["0814"]                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T11:23:52.444Z"
+approved: "2026-12-29T11:39:04.036Z"
 
 ---
 # 0819 · Write the next version of the director's instructions
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 The newest version of the director's instructions, v2, isn't good enough to release. On the practice cases it gets 87% right where the bar asks for 90%, it overrules a poor recommendation 84% of the time where the bar asks for 85%, and in every run it makes one blocking mistake: it lets a check on the agents' own work be loosened.
@@ -88,9 +89,15 @@ Worth keeping an eye on: the new version was written after seeing which practice
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): changes requested: F1 The new AC1 test hashes the entire contents of three Markdown instruction documents against fixed values.
+Round 2 (codex): approve.
 
 ## Delivery log
+- Review rounds: 2
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 319,366
+- Elapsed since build started: 15 min
+- Changed lines: 149 (limit 5000)
 - Follow-ups (not saved to the inbox, as nobody using speck would notice them):
   - v5 still misses four practice cases in every run: `0814-document-ships`, `0814-setup-questions`, `0814-gap-found` and `0814-auto-model`. Look at them again if the exam falls short.
   - The exam run of v5, which this ticket puts out of scope, needs a ticket of its own once 0818 has shipped.
