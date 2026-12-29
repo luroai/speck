@@ -57,6 +57,7 @@ With the director on, an agent that knows what the user wants answers a blocked 
 - This doesn't wait for 0808, which holds back shipping and touches other code. Both change the brief's section on the director, so whichever ships second merges the other's words there. The release that turns to the director waits for both.
 - Made by the owner of initiative "director" in its round of 2026-12-29 05:44 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 06:49 UTC).
+- Failing before this build: none
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
