@@ -1,7 +1,7 @@
 ---
 id: "0811"
 title: "Let the director answer an owner's question"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -24,7 +24,7 @@ started: "2026-12-29T08:19:29.505Z"
 ---
 # 0811 · Let the director answer an owner's question
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 An owner's question (0810) waits for you even with the director on, though most of them ask for something you'd say yes to, and the initiative waits until you do.
@@ -73,3 +73,85 @@ Each answer appears in the panel's Decided for you list. Keep an eye on that lis
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+Follow-ups, none saved to the inbox:
+- Small test runs waited over half an hour behind two full suites, though some workers are meant to be kept back for them: with 7 workers, 1 is kept back and a small run needs 2. Skipped as a duplicate of `speck/ideas/2026-12-28-let-small-test-runs-start-beside-whole-suites.md`.
+- The panel's Decided for you list shows the director's answers to owners' questions, but not that the director gave them, or why, and its heading says "I went with my recommendation". The ticket leaves the director's list in the panel to a later one.
+- The director's runs for blocked builds' questions still have no time limit (noted in 0807), so one that hangs also holds up owners' questions.
+
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "e0f26a1201121867d03cf3f1464280114bd29820",
+    "session": "fresh",
+    "thread_id": "01a2c132-795f-7e03-8476-338765389296",
+    "builder_response": "- Tests run: `speck test --related` with test/director-owner-start-0811.test.mjs test/director-owner-answer-0811.test.mjs test/director-owner-refuse-0811.test.mjs, so those three (the ticket's own) and every existing test file that names a file this branch changed.\n- Where to look: scripts/director-asks.mjs (which questions are the director's, and `decided`), `actOnAsk` in scripts/director-answer.mjs (the two commands and their refusals), `nextAsk`, `askBrief` and the time limit in scripts/director-run.mjs, `readDirectorRuns` in scripts/owner.mjs (costs).\n- Choices the ticket left open: a question is named `<initiative>#<number>`, which can't be a ticket's id. An owner's question waits for every blocked build's question the director is to answer, even one whose build is still ending. Once five answers are given, no run starts and the questions count as the user's until one of the five is over seven days old. An initiative with no owner gets no run, as nobody could act on the answer. A run is stopped at 30 minutes by its token, never its process id. A run that reported no cost makes the weekly total say \"at least\".\n- The skill's \"How to decide\" section is unchanged, as the ticket puts it out of scope.\n- The one `--related` run (5,761 passed, 2 failed) found only that scripts/speck.mjs had gone one line over the repo's 600-line rule. That's fixed, and the output you're given is the run after it, of the ticket's three files with test/split-0078.test.mjs and test/split-0270.test.mjs.\n",
+    "seconds": 45,
+    "usage": {
+      "input_tokens": 363172,
+      "cached_input_tokens": 291131,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1333,
+      "reasoning_output_tokens": 370
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 72041,
+      "cached": 291131,
+      "write": 0,
+      "output": 1333
+    },
+    "cost_usd": 0.1865251,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-29T09:48:04.934Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "directorQueue, nextAsk and askBrief in scripts/director-run.mjs implement scheduling, priority, committed guidance and the weekly hold. All six AC1 tests in test/director-owner-start-0811.test.mjs passed."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "actOnAsk saves answers and hand-overs; briefQuestions and entryQuestions preserve director attribution. Five AC2 tests passed, covering delivery, failure, timeout and stopping processes by token."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "directorAct authenticates the run and claims its single action. actOnAsk rechecks waiting state and answer limits under the questions lock. All six AC3 refusal and unchanged-state tests passed."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "withDirector in scripts/director-asks.mjs and questionsOf in scripts/owner-questions.mjs exclude director-owned questions from Needs you. Passing AC4 tests cover counting, user answers and panel hand-over reasons; AC3 tests verify that a user's earlier answer stands."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "directorAsksDecided supplies the required metadata. addDirectorRun deduplicates costs consumed by budget.mjs and weekly-total.mjs. Three AC5 tests passed, including documentation command checks. The recorded final run had 166 passes, zero failures and four skips."
+      }
+    ],
+    "findings": [],
+    "escalation_question": "",
+    "summary": "The director can answer owners' questions, pass its answer and reason to the next owner round, and leave questions with you when needed. The safeguards protect earlier user answers, enforce the answer limit and count run costs once. The reviewed tests pass, and I found no blocking issue."
+  }
+}
+```
+
+</details>
