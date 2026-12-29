@@ -50,6 +50,7 @@ A ticket that changes what the director may do ships only when the user ships it
 - Made by the owner of initiative "director" in its round of 2026-12-29 05:44 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 05:46 UTC).
 - The user's answer to the blocked question (2026-12-29): go with the recommendation. 0806 has shipped, so the build carries on.
+- Failing before this build: none
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
