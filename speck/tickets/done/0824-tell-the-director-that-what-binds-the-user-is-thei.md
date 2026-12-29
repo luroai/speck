@@ -1,7 +1,7 @@
 ---
 id: "0824"
 title: "Tell the director that what binds the user is theirs to decide"                # one outcome, no "and"
-status: draft            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: cancelled            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -19,11 +19,13 @@ reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low 
 source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-29
+cancel_reason: "0823, built at the same time, already does this: its v6 leaves anything needing the user's word or signature to them."
+cancelled: 2026-12-29
 
 ---
 # 0824 · Tell the director that what binds the user is theirs to decide
 
-**Status:** 📝 draft
+**Status:** ❌ cancelled
 
 ## Problem
 The director's newest instructions, v5, say to hand over only what nobody else can physically do. An agent can often do something that commits the user, such as signing or accepting a contract, so v5 may do it for them.
