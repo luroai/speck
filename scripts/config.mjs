@@ -16,6 +16,7 @@ import { benchList, benchProblem, newBenchProblem } from './bench.mjs';
 import { knownProviders } from './custom-providers.mjs';
 import { SHIP_MODES } from './pull-request.mjs';
 import { parseHours } from './owner-hours.mjs';
+import { DIRECTOR, setDirector } from './director.mjs';
 
 const USAGE = 'Usage: speck config set <key> <value>, which saves your own settings for this machine only, speck config set --repo <key> <value> to change speck/config.yml\'s, speck config set --machine <key> "" to remove this machine\'s value, speck config set builder <name> [--replace] to switch the builder, or speck config show [--json] to see the main settings.';
 
@@ -30,6 +31,7 @@ const KINDS = Object.assign(Object.create(null), {
   watch_agent: 'agent', watch_model: 'text', watch_effort: 'effort', // 0287, 0487: were foreman_fixing, foreman, foreman_model and foreman_effort
   ship_mode: 'shipmode', // 0295
   speck_name: 'speckname', // 0575
+  director: 'director', // 0806
   full_suite_hours: 'hours', // 0800
   builder_effort: 'effort', // 0402
   builder_bench: 'bench', reviewer_bench: 'bench', watch_bench: 'bench', // 0645
@@ -93,6 +95,8 @@ export function checkConfigValue(key, value, providers = knownProviders()) {
     throw new SpeckError(`${key} must be ${SHIP_MODES.join(' or ')} (got ${JSON.stringify(value)}).`);
   if (kind === 'fixing' && !FIXING.includes(value)) // 0286
     throw new SpeckError(`${key} must be ${FIXING.join(', ')} (got ${JSON.stringify(value)}).`);
+  if (kind === 'director' && !DIRECTOR.includes(value)) // 0806
+    throw new SpeckError(`${key} must be ${DIRECTOR.join(' or ')} (got ${JSON.stringify(value)}).`);
   if (kind === 'risks') {
     // low, high, "low,high", "low high" or "[low, high]".
     const parts = value.trim().replace(/^\[(.*)\]$/, '$1').split(/\s*,\s*|\s+/);
@@ -238,8 +242,9 @@ export function cmdConfig(args) {
   // Check the change reads back as given before writing anything.
   if (JSON.stringify(get(next)) !== JSON.stringify(value))
     throw new SpeckError(`Couldn't write ${key} so that speck reads it back as given. Edit speck/config.yml by hand instead.`);
-  fs.writeFileSync(file, next);
+  const write = () => fs.writeFileSync(file, next), said = key === 'director' ? setDirector(repo, value, write) : write(); // 0806
   console.log(`${key}: ${show(get(text))} → ${show(value)}`);
+  if (said) console.log(said);
   const own = machineConfig(repo);
   if (Object.hasOwn(own, key))
     console.log(`This machine uses its own ${key}, ${show(own[key])}, over it. Run \`speck config set --machine ${key} ""\` to use speck/config.yml's.`);

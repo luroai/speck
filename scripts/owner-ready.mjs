@@ -35,7 +35,7 @@ export const ownerDecided = (tickets, now = Date.now()) => ownerReadies(tickets)
   .map(r => ({ id: r.id, title: r.title, option: `Set it ready under initiative "${r.initiative}"'s standing approval`, at: r.at, criteria_changed: false, initiative: r.initiative, by: 'owner', question: null, other_options: [] }));
 
 // Who isn't the user: an owner's round, the watch agent's run and a build speck run started. What they may not do.
-const notTheUser = env => (inAnyRound(env) ? 'an initiative\'s owner in its round' : env.SPECK_FOREMAN_RUN ? 'the watch agent' : env.SPECK_BUILD_SESSION ? 'a build' : null);
+export const notTheUser = env => (inAnyRound(env) ? 'an initiative\'s owner in its round' : env.SPECK_FOREMAN_RUN ? 'the watch agent' : env.SPECK_BUILD_SESSION ? 'a build' : null);
 
 // Refuses, from anyone but the user, a change to initiative frontmatter `was` that turns its standing approval on or
 // widens its limits: owner.ready on, a limit raised or cleared, and, while it's on, giving it an owner or making the
