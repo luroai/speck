@@ -47,6 +47,15 @@ test('0830 AC1: the same company\'s models through another tool are not another 
   assert.equal(secondAgent({ watch_agent: 'claude', reviewer: 'deepseek' }, { providers, ready: ['deepseek', 'codex'] }).agent, 'deepseek');
 });
 
+test('0830 AC1: a model whose maker can\'t be told, whatever its provider is called, is never taken for another make', () => {
+  const gateway = (name, defaultModel = 'production') => ({ name, label: name, address: 'https://gateway.example.com/anthropic', defaultModel }), providers = [gateway('primary-gateway'), gateway('review-gateway'), gateway('mixed', 'deepseek-r1-distill-llama')];
+  assert.deepEqual(providers.map(p => makeOf(p.name, '', providers)), [null, null, null]);
+  const ready = ['primary-gateway', 'review-gateway', 'mixed', 'claude', 'codex'];
+  assert.match(secondAgent({ watch_agent: 'primary-gateway', reviewer: 'review-gateway' }, { providers, ready }).why, /can't tell which make/);
+  assert.equal(secondAgent({ watch_agent: 'claude', reviewer: 'review-gateway' }, { providers, ready }).agent, 'codex');
+  assert.match(secondAgent({ watch_agent: 'claude', reviewer: 'review-gateway' }, { providers, ready: ['review-gateway', 'claude'] }).why, /no agent of another make/);
+});
+
 test('0830 AC1: none starts for a ticket something else holds, that a decision covers or whose build is running, nor before a question', () => {
   const off = changed({ settings: { auto_ship: 'false' } }).check();
   assert.equal(off.starts.length, 0);

@@ -74,3 +74,89 @@ With the director on, an approved ticket held back only because its criteria cha
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · changes_requested</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "9b3bdfc54e3d3a4683d2f40e4cdd75a5d2d33446",
+    "session": "fresh",
+    "thread_id": "01a2c3be-2033-7f50-8ad8-6de103ebaa04",
+    "builder_response": "- Tests run: test/director-ship-0830.test.mjs test/director-ship-agreed-0830.test.mjs test/related-0696.test.mjs (this output, on the reviewed commit).\n- Before that, `speck test --related` chose 646 existing files. My shell's 10-minute limit cut that run off after about 477 of them, with one failure, test/related-0696.test.mjs (my test helper imported scripts/ship-queue.mjs, now fixed). The files it hadn't reached, that one and the panel's decided-list tests then ran with `speck test --files` in five parts, and all passed.\n- Pictures of the panel, light and dark, are kept with the review pack.\n",
+    "seconds": 62,
+    "usage": {
+      "input_tokens": 445700,
+      "cached_input_tokens": 371364,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2078,
+      "reasoning_output_tokens": 645
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 74336,
+      "cached": 371364,
+      "write": 0,
+      "output": 2078
+    },
+    "cost_usd": 0.2065884,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-29T21:40:08.062Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "changes_requested",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "fail",
+        "evidence": "director-ship-run.mjs supplies the required brief and sequencing, covered by the passing AC1 tests. However, agent-make.mjs makeOf() can classify two aliases for the same model endpoint as different makes; see F1."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "director-run.mjs, director-ship-act.mjs and director-ship.mjs implement the two answers and handovers. Passing AC2 tests exercise shipping only after both answers, missing commands, failed starts, unavailable agents, timeouts and displayed reasons."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "criteriaKey(), actOnShip() and letShip() bind agreement to criteria text and validate the active run. Passing AC3 tests cover changed criteria, merge preservation, other shipping holds, wrong tokens, repeated commands and changed approval status."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "shipsDecided(), criteriaChangedLines(), actOnShip() and panel-popups.js expose both reasons and record Notes. Passing AC4 tests cover status, the panel, both review packs and Notes."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "The director skill's section 4 describes both agents' decisions; docs/brief.md describes both commands and automatic shipping. Passing AC5 tests cover command documentation and director-off behaviour. The recorded test output confirms 174 passes, four skips and no failures."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "scripts/agent-make.mjs:23",
+        "issue": "makeOf() treats a custom provider's user-chosen name as its model's make when the model and host are unrecognised. I reproduced this with two valid providers named 'Primary gateway' and 'Review gateway', both pointing at https://gateway.example.com/anthropic with model 'production'. They receive different makes, and secondAgent() selects Review gateway for Primary gateway's director. Both runs therefore can use exactly the same model while satisfying the supposed different-make safeguard.",
+        "suggested_fix": "Return an unknown make when the underlying model maker cannot be established, rather than using the provider alias. Only select agents with a known different make; otherwise leave shipping with the user. Add a regression test using differently named providers pointing at the same endpoint and opaque model name.",
+        "state": "open"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The two-agent shipping flow and its safeguards are well covered by passing tests. One safeguard needs fixing: two names for the same model service can count as independent makes, allowing automatic shipping without the required independent check."
+  }
+}
+```
+
+</details>
