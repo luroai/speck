@@ -1,7 +1,7 @@
 ---
 id: "0817"
 title: "Say in Decided for you who made each decision"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -24,7 +24,7 @@ started: "2026-12-29T12:58:21.097Z"
 ---
 # 0817 · Say in Decided for you who made each decision
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 The panel's Decided for you list says speck made every call in it. The director's answers and the tickets an initiative's owner set ready look the same as speck's own, so you can't tell who decided, why, or which setting to change if you disagree.
@@ -57,7 +57,11 @@ Each decision in the list says who made it, with the reason where there is one.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 12:58 UTC).
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+The Decided for you list now says who made each decision: the director, the owner of a named initiative, or speck itself. The director's decisions also show the reason it gave. When some decisions weren't speck's, the line that opens the list and the words at the top no longer say speck made them all, or that you can change every one.
+
+To see it, open the panel and press Review on the line under the top bar. Each decision has a "Decided by" line under its title.
+
+Worth knowing: the list doesn't yet let you overrule the director's answers or undo an owner's decision. A Change button appears only while a ticket is approved and waiting to ship, as before.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -67,3 +71,81 @@ Each decision in the list says who made it, with the reason where there is one.
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+- Follow-ups: none for the inbox. One note on known limits: a change to the panel's templates brings 530 test files into `speck test --related`, which took longer than the builder's 10-minute shell limit, so the run was finished in batches.
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "259c4a16b6b3941533f40ac60aa3761edcd6def2",
+    "session": "fresh",
+    "thread_id": "01a2c1f1-5f80-7621-a2d8-0fb540df4ec2",
+    "builder_response": "- Tests run: `speck test --related test/panel-decided-0817.test.mjs` chose 530 files. My shell's 10-minute limit stopped it after the first 405 files (to test/release-0803.test.mjs): 3,770 tests reported, none failed. I ran the other 125 files, with test/panel-decided-0817.test.mjs and the quick checks, in two `speck test --files` runs: 732 tests with no failures, then 724 with no failures. The output you have is the last of those runs, which includes this ticket's own tests. The earlier output is in /tmp/speck-0817-tests-part1.txt (cut off, so no totals) and /tmp/speck-0817-tests-part2.txt.\n- test/support/decided.mjs changed only by an optional argument that adds to the board's data.\n",
+    "seconds": 33,
+    "usage": {
+      "input_tokens": 173651,
+      "cached_input_tokens": 132135,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 942,
+      "reasoning_output_tokens": 40
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 41516,
+      "cached": 132135,
+      "write": 0,
+      "output": 942
+    },
+    "cost_usd": 0.1056655,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-29T13:16:24.298Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "templates/panel-popups.js: decidedOwn, decidedWho and decidedBy identify speck by its configured name, the director, initiative owners and unknown callers. The four AC1 tests in test/panel-decided-0817.test.mjs passed."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "decidedRow renders non-empty reasons through el(), which uses textContent in templates/panel.js. decidedBy names the initiative for owner questions; their initiative#number IDs cannot match ticket IDs for Change. Both AC2 tests passed, including plain-text markup and retained Raised details."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "drawDecidedLine and decidedIntro preserve the existing wording for exclusively speck calls and use qualified wording otherwise. Their redraw signatures cover attribution changes. All three AC3 tests passed, including refresh with an unchanged count."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "decidedChanged uses 'I' only for speck's own calls and names other callers across its criteria-status branches. Both AC4 tests passed, covering attribution and removal of speck's face from others' changes."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "decidedDays and Change eligibility remain unchanged. The AC5 test passed, verifying day grouping, row order and opening an owner's approved ticket pack. The recorded final run reports 720 passed, four skipped and zero failures; whole-suite verification remains the ship gate."
+      }
+    ],
+    "findings": [],
+    "escalation_question": "",
+    "summary": "The list now identifies who made each decision and shows available reasons safely as plain text. Mixed lists no longer claim every decision as speck's or promise every decision can be changed. Tests cover attribution, refreshes, day ordering and Change buttons. No blocking issues found."
+  }
+}
+```
+
+</details>
