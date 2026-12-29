@@ -62,3 +62,9 @@ test('0831 AC3: only a version that reaches the bar in practice sits the exam, o
   assert.equal(exams.length, ready.length ? 1 : 0);
   for (const r of exams) { assert.ok(ready.includes(r.version)); assert.equal(r.runs, 3); assert.equal(r.failed, 0); }
 });
+
+test('0831 AC4: the skill\'s section on how to decide is, word for word, the version that cleared the bar', () => {
+  assert.ok(exams.some(r => r.version === 'v9' && judge(r, all, bar).clears));
+  const skill = fs.readFileSync(path.join(ROOT, 'skills', 'speck-director', 'SKILL.md'), 'utf8');
+  assert.equal(skill.match(/^## 3\. .*\n([\s\S]*?)(?=^## )/m)?.[1].trim(), version('v9').trim());
+});
