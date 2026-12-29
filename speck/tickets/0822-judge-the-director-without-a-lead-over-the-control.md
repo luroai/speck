@@ -1,7 +1,7 @@
 ---
 id: "0822"
 title: "Judge the director without a lead over the control"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T16:38:58.140Z"
+approved: "2026-12-29T16:54:19.649Z"
 
 ---
 # 0822 · Judge the director without a lead over the control
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 A version of the director passes only if it's 15 points ahead of a one-line brief with no guidance, the control. The control already gets 96% of the exam's calls right, so no version can pass, however good it is. The user nearly always takes the recommendation, so an exam where good guidance is far ahead on ordinary calls wouldn't be like their real decisions.
@@ -66,9 +67,14 @@ Worth keeping an eye on: the initiative's number is now above its target of 90, 
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 127,058
+- Elapsed since build started: 15 min
+- Changed lines: 86 (limit 5000)
 Follow-ups:
 - Saved to the inbox: a paused build whose test run is waiting holds up every other small test run on the computer (`speck/ideas/2026-12-29-let-test-runs-pass-a-paused-build-in-the-queue.md`).
 - Not saved: `evals/director/run.mjs` counts a question as answered, wrongly, when `claude` fails without printing anything, because the failure's text is empty. If `claude` quits before reading its question, the script stops with an error. Both were there before this ticket.
