@@ -49,6 +49,7 @@ Each decision in the list says who made it, with the reason where there is one.
 - An owner setting a ticket ready chose between no options, so "Went with" may not be the right label on its row.
 - The fake page can test all of this: `test/support/decided.mjs` has helpers, and `test/panel-decided-0590.test.mjs` pins the words used when every call is speck's own.
 - 0816 has shipped since this was written: a director's row can also say "Raised" or "Not raised", with the limit's old and new values (`d.sets`). Keep that as it is.
+- Failing before this build: none
 - It covers the source idea note, from 0794, and 0811's follow-up about the same list.
 - This list is where the user checks what the director decided, so it should ship before the release that carries the director.
 - Made by the owner of initiative "director" in its round of 2026-12-29 10:22 UTC.
