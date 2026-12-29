@@ -1,7 +1,7 @@
 ---
 id: "0821"
 title: "Let the director set an owner's draft ready"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -22,11 +22,12 @@ created: 2026-12-29
 started: "2026-12-29T15:16:59.581Z"
 waited_seconds: 9221
 blocked_at: ""
+approved: "2026-12-29T19:28:19.727Z"
 
 ---
 # 0821 · Let the director set an owner's draft ready
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 When an initiative has no standing approval, every draft its owner writes waits for you to set it ready, even with the director on. The work stops until you look.
@@ -80,9 +81,15 @@ Changes what you'd notice: yes
 Clear winner: yes
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): changes requested: F1 notCommitted checks sibling tickets only for a porcelain status beginning with '??'.; F2 The final AC5 test finds a single line containing both 'exception' and '`owner.ready`', then requires the exact phrase "project's director" on that line.
+Round 2 (codex): approve.
 
 ## Delivery log
+- Review rounds: 2
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 401,565
+- Elapsed since build started: 251 min
+- Changed lines: 320 (limit 5000)
 Follow-ups, none saved to the inbox:
 - A paused build's test run at the front of the queue stops every small test run behind it on this machine. Skipped as a duplicate of speck/ideas/2026-12-29-let-test-runs-pass-a-paused-build-in-the-queue.md.
 - `speck test --related` chose 691 test files here, as docs/brief.md, AGENTS.md and scripts/speck.mjs are named by most of them, and couldn't finish within the shell's 10-minute limit. Close to speck/ideas/2026-10-15-let-a-build-s-full-suite-run-past-ten-minutes.md, which was dropped.
