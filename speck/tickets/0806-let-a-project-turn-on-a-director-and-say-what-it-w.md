@@ -57,7 +57,11 @@ A project can turn on a director and give it a page saying what the user wants.
 - Pictures: none, because nothing in the panel changes: the setting shows in `speck config show` only.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+You can now turn on a director for a project and write it a page saying what you want: your priorities, the most the project may spend in a week and what must never happen. Turning it on makes the page for you to fill in, and never changes one you already have.
+
+To see it, run `speck config set director on`, fill in the page it makes, commit it, then run `speck director`, which shows what the page says and anything wrong with it. While the page has a problem, `speck status` says so too.
+
+The director makes no decisions yet, and nothing enforces the weekly total: both come in later tickets. The page is committed with the project, so anyone who can read the repository can read it.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -67,6 +71,7 @@ A project can turn on a director and give it a page saying what the user wants.
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+- Follow-ups: none.
 
 ## Review rounds
 <!-- Written by speck after each review round. Don't edit it by hand. -->
@@ -156,6 +161,97 @@ A project can turn on a director and give it a page saying what the user wants.
     ],
     "escalation_question": "",
     "summary": "The setting, template, committed-page reading and user-only activation are implemented and covered by passing tests. Two fixes are needed: remove a test tied to the template's exact prose, and stop rejecting valid positive weekly totals above an undocumented limit."
+  }
+}
+```
+
+</details>
+
+<details><summary>Round 2 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 2,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "b50e1f9180a75df3846d45759816a081289e6fa7",
+    "session": "continued",
+    "thread_id": "01a2c05d-2658-7ed3-ab4f-81a966ca7fce",
+    "builder_response": "- Tests run: test/director-0806.test.mjs (with commands.checks)\n- F1: fixed. Removed the assertions on the template's prose (who can read it, and the words of the weekly_total comment). The test keeps the frontmatter, the section names and that each has a hint.\n- F2: fixed. readPage in scripts/director.mjs has its own totalOf, which takes any finite number above 0, with tests for 1000000001 and 0.001.\n",
+    "seconds": 25,
+    "usage": {
+      "input_tokens": 197472,
+      "cached_input_tokens": 149867,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1864,
+      "reasoning_output_tokens": 165
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 7279,
+      "cached": 83818,
+      "write": 0,
+      "output": 697
+    },
+    "cost_usd": 0.0299098,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-29T05:56:10.703Z"
+  },
+  "verdict": {
+    "round": 2,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "config.mjs validates off/on; directorOn and directorRow provide the missing-value default and settings explanation. All AC1 tests passed."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "setDirector creates the template exclusively and preserves existing pages. templates/director.md contains blank weekly_total, US-dollar guidance, both section hints and the repository visibility warning. AC2 tests passed; the warning was verified by reading the template."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "directorView reads the base branch's committed page and compares the checkout; cmdDirector prints its contents and problems; directorWarning supplies the status warning. totalOf now accepts finite positive values without the previous cap. Passing AC3 tests include 1000000001 and 0.001."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "setDirector invokes notTheUser before any writes when enabling, while permitting disabling. The passing AC4 test covers owner, watch and build environments, including --repo."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "docs/brief.md's director section and command row name the setting, command, page, weekly_total and user-only activation. AC5 passed. The current run reports 156 passes and zero failures; the previous broader run also had zero failures."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "test/director-0806.test.mjs",
+        "issue": "The template test previously required specific prose wording.",
+        "suggested_fix": "Remove prose-wording assertions while retaining structural checks.",
+        "state": "resolved"
+      },
+      {
+        "id": "F2",
+        "severity": "blocking",
+        "file": "scripts/director.mjs",
+        "issue": "The previous validator rejected positive weekly totals above one billion.",
+        "suggested_fix": "Accept finite positive numbers without that cap and cover the boundary with a regression test.",
+        "state": "resolved"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "Both requested fixes are complete. The director setup, committed-page reporting and user-only activation meet the criteria, and the reported tests pass. No blocking concerns remain."
   }
 }
 ```
