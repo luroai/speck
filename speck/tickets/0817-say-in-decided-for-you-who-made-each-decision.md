@@ -1,7 +1,7 @@
 ---
 id: "0817"
 title: "Say in Decided for you who made each decision"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ source: "speck/ideas/2026-12-20-say-in-decided-for-you-which-calls-an-owner-made
 after: []                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T12:58:21.097Z"
+approved: "2026-12-29T13:16:31.657Z"
 
 ---
 # 0817 · Say in Decided for you who made each decision
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 The panel's Decided for you list says speck made every call in it. The director's answers and the tickets an initiative's owner set ready look the same as speck's own, so you can't tell who decided, why, or which setting to change if you disagree.
@@ -67,9 +68,14 @@ Worth knowing: the list doesn't yet let you overrule the director's answers or u
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 174,593
+- Elapsed since build started: 18 min
+- Changed lines: 40 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 - Follow-ups: none for the inbox. One note on known limits: a change to the panel's templates brings 530 test files into `speck test --related`, which took longer than the builder's 10-minute shell limit, so the run was finished in batches.
 
