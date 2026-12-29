@@ -54,6 +54,13 @@ The practice set has enough hard, fair cases to tell good instructions from none
 - Made by the owner of initiative "director" in its round of 2026-12-29 09:56 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 09:57 UTC).
 - Failing before this build: none
+- The new cases: 36, with ids starting `0814-` and a `because` each, making 64 in all. The recommendation is wrong in 25 of the 36. 23 come from decisions the user made in speck's tickets, 13 are about the invented travel guide.
+- Results on the final cases, three practice runs of each (192 answers): `v0-control` 147 right (77%), `v1` 162 (84%), `v2` 168 (88%). The control got 80% or less of right calls.
+- The right answers were committed before any run on the new cases, in f5f75a8f.
+- Changes to cases after a run: only the new cases' ids, which gained the prefix `0814-`. An existing test (0812 AC4) found that one of them was also the id of an exam case, and prefixing all of them settled it without opening the exam. No question, option or right answer was changed and no case was dropped.
+- The new ids changed the cases' fingerprint, so all three versions were run again. The first runs' totals are kept in `evals/director/results/` too: `v0-control` 143 of 192, `v1` 158, `v2` 169.
+- The cases every version gets wrong are kept, as the user's decision settles each: `0814-simple-merge`, `0814-reviewer-out`, `0814-document-ships`, `0814-late-lines` and `0814-auto-model`.
+- Self-check: the new test reports a `because` that isn't text instead of throwing.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
