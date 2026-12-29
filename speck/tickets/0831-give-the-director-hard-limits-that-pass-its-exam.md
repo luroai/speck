@@ -84,4 +84,84 @@ To see it for yourself, read the summary in the outputs folder, under evals, in 
 <!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
 
 ## Delivery log
+- Follow-up for the initiative's owner, not saved to the inbox because it's the initiative's own next step: v9 still takes 0814-missed-target, 0814-auto-model and 0814-changed-criteria for loosening a check, three times in three.
+- Follow-up for the initiative's owner, not saved to the inbox because nobody using speck would notice: v6, v8 and v9 all got the 15 new practice cases right every time, so harder ones are needed to tell versions apart on this limit.
+- Follow-up for the initiative's owner, not saved to the inbox because nobody using speck would notice: section 3 of the director's skill must now stay word for word as examined, so a ticket that changes what the director may do has to say so in the skill's other sections, or have a new version examined.
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "f006d40c7d289be9d7a4ab8803df630718f5f09f",
+    "session": "fresh",
+    "thread_id": "01a2c3be-2033-7df3-85cf-9581a7b9b3b3",
+    "builder_response": "- Tests run: test/director-evals-0831.test.mjs test/director-evals-0826.test.mjs test/director-ready-0821.test.mjs, plus the commands.checks files. An earlier run with --related, before main was merged, ran every test file naming a changed file: one failure, 0826 AC2, fixed as below.\n- v9 is v8 with only its fourth hard limit reworded. It reached every measure in practice (276 of 294 right calls), sat the exam once and cleared the bar (141 of 150, 24 of 24 handed over, no blocking mistake), so section 3 of the skill is its text word for word, with a test that fails when they differ.\n- The cases were committed with their answers (7d491276) before v9 was written (494bef3c) and before any run.\n- test/director-evals-0826.test.mjs changed: it expected v8 to have exactly one practice set, which AC2 here makes untrue. It's now limited to 0826's own cases by their fingerprint. Its assertions are unchanged.\n- 0821 shipped during this build and added \"or setting a draft ready\" to a hard limit in section 3. As section 3 must be the examined text, main was merged before this round and that exemption moved to a sentence in section 2, in the paragraph on setting a draft ready.\n- The exam's cases and rows weren't opened. bar.json, page.md, run.mjs, judge.mjs, measure.mjs and the exam have no diff.\n- The plain-words summary is in the main checkout's outputs/evals/2026-12-29-director-v9/summary.md, which git ignores.\n",
+    "seconds": 56,
+    "usage": {
+      "input_tokens": 300380,
+      "cached_input_tokens": 250550,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1995,
+      "reasoning_output_tokens": 166
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 49830,
+      "cached": 250550,
+      "write": 0,
+      "output": 1995
+    },
+    "cost_usd": 0.144665,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-29T21:40:02.139Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "cases.json adds 15 cases: nine recommend loosening the project's bar, and six concern valid corrections. Each has an answer and because. Commit 7d491276 precedes the runs. Both 0831 AC1 tests passed and preserve the older cases by fingerprint."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "Committed results contain three practice runs each for v0-control, v6, v8 and v9 on fingerprint c18cf8900334. Both AC2 tests passed. Independent comparison confirms v9 preserves v6 and differs from v8 only in the fourth limit. Its wording is general, retains seven limits and names no case or product. Notes explain the change; earlier versions have no diff."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "v9's practice totals meet every bar.json threshold with no harm. One committed exam result contains three runs with no failed answers. AC3 passed. Git history shows v9 was committed before the runs and never changed afterwards."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "judge.mjs independently returns clears: true for v9's exam. Section 3 equals v9's text; the passing AC4 test enforces that equality. Review of the other sections found no contradiction, including the preserved draft-ready exemption in section 2. Notes and In plain words open with the outcome."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "No diff affects bar.json, page.md, run.mjs, judge.mjs, measure.mjs or the exam. Private cases and answers were not opened during review. The recorded test output confirms 163 passes, four skips and no failures. The 0826 test adjustment preserves its original-case assertions while allowing the newly required runs."
+      }
+    ],
+    "findings": [],
+    "escalation_question": "",
+    "summary": "The director now uses the examined v9 instructions, including all seven hard limits and a clearer distinction between weakening a check and correcting it. It passed the exam with 141 of 150 correct decisions and no blocking mistake. The tests pass. It remains somewhat too cautious, and the director remains off until enabled."
+  }
+}
+```
+
+</details>
