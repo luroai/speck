@@ -74,6 +74,16 @@ It's a role, separate from the people and agents around it:
 
 `speck_name` is what you call it in this project, `speck` by default, and it can be 1 to 24 letters, digits, spaces, hyphens and apostrophes, starting with a letter: `speck config set speck_name "Virgil"`, or the engineering manager's card in Your team, at the top of the Settings view. `watch`, `watch_agent`, `watch_model` and `watch_effort` are its settings: how much it decides for itself, and the agent it uses to look into work that has stopped. Their explanations in Settings call it by the name you give it.
 
+### The director
+
+An initiative's owner decides only within its own initiative. A project can also have a director, for what reaches wider, guided by a page you write. It decides nothing yet: so far a project can only turn it on and write its page.
+
+The `director` setting in `speck/config.yml` is `off` or `on`, and `off` when it's missing. `speck config set director on` turns it on for the project and makes `speck/director.md` from a template when there's none, never changing one that's there. The page has `weekly_total` in its frontmatter, the most the whole project may cost in any seven days, in US dollars, a `## Priorities` section and a `## Never` section for what must never happen. Nothing enforces the weekly total yet. The page is committed with the project, so anyone who can read the repository can read it.
+
+Only the page as last committed on the base branch counts, so an edit nobody has committed, or one in a ticket's branch, isn't taken as your word. While the director is on and the page is missing, `weekly_total` isn't a number above 0, or a section is missing or empty, `speck status` says the director does nothing until the page is fixed, and names the problem.
+
+Only you can turn the director on: speck refuses `speck config set director on` from within an owner's round, the watch agent's run and a build `speck run` started. Turning it off is allowed anywhere.
+
 ## Ticket size rules
 
 A ticket is ready only if it passes all of these. `/speck-ticket` checks them and offers a split when a ticket fails.
@@ -326,6 +336,7 @@ speck/
   config.yml                 # test command, limits, base branch, how tickets ship, and the defaults for your own settings
   ideas/                     # low-ceremony notes and captured conversations
   ideas/done/                # ticketed notes, filed away under the same name
+  director.md                # what you want from the project's director, once you turn it on
   initiatives/<id>.md        # goals that take many tickets
   initiatives/<id>.measures.jsonl # the readings of a goal's measure
   tickets/0007-<slug>.md     # numbered tickets; status lives in frontmatter, review rounds at the end
@@ -374,6 +385,7 @@ In a project, `speck` stands for `node .speck/scripts/speck.mjs`, which `init` p
 | `speck initiative set <id> <key> <value>` | Changes one of an initiative's settings, such as `status` or `measure.target`, and commits its file. Refuses a key or a value that isn't allowed, naming those that are. |
 | `speck owner ready <ticket>` | In an owner's round, sets a draft it wrote ready, under its initiative's standing approval (`owner.ready`) and within its limits. Refused anywhere else. |
 | `speck owner budget [<initiative>]` | Prints what's left of an initiative's budget: its cost in the last seven days against `budget.weekly_cost`, its average cost for a shipped ticket, the usage windows of its owner's agent and the builder, and whether it's held, why and until when. In an owner's round the initiative can be left out. |
+| `speck director` | Prints whether the project's director is on, and what `speck/director.md` says as last committed on the base branch: its weekly total, its priorities and what must never happen. Names each thing wrong with the page, and says when the file in this checkout differs from the committed one. |
 | `speck initiative round <id>` | Runs a round of the initiative's owner now, in the foreground, waiting its turn when another initiative's round is running. |
 | `speck check <id>` | The ready check: checks a ticket against the size rules, with ✗ for what stops it being ready and ! for warnings. With an initiative's id it checks that initiative's file, and with no id every initiative's. `speck lint <id>` still works as another name for it. |
 | `speck set <id> <field> <value>` | Changes a ticket field. `status ready` runs the ready check first and commits the ticket, and only that file, so `speck run` can start it. It refuses to change a done ticket's status, so shipped work stays shipped. `speck set <id> <id>… status ready` sets several tickets ready in the order given, each with its own commit, leaves any that fails the ready check or is refused unchanged, names each one it left with the reason, and then exits with an error. |

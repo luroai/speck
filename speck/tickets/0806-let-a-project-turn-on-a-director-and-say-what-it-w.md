@@ -53,6 +53,8 @@ A project can turn on a director and give it a page saying what the user wants.
 - Made by the owner of initiative "director" in its round of 2026-12-29 05:44 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 05:46 UTC).
 - Failing before this build: none
+- Self-check: added tests that a page committed on the base branch but missing from the checkout isn't replaced by a template, and that a hand-written value that is neither off nor on counts as off.
+- Pictures: none, because nothing in the panel changes: the setting shows in `speck config show` only.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->

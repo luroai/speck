@@ -40,8 +40,7 @@ import { changesPending } from './changes-asked.mjs'; import { cmdChanges } from
 import { cmdApp } from './app.mjs'; import { checkStream, streamArg, streamsOf, ticketStream } from './streams.mjs'; /* 0784 */ import { SET_USAGE, BLANKABLE, setSeveralReady } from './set-ready.mjs'; // 0634, 0681
 import { startWaits, startedOn, mergeBuiltOn, markBuiltOn, builtOnWaiting, CancelledWhy } from './built-on.mjs'; // 0674
 import { baseCheckout, checkTicketInitiative, cmdLintInitiatives, initiativeArg, initiativesView, printActive, readInitiatives, ticketInitiative } from './initiatives.mjs'; import { cmdInitiative } from './initiative-measure.mjs'; import { checkRoundCancel, checkRoundNew, checkRoundSet, noteRoundTicket, roundTicketText } from './owner.mjs'; /* 0793 */ import { busyOf } from './owner-hours.mjs'; /* 0796 */ import { withBudgetWaits } from './budget.mjs'; /* 0795 */ import { NOT_READINGS } from './measures.mjs'; /* 0788, 0789 */ import { withViewExtras } from './initiative-view.mjs'; // 0797: each initiative's rounds, approval and agents, for its view on the board
-import { cmdOwner, ownerDecided } from './owner-ready.mjs'; // 0794
-import { cmdBuiltOn } from './built-on-cancelled.mjs'; // 0710
+import { cmdOwner, ownerDecided } from './owner-ready.mjs'; import { cmdBuiltOn } from './built-on-cancelled.mjs'; import { cmdDirector, directorWarning } from './director.mjs'; // 0794, 0710, 0806
 import { beginBoardCheck } from './closed-board.mjs'; import { carriedTickets } from './carried-status.mjs'; // 0721. 0781
 
 // Every name speck.mjs exported before it was split into modules (0018, 0078) can still be imported from it.
@@ -466,7 +465,7 @@ function cmdStatus(args = []) {
   if (args.includes('--json')) return console.log(JSON.stringify(statusData(repo), null, 2));
   const cfg = loadConfig(repo), runs = runsOf(repo);
   const tickets = statusTickets(repo, cfg), name = speckNameOf(cfg); // 0576
-  const bare = bareMain(repo); // 0749: said even with no tickets yet
+  const bare = bareMain(repo), director = directorWarning(repo, cfg); if (director) console.log(director); // 0749, 0806: said even with no tickets yet
   if (!tickets.length && !bare) { console.log('No tickets yet. Capture an idea, then run /speck-ticket.'); return printActive(repo, cfg, tickets, busyTickets(repo, tickets)); }
   // 0285: the Foreman, as the panel's header shows it, from speck run's own record. Blocked tickets are listed below.
   const board = foremanBoard(tickets, cfg, runs, watchAgentOf(runs, tickets)), foremanOn = new Map(board.map(b => [b.id, b])); // 0317
@@ -513,6 +512,7 @@ const HELP = `speck: Plan in ten minutes. Come back to it shipped.
   speck initiative set <id> <key> <value>   change one of its settings, such as status or measure.target, and commit its file (an unknown key lists them all)
   speck owner ready <ticket>          in an owner's round: set a draft it wrote ready, when its initiative's standing approval (owner.ready) is on
   speck owner budget [<initiative>]   what's left of an initiative's budget: its cost in the last seven days, its usage windows and whether it's held (in a round: the round's)
+  speck director                      whether the project's director is on, what speck/director.md tells it and anything wrong with that page
   speck initiative round <id>         run a round of its owner now (owner.agent), which reads what shipped and writes the next tickets as drafts
   speck check <id>                    the ready check: check a ticket against the size rules, or an initiative's file by its id (no id: every initiative's)
   speck lint <id>                     another name for speck check, which still works
@@ -576,7 +576,7 @@ const HELP = `speck: Plan in ten minutes. Come back to it shipped.
   speck dismiss <id>                  dismiss speck's question about a ticket
 `;
 
-const COMMANDS = { init: cmdInit, doctor: cmdDoctor, detect: cmdDetect, agents: cmdAgents, new: cmdNew, check: cmdCheck, lint: cmdCheck, initiative: args => cmdInitiative(args, statusTickets, busyTickets), owner: cmdOwner, set: cmdSet, config: args => args[0] === 'show' ? cmdConfigShow(args.slice(1)) : cmdConfig(args), keys: cmdKeys, logins: cmdLogins, projects: cmdProjects, serve: cmdServe, start: cmdStart, cancel: cmdCancel, status: cmdStatus, panel: cmdPanel, run: args => args.includes('--background') ? import('./run-background.mjs').then(m => m.runBackground()) : cmdRun(), pause: cmdPause, play: cmdPlay, stop: cmdStop, diffstat: cmdDiffstat, test: cmdTest,
+const COMMANDS = { init: cmdInit, doctor: cmdDoctor, detect: cmdDetect, agents: cmdAgents, new: cmdNew, check: cmdCheck, lint: cmdCheck, initiative: args => cmdInitiative(args, statusTickets, busyTickets), owner: cmdOwner, director: cmdDirector, set: cmdSet, config: args => args[0] === 'show' ? cmdConfigShow(args.slice(1)) : cmdConfig(args), keys: cmdKeys, logins: cmdLogins, projects: cmdProjects, serve: cmdServe, start: cmdStart, cancel: cmdCancel, status: cmdStatus, panel: cmdPanel, run: args => args.includes('--background') ? import('./run-background.mjs').then(m => m.runBackground()) : cmdRun(), pause: cmdPause, play: cmdPlay, stop: cmdStop, diffstat: cmdDiffstat, test: cmdTest,
   review: cmdReview, record: cmdRecord, prompt: cmdPrompt, 'reviewer-settings': cmdReviewerSettings, 'review-running': cmdReviewRunning, diff: cmdDiff, close: cmdClose, next: cmdNext, pack: cmdPack, picture: cmdPicture, app: cmdApp, prices: cmdPrices, spend: cmdSpend, output: cmdOutput, 'merge-check': cmdMergeCheck, changes: cmdChanges, ship: cmdShip, pr: cmdPr, watch: cmdWatch, 'split-off': cmdSplitOff, 'built-on': cmdBuiltOn, answer: a => cmdForeman(['answer', ...a]), dismiss: a => cmdForeman(['dismiss', ...a]), foreman: cmdForeman }; // 0486: foreman still works
 
 // Runs one command line, as `node speck.mjs <args>` does: a SpeckError it ends with is thrown.
