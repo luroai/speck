@@ -819,8 +819,9 @@ function buildNotes(t) {
     shipsAfter(t) ? el('div', 'act ships-after', `Ships after ${shipsAfter(t)}, which it was built on.`) : null, // 0698
     t.status !== 'blocked' ? null : t.app_checking === true ? el('div', 'act foreman-will', `${speckCalled()} is checking it in the app`) // 0713
       : t.foreman_will === true ? el('div', 'act foreman-will', `${speckCalled()} will take its recommendation: ${t.blocked_recommendation}`)
+      : t.director_will === true ? el('div', 'act foreman-will', 'The director will answer it') // 0807
       : el('div', 'act', `Waiting for you. Answer the question, then run /speck-build ${t.id}`), // the bar already shows the status
-    went ? el('div', 'act went-with', `${went.by === 'foreman' ? `${speckCalled()} went with the recommendation` : 'You went with the recommendation'}: ${went.option} · ${tookAt(went.at)}`) : null,
+    went ? el('div', 'act went-with', `${went.by === 'director' ? 'The director answered its question' : went.by === 'foreman' ? `${speckCalled()} went with the recommendation` : 'You went with the recommendation'}: ${went.option} · ${tookAt(went.at)}`) : null,
   ].filter(Boolean);
 }
 // 0461: a ticket's five steps, each a bar with its name under it, in its own colour once it's reached. A blocked

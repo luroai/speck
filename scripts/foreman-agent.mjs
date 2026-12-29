@@ -38,7 +38,7 @@ import { takeAt, spaced, resumeTime, resumeClock, resumeWhy } from './resume-at.
 import { appCheckable, appStartSet, checkKey, checkItem, checkOf, checkBrief, checkedSays, checkStale, CHECK_ACTIONS, qaConfig, leftSays } from './app-check.mjs';
 import { stopApp } from './app.mjs';
 import { standIn, movedOf } from './watch-stand-in.mjs';
-import { hasBuildRoom } from './build-turns.mjs'; // 0726
+import { hasBuildRoom } from './build-turns.mjs'; import { directorActs } from './director-board.mjs'; // 0726, 0807
 
 const CLI = fileURLToPath(new URL('./speck.mjs', import.meta.url));
 // None is <id>.json or <id>.log, so nothing that reads the runs folder's build records takes them for one.
@@ -236,7 +236,7 @@ export function logTail(file, n = 15) {
 
 // Starts the agent in its own process group, so stopping speck run leaves it running, writing to its log. Returns
 // { pid, exited } (exited() true once it has ended), or { error }.
-function spawnAgent(argv, cwd, log, env) {
+export function spawnAgent(argv, cwd, log, env) {
   let fd = null, ended = false;
   try {
     fd = fs.openSync(log, 'w');
@@ -502,7 +502,7 @@ function cantDecide(cfg, t, at, rec, checking = false) {
   const pad = t.fm.id, watch = fixingOf(cfg);
   if (watch !== 'decide' && !(checking && watch === 'fix')) return `speck watch decide works only with watch: decide${checking ? ' or fix' : ''}, and watch is ${watch} here`;
   if (t.fm.risk !== 'low') return `Ticket ${pad} is ${t.fm.risk === 'high' ? 'high risk' : 'of unknown risk'}, so its question waits for the user`;
-  if (choseCount(t.sections.notes) >= MAX_DECIDED) return `${speckNameOf(cfg)} has already taken ${MAX_DECIDED} recommendations for ticket ${pad}, so its question waits for the user`;
+  if (t.fm.status === 'blocked' && !questionFacts(contentLines(t.sections['blocked question'])).checkInApp && directorActs(at, cfg)) return `Ticket ${pad}'s question is the director's to answer`; if (choseCount(t.sections.notes) >= MAX_DECIDED) return `${speckNameOf(cfg)} has already taken ${MAX_DECIDED} recommendations for ticket ${pad}, so its question waits for the user`;
   for (const [fact, why] of [['sizeGuard', 'by the size guard'], ...(watch === 'decide' ? [] : [['reviewLimit', 'at the review limit, as only their answer allows it more review rounds']])]) if (t.fm.status === 'blocked' && questionFacts(contentLines(t.sections['blocked question']))[fact] === true) return `Ticket ${pad} is blocked ${why}, so its question waits for the user`; // 0680, 0801
   if (!Object.hasOwn(rec || {}, 'exited') && Number.isInteger(rec?.pid) && rec.pid > 0 && pidAlive(rec.pid)) return `Ticket ${pad}'s build is still running`;
   const branch = sh('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: at }).stdout.trim();

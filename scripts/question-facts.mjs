@@ -10,6 +10,8 @@
 //   Check in the app: <what to look at>
 // 0680: and, only on a block at the review limit (limits.max_review_rounds), another:
 //   Review limit: yes
+// 0807: and, when an option needs paying, a password or signing in as the user, so that nobody else may answer it:
+//   Needs a person: yes
 // `lines` are the section's content lines. Returns the question without the lines it read, and each fact, or null when
 // it's missing or can't be read. A line it can't read stays in the question, so nothing written there is lost.
 const FACTS = [
@@ -20,6 +22,7 @@ const FACTS = [
   ['otherOptions', /^other options$/, v => optionList(v)],
   ['checkInApp', /^check in the app$/, v => v || null],
   ['reviewLimit', /^review limit$/, v => yesNo(v)],
+  ['needsPerson', /^needs a person$/, v => yesNo(v) ?? true], // anything but a plain no counts as yes, so a slip never lets it be answered
 ];
 const yesNo = v => (v.toLowerCase() === 'yes' ? true : v.toLowerCase() === 'no' ? false : null);
 const optionList = v => {
@@ -35,6 +38,7 @@ export function questionFacts(lines = []) {
     const fact = FACTS.find(([, name]) => name.test(m[1].trim().toLowerCase()));
     const value = fact ? fact[2](m[2].trim()) : null;
     if (value === null) return true;
+    if (fact[0] === 'needsPerson') { facts.needsPerson = facts.needsPerson === true || value; return yesNo(m[2].trim()) === null; } // one yes is enough
     facts[fact[0]] = value; // the last one counts
     return false;
   });
