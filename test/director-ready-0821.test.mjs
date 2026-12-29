@@ -125,6 +125,15 @@ test('0821 AC4: speck set <id> status ready is refused from the director, the wa
   assert.equal(d.ticketOf(id).fm.status, 'ready');
 });
 
+test('0821 AC4: a build may still set a fix ticket ready, and nobody else but the user may', () => {
+  const d = drafts(), fix = id => d.r.write(`${id}-x.md`, `id: "${id}"\ntitle: Mend main\nstatus: draft\ntype: fix\npriority: 0\nsize: S\nrisk: low`);
+  fix('0080');
+  for (const who of ['SPECK_DIRECTOR_RUN', 'SPECK_FOREMAN_RUN', 'SPECK_OWNER_ROUND']) assert.equal(d.r.runWith({ ...NOBODY, SPECK_BUILD_SESSION: 'x', [who]: 'x' }, 'set', '0080', 'status', 'ready').status, 1, who);
+  const x = d.r.runWith({ ...NOBODY, SPECK_BUILD_SESSION: 'x' }, 'set', '0080', 'status', 'ready');
+  assert.equal(x.status, 0, x.stderr);
+  assert.equal(d.ticketOf('0080').fm.status, 'ready');
+});
+
 test('0821 AC5: it\'s in decided once, as the director\'s, counts towards its owner\'s week, and the panel shows it', async () => {
   const d = readying();
   d.answer(BUILD);

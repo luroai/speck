@@ -7,7 +7,7 @@
 // ready a draft its owner asked about (director-ready.mjs), standing approval or not, within the same checks and limits.
 import fs from 'node:fs';
 import path from 'node:path';
-import { SpeckError, findRepoRoot, findTicket, listTickets, loadConfig, padId, posix, sh, writeField } from './core.mjs';
+import { SpeckError, findRepoRoot, findTicket, listTickets, loadConfig, padId, posix, sh, ticketType, writeField } from './core.mjs';
 import { commitTicketOnly, replaceSection } from './close.mjs';
 import { lintTicket } from './lint.mjs';
 import { readInitiatives, ticketInitiative } from './initiatives.mjs';
@@ -44,8 +44,9 @@ export function ownerReadies(tickets) {
 export const ownerDecided = (tickets, now = Date.now()) => ownerReadies(tickets).filter(r => r.by === 'owner' && now - Date.parse(r.at) <= WEEK_MS)
   .map(r => ({ id: r.id, title: r.title, option: `Set it ready under initiative "${r.initiative}"'s standing approval`, at: r.at, criteria_changed: false, initiative: r.initiative, by: 'owner', question: null, other_options: [] }));
 
+const BUILD = 'a build';
 // Who isn't the user: an owner's round, the director's run (0807), the watch agent's run and a build speck run started. What they may not do.
-export const notTheUser = env => (inAnyRound(env) ? 'an initiative\'s owner in its round' : env.SPECK_DIRECTOR_RUN ? 'the project\'s director' : env.SPECK_FOREMAN_RUN ? 'the watch agent' : env.SPECK_BUILD_SESSION ? 'a build' : null);
+export const notTheUser = env => (inAnyRound(env) ? 'an initiative\'s owner in its round' : env.SPECK_DIRECTOR_RUN ? 'the project\'s director' : env.SPECK_FOREMAN_RUN ? 'the watch agent' : env.SPECK_BUILD_SESSION ? BUILD : null);
 
 // Refuses, from anyone but the user, a change to initiative frontmatter `was` that turns its standing approval on or
 // widens its limits: owner.ready on, a limit raised or cleared, its budget's included (0816), and, while it's on, giving it an owner or making the
@@ -68,10 +69,11 @@ export function checkWidening(was, key, value, env = process.env) {
   if (widens) throw new SpeckError(`Only you can turn an initiative's standing approval on or widen its limits, and this is ${who}, so nothing changed. Narrowing it, or turning it off, is allowed.`);
 }
 
-// 0821: `speck set <id> status ready` is only the user's. A round is refused by checkRoundSet (owner.mjs).
-export function checkUserReady(id, env = process.env) {
-  const who = notTheUser(env);
-  if (who) throw new SpeckError(`Only you can set a ticket ready with speck set, and this is ${who}, so nothing changed: ${padId(id)} waits for the user.`);
+// 0821: `speck set <id> status ready` is only the user's, for ticket `t`. A round is refused by checkRoundSet (owner.mjs). A
+// build may still set a fix ticket ready, so mending a broken base branch waits for nobody (0116).
+export function checkUserReady(t, env = process.env) {
+  const who = notTheUser(env), id = t.fm.id;
+  if (who && !(who === BUILD && ticketType(t) === 'fix')) throw new SpeckError(`Only you can set a ticket ready with speck set, and this is ${who}, so nothing changed: ${padId(id)} waits for the user.`);
 }
 
 // 0821: whether ticket `t` is a draft the owner of initiative `id` created that passes the ready check: null, or why not.

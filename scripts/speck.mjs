@@ -135,7 +135,7 @@ function cmdSet(args) {
   checkSetValue(key, value);
   const repo = findRepoRoot();
   const cfg = loadConfig(repo);
-  const t = findTicket(repo, id); checkRoundSet(repo, t, key); if (key === 'status' && value === 'ready') checkUserReady(t.fm.id); // 0793: in a round, only a draft its owner made. 0821: ready is the user's
+  const t = findTicket(repo, id); checkRoundSet(repo, t, key); if (key === 'status' && value === 'ready') checkUserReady(t); // 0793: in a round, only a draft its owner made. 0821: ready is the user's
   checkNotBeingBuilt(repo, cfg, t);
   checkSetTicket(t, cfg, key, value);
   // Setting ready commits the ticket, as the panel does, since `speck start` and `speck run` need it committed on the
