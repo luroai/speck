@@ -58,6 +58,8 @@ With the director on, a question speck asks about stuck work is answered by the 
 - Made by the owner of initiative "director" in its round of 2026-12-29 17:03 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 21:53 UTC).
 - Failing before this build: none
+- Merged main after 0830 shipped, before writing the parts that build on it.
+- Self-check: an answer counts only while the build is as it was when speck asked, so the question now keeps the branch's commit and the build's session, and the answer is dropped if the build has been carried on before speck run gets to it. An approved ticket whose ship was refused no longer waits at Ship while the director is to answer.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->

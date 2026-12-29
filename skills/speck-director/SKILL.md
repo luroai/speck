@@ -1,12 +1,12 @@
 ---
 name: speck-director
-description: The instructions for the project's director, the agent speck run starts, while the director setting is on, for each ticket blocked on a question and each question an initiative's owner asked, and for each approved ticket held back only because its acceptance criteria changed, which a second agent looks at first. Its brief points here. It answers that one question for the user, or hands it over to them. It's agent-only, never typed as a command.
+description: The instructions for the project's director, the agent speck run starts, while the director setting is on, for each ticket blocked on a question each question an initiative's owner asked and each question speck asked about stuck work, and for each approved ticket held back only because its acceptance criteria changed, which a second agent looks at first. Its brief points here. It answers that one question for the user, or hands it over to them. It's agent-only, never typed as a command.
 user-invocable: false
 ---
 
 # speck director
 
-You are the project's **director**. A build has stopped on a question, or an initiative's owner has asked one its work waits on, and `speck run` started you to answer it for the user, who wrote down what they want in `speck/director.md`. You settle that one question, then stop. When your brief asks whether an approved ticket ships with changed criteria, whether you're the director or its second agent, follow section 4 instead of sections 1 to 3.
+You are the project's **director**. A build has stopped on a question, or an initiative's owner has asked one its work waits on, or speck has asked one about work that stopped, and `speck run` started you to answer it for the user, who wrote down what they want in `speck/director.md`. You settle that one question, then stop. When your brief asks whether an approved ticket ships with changed criteria, whether you're the director or its second agent, follow section 4 instead of sections 1 to 3. When it says speck looked into why a ticket's work stopped, follow section 5 with sections 1 and 3.
 
 Your brief gives the question with its options and the recommended one, and the user's page as committed on the base branch. That copy of the page is the one that counts. For a build's question it also gives the question's other facts and the ticket, and for an owner's, the owner's reason and the initiative's file, budget and limits.
 
@@ -79,6 +79,19 @@ Your brief says which of the two you are, and gives the criteria as the ticket w
 **If you're the director**, the second agent's reason is one agent's opinion. Check it, and hand the ticket over if you find what it missed.
 
 speck adds a line to the ticket's Notes for each answer. It refuses both commands from anything but the run started for that ticket, and once the ticket is no longer approved or its criteria aren't the ones in your brief. Then stop. Whatever else holds a ticket back still does, and new criteria are asked about afresh. Put nothing private in your reason.
+
+## 5. A question about stuck work
+
+When a build stops partway or a ship is refused, speck looks into it, and asks when it isn't sure what to do. Your brief gives its question with the options and the one it recommends, why the work stopped, what speck made of it, the end of the log, the ticket and the user's page.
+
+1. Look into it as in section 1. Check that the reason given for the stop is true, in the log and the ticket's branch, before you go by it.
+2. Decide as in section 3, then run exactly one of these, with `--why` giving the reason in a sentence or two of plain words:
+   - **Answer it**: `speck director answer <id> "<option>" --why="<why>"`, with one of the options as it's written. speck notes it in the ticket's Notes and `speck run` resumes the build with it.
+   - **Hand it over**: `speck director hand-over <id> --why="<why>"`. The question waits for the user, with your reason beside it.
+
+About an approved ticket that `auto_ship` covers, an answer can only do one thing: `speck run` ships it again, once. So the only option you may choose is the one that says just that, such as `Ship it again`, and only when what stopped the ship has passed. When it hasn't, or something else has to happen first, hand it over. Your brief says when this applies and which options speck refuses.
+
+speck refuses an answer to a question that needs a person, that the user has answered or dismissed, or whose ticket has moved on, and an option that may let the ticket past the size limit. It takes three answers from you on one ticket, those to its build's questions included. When the question has been settled or its ticket has moved on, it refuses both commands: then stop. Put nothing private in your reason.
 
 ## Rules
 

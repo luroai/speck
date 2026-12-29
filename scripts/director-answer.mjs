@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SpeckError, findRepoRoot, loadConfig, padId, setField, sh, syncHeader, waitFields, worktreeList } from './core.mjs';
 import { buildTicket, saveRecord } from './build-records.mjs';
-import { callOf, cantResume, callsOf, limitLine, withCall } from './go-with.mjs';
+import { callOf, cantResume, limitLine, withCall } from './go-with.mjs';
 import { noteInTicket } from './foreman-agent.mjs';
 import { recommendsSplit } from './foreman.mjs';
 import { pidAlive } from './run-switch.mjs';
@@ -17,8 +17,9 @@ import { allQuestions, changeWaiting, closes, readies, setsText, update } from '
 import { askKeyOf, askName, askOptions, fullUp, refOf } from './director-asks.mjs';
 import { sentence } from './director-raise.mjs'; // 0816
 import { cantChange, makeChange } from './director-close.mjs'; // 0820
+import { givenOn, stuckOf } from './director-stuck.mjs'; import { actOnStuck } from './director-stuck-act.mjs'; // 0828
 import { shipOf } from './director-ship.mjs'; import { actOnShip } from './director-ship-act.mjs'; // 0830
-import { MAX_ANSWERS, answeredLine, claimAct, directorActs, directorAnswers, dropAct, finishAct, questionOf, readAct, readDirectorState } from './director-board.mjs';
+import { MAX_ANSWERS, answeredLine, claimAct, directorActs, dropAct, finishAct, questionOf, readAct, readDirectorState } from './director-board.mjs';
 
 const USAGE = 'Usage: speck director answer <id> "<option>" --why="<why>", or speck director hand-over <id> --why="<why>", <id> being a ticket\'s, or <initiative>#<number> for an owner\'s question. Only the director speck run starts for a question may run these.';
 const SHIP_USAGE = 'Usage: speck director let-ship <id> --why="<why>", or speck director hand-over <id> --why="<why>". Only the run speck run starts for a ticket whose criteria changed may run these.'; // 0830
@@ -44,7 +45,7 @@ export const raisesSizeLimit = (facts, option) => (facts.sizeGuard === true ? !r
 
 // Why the director can't answer question `q` of ticket `t`, whatever option it takes, or null when it can.
 export function cantAnswer(repo, cfg, t, q, runs) {
-  const id = t.fm.id, given = Math.max(directorAnswers(t.sections.notes).length, callsOf(runs, id).filter(c => c.by === 'director').length);
+  const id = t.fm.id, given = givenOn(runs, id, t.sections.notes); // 0828: those to speck's own questions about it too
   if (!directorActs(repo, cfg)) return 'the director isn\'t on with a page that has no problem now';
   if (q.facts.needsPerson === true) return `ticket ${id}'s question needs a person`;
   if (given >= MAX_ANSWERS) return `the director has already answered ${MAX_ANSWERS} of ticket ${id}'s questions`;
@@ -61,13 +62,14 @@ export function directorAct(repo, args, { token = process.env.SPECK_DIRECTOR_RUN
   try { main = worktreeList(repo)[0]?.path || repo; } catch { /* not a git checkout: this one */ }
   const runs = path.join(main, 'speck', '.cache', 'runs'), run = readDirectorState(runs).running;
   if (!token || !run || run.token !== token) throw new SpeckError(action === 'let-ship' ? `Only a run speck run started for that ticket may let it ship, and none is running as this one, so nothing changed. ${SHIP_USAGE}` : `Only the director speck run starts for a question may answer it or hand it over, and none is running as this one, so nothing changed. ${USAGE}`);
-  const target = rawId.includes('#') ? rawId : padId(rawId), ask = refOf(run.id), ship = shipOf(run.id);
-  if (target !== (ship?.id ?? run.id)) throw new SpeckError(`This run is for ${ask ? askName(ask) : `ticket ${ship?.id ?? run.id}`}, not ${target}, so nothing changed.`);
-  const already = () => new SpeckError(`This run has already dealt with ${ship ? `ticket ${ship.id}` : `${run.id}'s question`}, so nothing changed. Stop here.`);
+  const target = rawId.includes('#') ? rawId : padId(rawId), ask = refOf(run.id), ship = shipOf(run.id), halted = stuckOf(run.id), about = ship?.id ?? halted ?? run.id;
+  if (target !== about) throw new SpeckError(`This run is for ${ask ? askName(ask) : `ticket ${about}`}, not ${target}, so nothing changed.`);
+  const already = () => new SpeckError(`This run has already dealt with ${ship ? `ticket ${ship.id}` : halted ? `speck's question about ${halted}` : `${run.id}'s question`}, so nothing changed. Stop here.`);
   if (readAct(runs, token)) throw already();
   const claim = act => { try { claimAct(runs, token, act); } catch (e) { throw e.code === 'EEXIST' ? already() : new SpeckError(`Couldn't write in ${path.relative(main, runs)} (${e.message}), so nothing changed.`); } };
   if (ship) return actOnShip(repo, cfg, { ...ship, run, runs, action, said, why, now, usage: SHIP_USAGE, claim, drop: () => dropAct(runs, token), finish: act => finishAct(runs, token, act) }); // 0830
   if (action === 'let-ship') throw new SpeckError(`This run is for a question, not for whether a ticket ships, so nothing changed. ${USAGE}`);
+  if (halted) return actOnStuck(repo, cfg, { id: halted, key: run.key, action, said, why, now, usage: USAGE, claim, drop: () => dropAct(runs, token), finish: act => finishAct(runs, token, act) }); // 0828
   if (ask) return actOnAsk(repo, cfg, { ...ask, key: run.key, action, said, why, now, claim, drop: () => dropAct(runs, token), finish: act => finishAct(runs, token, act) }); // 0811
   const { at, t } = buildTicket(repo, cfg, run.id), id = run.id, q = questionOf(t);
   if (!q) throw new SpeckError(`Ticket ${id} is ${t.fm.status} now, no longer blocked on the question you were started for, so nothing changed. Stop here.`);

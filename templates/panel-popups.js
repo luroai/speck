@@ -601,7 +601,7 @@ const liveShows = t => paneFrom === 'queue' && !packOf;
 function liveSig(t) {
   if (!t || !liveShows(t)) return null;
   const id = String(t.id), { counter, ship_counter, ...own } = ownData(t);
-  return signature([id, own, t.counter !== null, stopping.has(id), stopRefused.get(id) ?? null, goingWith.has(id), goWithRefused.get(id) ?? null, foremanAskOf(id)?.question ?? null,
+  return signature([id, own, t.counter !== null, stopping.has(id), stopRefused.get(id) ?? null, goingWith.has(id), goWithRefused.get(id) ?? null, foremanAskOf(id), directorAskOf(id),
     askPending.get(id) ?? null, askRefused.get(id) ?? null, speckCalled(), shippingId === id, unreadying.has(id), planRefused.get(id) ?? null]);
 }
 // Where it is, in the sentence its card says it in, its step's name, and how long it has been going.

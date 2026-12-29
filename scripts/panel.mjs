@@ -21,7 +21,7 @@ import { logFeed } from './log-feed.mjs';
 import { panelSettingRequest, panelSaveRequestAsync, settingsAnswer, settingsQuick, agentModels, panelKeyAddRequest, panelAgentRequest, panelProviderAddRequest } from './settings.mjs'; import { panelLevelRequest } from './levels-panel.mjs'; // 0661
 import { foremanView, readForeman, fixingOf } from './foreman.mjs'; import { bareMain } from './bare-main.mjs'; import { directorActs } from './director-board.mjs'; import { questionsOf } from './owner-questions.mjs'; // 0749, 0807, 0810
 import { agentView } from './foreman-agent.mjs';
-import { panelForemanReply } from './foreman-answer.mjs';
+import { panelForemanReply } from './foreman-answer.mjs'; import { withDirectorAsks } from './director-stuck.mjs'; // 0828
 import { goWith } from './go-with.mjs';
 import { panelAway } from './panel-background.mjs'; // 0509: --background and --stop
 import { panelProjects } from './panel-projects.mjs'; // 0516: the project menu, and showing another panel's project here
@@ -270,13 +270,13 @@ export async function panelServer() {
   // parts so a page gets only what changed since the board it has (0188, see boardVersions), with the finished tickets
   // the page shows only in the Shipped figures cut down to those (0178, see panelBoard).
   // 0286: watch as speck/config.yml has it now, or its default when that can't be read. 0495: and the base branch's name, or blank.
-  const directorNow = () => { try { return directorActs(repo, loadConfig(repo)); } catch { return false; } }, fixingNow = () => { try { return fixingOf(loadConfig(repo)); } catch { return 'tell'; } }, baseNow = () => { try { return String(loadConfig(repo).base_branch || ''); } catch { return ''; } }, nameNow = () => { try { return speckNameOf(loadConfig(repo)); } catch { return 'speck'; } }; // 0576
+  const asksNow = (view, tickets) => { try { return withDirectorAsks(repo, loadConfig(repo), runs, view, tickets); } catch { return view; } }, directorNow = () => { try { return directorActs(repo, loadConfig(repo)); } catch { return false; } }, fixingNow = () => { try { return fixingOf(loadConfig(repo)); } catch { return 'tell'; } }, baseNow = () => { try { return String(loadConfig(repo).base_branch || ''); } catch { return ''; } }, nameNow = () => { try { return speckNameOf(loadConfig(repo)); } catch { return 'speck'; } }; // 0576
   const SUMMARY = Symbol('summary'), boards = boardVersions(), stateOf = out => {
     if (out.error) return { status: 500, body: JSON.stringify({ error: out.error }) };
     // run is there only while speck run is on, as restart_error is only while there is one: without it, speck run is off.
     // 0285: the Foreman's status, from speck run's own record, and the stamp of the page's code now.
     try {
-      const run = panelRunState(repo, runs), name = nameNow(), foreman = foremanView({ run, record: readForeman(runs), since: runSince(runs), tickets: out.board && out.board.tickets, fixing: fixingNow(), agent: agentView(runs, out.board && out.board.tickets, name), base: baseNow(), name, bare: bareMain(repo), director: directorNow(), questions: questionsOf(out.board && out.board.initiatives) }); // 0749: bare. 0810: questions
+      const run = panelRunState(repo, runs), name = nameNow(), foreman = foremanView({ run, record: readForeman(runs), since: runSince(runs), tickets: out.board && out.board.tickets, fixing: fixingNow(), agent: asksNow(agentView(runs, out.board && out.board.tickets, name), out.board && out.board.tickets), base: baseNow(), name, bare: bareMain(repo), director: directorNow(), questions: questionsOf(out.board && out.board.initiatives) }); // 0749: bare. 0810: questions
       const snap = boards.snapshot({ ...panelBoard(out.board), ...(run.on ? { run } : {}), ...(restartError ? { restart_error: restartError } : {}), foreman: { ...foreman, mood: speckMood({ board: out.board, foreman, run }) }, ...runLogPart(runs), ...pageNow(), ...(projects ? projects.part() : {}) }); // 0415: run_log. 0516: projects
       return { status: 200, body: snap.body, snap, summary: () => projectSummary({ board: out.board, foreman, run, facts: lineFacts(repo, out.board, runs) }) }; // 0595: worked out when asked, as its 7 days move on. 0764: and its records
     }

@@ -25,6 +25,7 @@ import { askKeyOf, askName, askOptions, askRef, refOf, roundGoing, withDirector 
 import { budgetText, budgetTickets, budgetView } from './budget.mjs';
 import { projectHold, projectWeek, weekCost } from './weekly-total.mjs';
 import { addDirectorRun } from './owner.mjs';
+import { stuckOf } from './director-stuck.mjs'; import { stillOpen, stuckRun } from './director-stuck-run.mjs'; // 0828
 import { directorActs, dropAct, questionOf, readAct, readDirectorState, saveDirectorState } from './director-board.mjs';
 import { cantAnswer, cantAnswerAsk, goesWithMoreRounds, optionsOf, raisesSizeLimit } from './director-answer.mjs';
 import { shipName, shipOf, shipWho } from './director-ship.mjs'; import { shipRun, stillAsked } from './director-ship-run.mjs'; // 0830
@@ -109,7 +110,7 @@ export function directorQueue({ repo, runs, readConfig, running = new Set(), say
     try { return withToken(r.token).length === 0; } catch { return false; } // it can't be told, so it counts as running
   };
   // 0811: what a line calls question `id`'s subject, and the question itself.
-  const named = id => { const ask = refOf(id), name = ask ? askName(ask) : ''; return ask ? [`${name[0].toUpperCase()}${name.slice(1)}`, 'it'] : [id, 'its question']; };
+  const named = id => { const ask = refOf(id), name = ask ? askName(ask) : ''; return stuckOf(id) ? [stuckOf(id), 'speck\'s question'] : ask ? [`${name[0].toUpperCase()}${name.slice(1)}`, 'it'] : [id, 'its question']; };
   // Leaves question `key` of ticket `id` with the user, in `s`, and gives the line that says so.
   const leave = (s, id, key, why) => {
     const ship = shipOf(id); // 0830
@@ -127,9 +128,9 @@ export function directorQueue({ repo, runs, readConfig, running = new Set(), say
   };
   // 0811: `late` when its run was stopped at the time limit.
   const finish = (s, late = false) => {
-    const r = s.running, act = readAct(runs(), r.token), limited = !!agentLimited(r.agent, log()), ask = refOf(r.id), ship = shipOf(r.id), [lead, it] = named(r.id);
+    const r = s.running, act = readAct(runs(), r.token), limited = !!agentLimited(r.agent, log()), ask = refOf(r.id), ship = shipOf(r.id), stuck = stuckOf(r.id), [lead, it] = named(r.id);
     const asked = ask ? allQuestions(repo, ask.initiative).find(q => q.number === ask.number) : null;
-    try { if (ask) recordAsk(r, ask); else recordWatchSpend(runs(), { id: ship?.id ?? r.id, run: r.token, command: r.command, log: log() }); } catch (e) { trouble(`${r.id}: speck run couldn't keep what the director's run cost (${e.message}).`); }
+    try { if (ask) recordAsk(r, ask); else recordWatchSpend(runs(), { id: ship?.id ?? stuck ?? r.id, run: r.token, command: r.command, log: log() }); } catch (e) { trouble(`${r.id}: speck run couldn't keep what the director's run cost (${e.message}).`); }
     try { keepUsageOfLog(repo, r.agent, log()); } catch { /* counted on the next one */ }
     s.running = null;
     if (ship && !late) stop(r); // 0830: nothing it left running may read what the next run is
@@ -138,6 +139,7 @@ export function directorQueue({ repo, runs, readConfig, running = new Set(), say
     else if (ship && !stillAsked(repo, readConfig(), ship.id, r.key)) { delete s.tried[r.id]; line = `${ship.id}: It moved on before the ${shipWho(ship.stage)} had said whether it ships with its changed criteria.`; }
     else if (act?.done && act.action === 'answer') line = `${lead}: The director answered ${it}: ${act.option} (${act.why})${act.raised ? `, raising ${act.raised}` : act.closed === true ? ', which marked the initiative done' : act.readied ? `, which set ticket ${act.readied} ready` : ''}`;
     else if (ask && (!asked || asked.state !== 'waiting' || askKeyOf(asked) !== r.key)) line = `${lead}: It was ${asked?.state === 'answered' ? 'answered' : 'withdrawn'} before the director had settled it.`; // 0811
+    else if (stuck && !stillOpen(repo, readConfig(), stuck, r.key)) line = `${lead}: Speck's question was settled or its ticket moved on before the director had answered it.`; // 0828
     else if (act?.done) { s.left[r.id] = { key: r.key, why: act.why, at: act.at, handed: true }; line = `${lead}: The director left ${it} to you: ${act.why}`; }
     else line = leave(s, r.id, r.key, late ? `it was still running at the time limit of ${ASK_LIMIT_MS / 60000} minutes, so it was stopped` : limited ? 'the usage limit stopped it' : `its run ended without an answer. Its log: ${path.relative(repo, log())}`);
     if (!save(s)) return false; // still on record as running: seen through on the next check
@@ -196,19 +198,22 @@ export function directorQueue({ repo, runs, readConfig, running = new Set(), say
     return t ? shipRun(repo, c, runs(), t, { providers: providers ?? knownProviders(repo), ready: readyAgents, cant: cantStart, skillOf: directorSkill, cut }) : null;
   };
 
+  // 0828: speck's longest waiting question about stuck work that's the director's and hasn't had a run, or null.
+  const nextStuck = (c, s, tickets) => stuckRun(repo, c, runs(), s, tickets, { busy: t => running.has(t.id) || !!t.build_running, skillOf: directorSkill, cut });
+
   const check = tickets => {
     try {
       const s = readDirectorState(runs());
       if (child && s.running?.token !== child.token && !child.exited()) return; // its record has gone: wait for it to end
       if (s.running) {
-        const over = ended(s.running), late = !over && (refOf(s.running.id) ?? shipOf(s.running.id)) !== null && now() - Date.parse(s.running.started) > ASK_LIMIT_MS;
+        const over = ended(s.running), late = !over && (refOf(s.running.id) ?? shipOf(s.running.id) ?? stuckOf(s.running.id)) !== null && now() - Date.parse(s.running.started) > ASK_LIMIT_MS;
         if (late) stop(s.running); // 0811: its token goes with its record, so whatever is left of it can do nothing more
         if (!(over || late) || !finish(s, late)) return;
       }
       const c = readConfig();
       if (!directorActs(repo, c)) return;
       const due = tickets.filter(t => t.director_will === true && t.blocked_question_key && s.tried[t.id] !== t.blocked_question_key), free = due.find(t => !running.has(t.id) && !t.build_running);
-      const next = free ? ofTicket(c, free) : due.length ? null : nextAsk(c, s) ?? nextShip(c, s, tickets); // 0811: an owner's question waits for every build's, one still ending included
+      const next = free ? ofTicket(c, free) : due.length ? null : nextStuck(c, s, tickets) ?? nextAsk(c, s) ?? nextShip(c, s, tickets); // 0811: an owner's question waits for every build's, one still ending included
       if (next) launch(s, next.cfg ?? c, next);
       if (!next) told = '';
     } catch (e) { trouble(`speck run couldn't start the director (${e.message}), so it tries again on its next check.`); }

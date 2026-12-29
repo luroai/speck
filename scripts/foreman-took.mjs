@@ -20,7 +20,7 @@ export function wentWithLines(lines) {
   return out;
 }
 
-const lastChoice = notes => (Array.isArray(notes) ? notes : []).flatMap(line => [...wentWithLines([line]), ...directorAnswers([line]).map(({ option, at }) => ({ option, by: 'director', at }))]).pop() ?? null;
+const lastChoice = notes => (Array.isArray(notes) ? notes : []).flatMap(line => [...wentWithLines([line]), ...directorAnswers([line]).map(({ option, at, stuck }) => ({ option, by: 'director', at, ...(stuck ? { stuck } : {}) }))]).pop() ?? null;
 
 // What the board gives for ticket `t` (a parsed ticket) and `entry` (its board entry so far, with the blocked_* facts):
 // went_with, the choice its build is carrying on with, until the ticket moves on (it's no longer building or reviewing,
@@ -47,7 +47,7 @@ export const withForeman = (t, fixing, entry) => ({ ...entry, ...foremanFacts(t,
 // A choice's time as the Notes give it, for the panel and `speck status`.
 export const tookAt = at => (typeof at === 'string' && Number.isFinite(Date.parse(at)) ? `${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC` : '');
 // Who went with it, as a ticket says it. 0576: `name` is what you call speck.
-export const whoWent = (w, name = 'speck') => (w && w.by === 'director' ? 'The director answered its question' : w && w.by === 'foreman' ? `${name} went with the recommendation` : 'You went with the recommendation');
+export const whoWent = (w, name = 'speck') => (w && w.by === 'director' ? `The director answered ${w.stuck ? 'speck\'s' : 'its'} question` : w && w.by === 'foreman' ? `${name} went with the recommendation` : 'You went with the recommendation');
 
 // The board `speck status` gives the Foreman, from its parsed tickets: each with the facts above, as the panel has them.
 // 0713: and app_checking (appChecking), from `agent`: { state, asks }, the watch agent's record and its questions to you.

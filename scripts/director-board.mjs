@@ -17,13 +17,14 @@ export const MAX_ANSWERS = 3;
 // ---------- the line in the Notes ----------
 
 const minute = at => `${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
-export const answeredLine = (option, why, at) => `- The director answered: ${option} (${minute(at)}). Why: ${why}`;
-const LINE = /^\s*[-*]\s+The director answered: (.+?) \((\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC\)\. Why: (.*)$/;
-// Each answer among a ticket's Notes `lines`, oldest first: { option, at, why }.
+// 0828: `stuck` when the question was speck's own, about stuck work.
+export const answeredLine = (option, why, at, stuck = false) => `- The director answered${stuck ? ' speck\'s question' : ''}: ${option} (${minute(at)}). Why: ${why}`;
+const LINE = /^\s*[-*]\s+The director answered( speck's question)?: (.+?) \((\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC\)\. Why: (.*)$/;
+// Each answer among a ticket's Notes `lines`, oldest first: { option, at, why }, with stuck: true for one to speck's own question.
 export function directorAnswers(lines) {
   return (Array.isArray(lines) ? lines : []).flatMap(line => {
-    const m = typeof line === 'string' ? line.match(LINE) : null, at = m ? Date.parse(`${m[2]}T${m[3]}:00Z`) : NaN;
-    return Number.isFinite(at) ? [{ option: m[1], at: new Date(at).toISOString(), why: m[4].trim() }] : [];
+    const m = typeof line === 'string' ? line.match(LINE) : null, at = m ? Date.parse(`${m[3]}T${m[4]}:00Z`) : NaN;
+    return Number.isFinite(at) ? [{ option: m[2], at: new Date(at).toISOString(), why: m[5].trim(), ...(m[1] ? { stuck: true } : {}) }] : [];
   });
 }
 

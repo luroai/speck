@@ -13,6 +13,7 @@ import { resumeFor } from './hand-back.mjs';
 import { runWords } from './go-with.mjs';
 import { readActions, noteInTicket, foremanSubject } from './foreman-agent.mjs';
 import { statusData } from './speck.mjs';
+import { refsOf } from './ship-queue.mjs'; // 0828
 
 // Not <id>.json, so nothing that reads the runs folder's build records takes one for one. <key>.claim while a reply is
 // being noted, then <key>.json once it has been.
@@ -29,7 +30,8 @@ export function dealtWith(runs) {
 }
 
 // The replies noted, each { key, id, ask_at, question, action, text, at, status, carry? }, carry being what speck run
-// does with an answer: 'resume' or 'reship'.
+// does with an answer: 'resume' or 'reship'. 0828: one the project's director gave has by 'director', why, the question's
+// options, and the branch's commit and the build's session when it answered, as head and session.
 export function readReplies(runs) {
   return names(runs).filter(n => n.endsWith('.json')).sort().flatMap(n => {
     try {
@@ -45,14 +47,11 @@ const readObject = file => { try { const v = JSON.parse(fs.readFileSync(file, 'u
 const sentence = v => (/[.!?]$/.test(v) ? v : `${v}.`);
 const when = at => `${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 
-// Answers (`action` 'answer', with `text`) or dismisses ('dismiss') the Foreman's latest question about ticket `rawId`.
-// Every refusal comes before the first write, and says what to do. Returns what it says.
-export function foremanReply(repo, action, rawId, text, { now = new Date(), env = process.env, tickets = null } = {}) {
-  if (!['answer', 'dismiss'].includes(action) || !rawId) throw new SpeckError('Usage: speck answer <id> "<your answer>" | speck dismiss <id>');
-  if (textOf(env.SPECK_FOREMAN_RUN) || textOf(env.SPECK_DIRECTOR_RUN)) throw new SpeckError('speck can\'t answer or dismiss its own question: only you can.');
-  const answer = oneLine(text);
-  if (action === 'answer' && !answer) throw new SpeckError(`speck answer needs your answer: speck answer ${rawId} "<your answer>".`);
-  const cfg = loadConfig(repo), name = speckNameOf(cfg); // 0576
+// 0828: the question speck's agent asked about ticket `rawId`, while it still waits for an answer: { cfg, name, main, runs,
+// at, t, id, ask, key, already }, `ask` being its action. Refuses one that has been dealt with or no longer waits, before
+// anything is written. Your reply and the project's director's (`director`) both start here.
+export function openAsk(repo, rawId, { cfg = loadConfig(repo), director = false } = {}) {
+  const name = speckNameOf(cfg), waits = director ? 'waits for an answer' : 'waits for you'; // 0576
   let main = repo;
   try { main = worktreeList(repo)[0]?.path || repo; } catch { /* not a git checkout: this one */ }
   const runs = path.join(main, 'speck', '.cache', 'runs');
@@ -63,39 +62,60 @@ export function foremanReply(repo, action, rawId, text, { now = new Date(), env 
   const ask = mine.filter(a => a.action === 'ask').pop();
   if (!ask) throw new SpeckError(`${name} hasn't asked you anything about ${id}, so there's nothing to answer or dismiss.`);
   if (typeof ask.at !== 'string' || !Number.isFinite(Date.parse(ask.at))) throw new SpeckError(`${name}'s question about ${id} has no time in ${path.relative(main, runs)}, so it can't be answered or dismissed here. Answer it in the ticket's Notes, then carry on with /speck-build ${id}.`);
-  const key = askKey(id, ask.at), done = fileOf(runs, key, 'json'), claim = fileOf(runs, key, 'claim');
+  const key = askKey(id, ask.at);
   const already = () => {
-    const r = readObject(done);
-    return new SpeckError(`${name}'s question about ${id} has already been dealt with${r ? `: you ${r.action === 'answer' ? 'answered' : 'dismissed'} it at ${when(r.at)}` : ''}. Nothing changed.`);
+    const r = readObject(fileOf(runs, key, 'json')), who = r?.by === 'director' ? 'the director' : director ? 'the user' : 'you';
+    return new SpeckError(`${name}'s question about ${id} has already been dealt with${r ? `: ${who} ${r.action === 'answer' ? 'answered' : 'dismissed'} it at ${when(r.at)}` : ''}. Nothing changed.`);
   };
   if (dealtWith(runs).has(key)) throw already();
-  if (mine[mine.length - 1] !== ask) throw new SpeckError(`${name}'s question about ${id} no longer waits for you: it has done something else about the ticket since. Nothing changed.`);
-  if (t.fm.status !== ask.status) throw new SpeckError(`${name}'s question about ${id} no longer waits for you: the ticket has moved on from ${ask.status} to ${t.fm.status}. Nothing changed.`);
-  let carry = null;
-  if (action === 'answer') {
-    const row = t.fm.status === 'approved' ? (tickets || statusData(repo).tickets).find(x => String(x.id) === id) : null;
-    if (row && row.auto_ship === true) carry = 'reship';
-    else {
-      const rec = readObject(path.join(runs, `${id}.json`));
-      const cant = !rec ? 'it has no run record from speck run' : resumeFor(runWords(cfg), cfg, id, rec, '').why;
-      if (cant) throw new SpeckError(`speck run can't resume ticket ${id}'s build (${cant}), so your answer wasn't recorded. Dismiss the question with speck dismiss ${id}, then carry on with /speck-build ${id} yourself.`);
-      carry = 'resume';
-    }
-  }
-  const question = oneLine(ask.text);
-  const record = { id, ask_at: ask.at, question, action, text: answer, at: now.toISOString(), status: t.fm.status, ...(carry ? { carry } : {}) };
+  if (mine[mine.length - 1] !== ask) throw new SpeckError(`${name}'s question about ${id} no longer ${waits}: it has done something else about the ticket since. Nothing changed.`);
+  if (t.fm.status !== ask.status) throw new SpeckError(`${name}'s question about ${id} no longer ${waits}: the ticket has moved on from ${ask.status} to ${t.fm.status}. Nothing changed.`);
+  return { cfg, name, main, runs, at, t, id, ask, key, already };
+}
+
+// What speck run does with an answer to `x` (openAsk's): { carry: 'reship' } for an approved ticket auto_ship covers,
+// { carry: 'resume' } for any other, or { cant } when it can't resume its build, in a few words.
+export function carryOf(repo, { cfg, runs, t, id }, tickets = null) {
+  const row = t.fm.status === 'approved' ? (tickets || statusData(repo).tickets).find(x => String(x.id) === id) : null;
+  if (row && row.auto_ship === true) return { carry: 'reship' };
+  const rec = readObject(path.join(runs, `${id}.json`)), cant = !rec ? 'it has no run record from speck run' : resumeFor(runWords(cfg), cfg, id, rec, '').why;
+  return cant ? { cant } : { carry: 'resume' };
+}
+
+// Settles `x` (openAsk's) with one reply: takes its claim, which only one reply can, notes `line` in the ticket's Notes
+// in a commit with `subject`, and leaves speck run the reply to carry out. `extra` is what else is kept with it. An error
+// has `noted` once the line is in the Notes. 0828: and the ticket's branch as the note left it, for a reply that isn't yours.
+export function settleAsk(repo, x, { action, text, now, carry = null, line, subject, extra = {} }) {
+  const { cfg, main, runs, at, t, id, ask, key, already } = x, done = fileOf(runs, key, 'json'), claim = fileOf(runs, key, 'claim');
+  const record = { id, ask_at: ask.at, question: oneLine(ask.text), action, text, at: now.toISOString(), status: t.fm.status, ...(carry ? { carry } : {}), ...extra };
   try { fs.writeFileSync(claim, `${JSON.stringify(record)}\n`, { flag: 'wx' }); }
   catch (e) { if (e.code === 'EEXIST') throw already(); throw new SpeckError(`Couldn't write your reply in ${path.relative(main, runs)} (${e.message}), so nothing changed. Check you can write to that folder, then try again.`); }
   // A reply that finished between the check and the claim.
   if (fs.existsSync(done)) { fs.rmSync(claim, { force: true }); throw already(); }
+  try { noteInTicket(at, t, line, subject); } catch (e) { fs.rmSync(claim, { force: true }); throw e; }
+  try {
+    if (extra.by) fs.writeFileSync(claim, `${JSON.stringify({ ...record, head: refsOf(repo, cfg, id).head, session: readObject(path.join(runs, `${id}.json`))?.session })}\n`);
+    fs.renameSync(claim, done);
+  } catch (e) {
+    throw Object.assign(new SpeckError(`Your reply is noted in ${id}'s Notes, but speck run couldn't be told of it (${e.message}). Check you can write to ${path.relative(main, runs)}, then carry on with /speck-build ${id} yourself.`), { noted: true });
+  }
+}
+
+// Answers (`action` 'answer', with `text`) or dismisses ('dismiss') the Foreman's latest question about ticket `rawId`.
+// Every refusal comes before the first write, and says what to do. Returns what it says.
+export function foremanReply(repo, action, rawId, text, { now = new Date(), env = process.env, tickets = null } = {}) {
+  if (!['answer', 'dismiss'].includes(action) || !rawId) throw new SpeckError('Usage: speck answer <id> "<your answer>" | speck dismiss <id>');
+  if (textOf(env.SPECK_FOREMAN_RUN) || textOf(env.SPECK_DIRECTOR_RUN)) throw new SpeckError('speck can\'t answer or dismiss its own question: only you can.');
+  const answer = oneLine(text);
+  if (action === 'answer' && !answer) throw new SpeckError(`speck answer needs your answer: speck answer ${rawId} "<your answer>".`);
+  const x = openAsk(repo, rawId), { name, t, id } = x, { carry = null, cant } = action === 'answer' ? carryOf(repo, x, tickets) : {};
+  if (cant) throw new SpeckError(`speck run can't resume ticket ${id}'s build (${cant}), so your answer wasn't recorded. Dismiss the question with speck dismiss ${id}, then carry on with /speck-build ${id} yourself.`);
+  const question = oneLine(x.ask.text);
   // 0680: an answer while the ticket is blocked at the review limit allows it more rounds.
   const allows = action === 'answer' && t.fm.status === 'blocked' && questionFacts(contentLines(t.sections['blocked question'])).reviewLimit === true;
   const line = action === 'answer' ? `- You answered speck (${when(now)}): ${sentence(answer)} Its question: ${question}${allows ? `\n${allowedLine('you', when(now))}` : ''}`
     : `- You dismissed speck's question (${when(now)}): ${question}`;
-  try { noteInTicket(at, t, line, `${foremanSubject(id)} ${action}`); } catch (e) { fs.rmSync(claim, { force: true }); throw e; }
-  try { fs.renameSync(claim, done); } catch (e) {
-    throw new SpeckError(`Your reply is noted in ${id}'s Notes, but speck run couldn't be told of it (${e.message}). Check you can write to ${path.relative(main, runs)}, then carry on with /speck-build ${id} yourself.`);
-  }
+  settleAsk(repo, x, { action, text: answer, now, carry, line, subject: `${foremanSubject(id)} ${action}` });
   if (action === 'dismiss') return `Dismissed ${name}'s question about ${id}, and noted it in its Notes. The ticket is left as it is.`;
   return carry === 'reship' ? `Noted your answer in ${id}'s Notes. speck run ships it again, once, on its next check while it's on.`
     : `Noted your answer in ${id}'s Notes. speck run resumes its build with your answer on its next check while it's on.`;

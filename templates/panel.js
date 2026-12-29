@@ -806,10 +806,11 @@ function queueRow(t) {
 // 0317: a blocked ticket says whether the Foreman will take its recommendation or it's waiting for you, and one whose
 // build carries on with a recommendation says who went with it, until it moves on.
 function buildNotes(t) {
-  const id = String(t.id), ask = foremanAskOf(id), facts = t.status === 'blocked' ? questionFacts(t) : null, went = wentWithOf(t);
+  const id = String(t.id), ask = foremanAskOf(id), theirs = directorAskOf(id), facts = t.status === 'blocked' ? questionFacts(t) : null, went = wentWithOf(t);
   return [
     t.status === 'blocked' && (t.blocked_question || facts) ? el('div', 'question', t.blocked_question, facts, checkInApp(t), goWithButton(t), goWithRefusal(t)) : null,
-    ask ? foremanAskBox(id, ask.question) : null, // 0318
+    ask ? foremanAskBox(id, ask) : null, // 0318
+    theirs ? directorAskBox(theirs) : null, // 0828
     t.resume ? resumeLine(t) : null,
     t.paused ? el('div', 'act', `Paused · carry it on with speck play ${t.id}`) : null,
     t.exit_label ? el('div', t.to_ship ? 'act to-ship' : t.carried_by ? 'act' : 'act bad', t.exit_label) : null,
@@ -821,7 +822,7 @@ function buildNotes(t) {
       : t.foreman_will === true ? el('div', 'act foreman-will', `${speckCalled()} will take its recommendation: ${t.blocked_recommendation}`)
       : t.director_will === true ? el('div', 'act foreman-will', 'The director will answer it') // 0807
       : el('div', 'act', `Waiting for you. Answer the question, then run /speck-build ${t.id}`), // the bar already shows the status
-    went ? el('div', 'act went-with', `${went.by === 'director' ? 'The director answered its question' : went.by === 'foreman' ? `${speckCalled()} went with the recommendation` : 'You went with the recommendation'}: ${went.option} · ${tookAt(went.at)}`) : null,
+    went ? el('div', 'act went-with', `${went.by === 'director' ? `The director answered ${went.stuck ? `${speckCalled()}'s` : 'its'} question` : went.by === 'foreman' ? `${speckCalled()} went with the recommendation` : 'You went with the recommendation'}: ${went.option} · ${tookAt(went.at)}`) : null,
   ].filter(Boolean);
 }
 // 0461: a ticket's five steps, each a bar with its name under it, in its own colour once it's reached. A blocked
@@ -1035,7 +1036,21 @@ function foremanAskOf(id) {
   return (a && Array.isArray(a.asks) ? a.asks : []).find(q => q && String(q.id) === String(id) && typeof q.question === 'string' && q.question) || null;
 }
 // 0318: the question with an Answer box and Answer and Dismiss buttons, in the ticket's full view. The server notes your reply in the ticket's Notes, and speck run carries an answer out.
-function foremanAskBox(id, question) {
+// 0828: the one about it that the project's director is to answer, which doesn't wait for you, or null.
+function directorAskOf(id) {
+  const a = state && state.foreman && typeof state.foreman === 'object' ? state.foreman.agent : null;
+  return (a && Array.isArray(a.director_asks) ? a.director_asks : []).find(q => q && String(q.id) === String(id) && typeof q.question === 'string' && q.question) || null;
+}
+// 0828: what speck's agent gave with a question: its options, that it needs a person and why the director left it with you.
+function askFacts(q) {
+  const line = (label, text) => el('div', 'ask-fact', `${label}: ${text}`), options = Array.isArray(q.options) ? q.options.filter(o => typeof o === 'string' && o) : [];
+  return [typeof q.recommended === 'string' && q.recommended ? line('Recommended', q.recommended) : null, options.length ? line('Other options', options.join('; ')) : null,
+    q.needs_person === true ? el('div', 'ask-fact', 'It needs a person: paying, a password or signing in as you') : null,
+    q.director_left ? el('div', 'ask-fact', `The director ${q.director_left.handed ? 'left it to you' : "didn't answer it, so it waits for you"}: ${q.director_left.why}`) : null].filter(Boolean);
+}
+const directorAskBox = q => el('div', 'foreman-ask', null, el('p', 'question', `${speckCalled()} asks: ${q.question}`), ...askFacts(q), el('div', 'act foreman-will', 'The director will answer it'));
+function foremanAskBox(id, ask) {
+  const question = ask.question;
   const pending = askPending.get(id) || null;
   const box = el('textarea', 'ask-answer');
   box.value = askDrafts.get(id) || '';
@@ -1057,7 +1072,7 @@ function foremanAskBox(id, question) {
   const answer = press('Answer', 'Answering…', 'answer'), dismiss = press('Dismiss', 'Dismissing…', 'dismiss');
   answer.title = 'Send your answer: speck run carries the work on with it';
   dismiss.title = 'Dismiss the question, leaving the ticket as it is';
-  return el('div', 'foreman-ask', null, el('p', 'question', `${speckCalled()} asks you: ${question}`), box, el('div', 'ask-buttons', null, answer, dismiss),
+  return el('div', 'foreman-ask', null, el('p', 'question', `${speckCalled()} asks you: ${question}`), ...askFacts(ask), box, el('div', 'ask-buttons', null, answer, dismiss),
     askRefused.has(id) ? el('div', 'ask-refused', askRefused.get(id)) : null);
 }
 async function replyToForeman(id, action, question) {
@@ -1499,7 +1514,7 @@ function render() {
   const groups = new Map(BUILD_GROUPS.map(([key]) => [key, []]));
   for (const t of m.queue) groups.get(buildGroup(t, rowDoing(t), !!foremanAskOf(t.id))).push(t);
   const listed = BUILD_GROUPS.flatMap(([key]) => groups.get(key));
-  const rows = keptItems('queue', listed, t => String(t.id), t => [shippingId === String(t.id), foremanAskOf(t.id)?.question ?? null, speckCalled()], queueRow,
+  const rows = keptItems('queue', listed, t => String(t.id), t => [shippingId === String(t.id), foremanAskOf(t.id)?.question ?? null, directorAskOf(t.id)?.question ?? null, speckCalled()], queueRow,
     { own: t => { const { counter, ship_counter, ...own } = ownData(t); return own; }, derived: t => [t.counter], update: queueUpdate });
   const rowOf = new Map(listed.map((t, i) => [t, rows[i]]));
   const bare = bareMainOf(state); // 0749: a main checkout that isn't a work tree, first under Needs you

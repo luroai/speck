@@ -38,7 +38,7 @@ import { takeAt, spaced, resumeTime, resumeClock, resumeWhy } from './resume-at.
 import { appCheckable, appStartSet, checkKey, checkItem, checkOf, checkBrief, checkedSays, checkStale, CHECK_ACTIONS, qaConfig, leftSays } from './app-check.mjs';
 import { stopApp } from './app.mjs';
 import { standIn, movedOf } from './watch-stand-in.mjs';
-import { hasBuildRoom } from './build-turns.mjs'; import { directorActs } from './director-board.mjs'; // 0726, 0807
+import { hasBuildRoom } from './build-turns.mjs'; import { directorActs } from './director-board.mjs'; import { askFactsOf, askNoted, askOptionsOf, takeAskFacts } from './watch-ask.mjs'; // 0726, 0807, 0828
 
 const CLI = fileURLToPath(new URL('./speck.mjs', import.meta.url));
 // None is <id>.json or <id>.log, so nothing that reads the runs folder's build records takes them for one.
@@ -114,7 +114,7 @@ export function foremanBrief({ id, what, log, tail, agent = 'claude', decide = f
     `- ${cli} reship ${id} --why="..."   have speck run ship it again, once (only an approved ticket auto_ship covers)`,
     `- ${cli} fix ${id} "<title of the fix ticket>" --why="..."   make a draft fix ticket for what's broken`,
     ...(decide ? [`- ${cli} decide ${id} "<the option you recommend>" --why="..."   watch is decide, so use this instead of asking when you have a recommendation and the ticket is low risk: speck goes with it and resumes the build`] : []),
-    `- ${cli} ask ${id} "<one question for the user>" --why="..."   ask the user, in one line`,
+    `- ${cli} ask ${id} "<one question for the user>" --recommended="<option>" --options="<another>; <another>" --why="..."   ask the user, in one line, with the option you recommend and the others`,
     'Never set a ticket ready, approve work, ship anything yourself, merge, push or change any code or file by hand.',
   ].join('\n');
 }
@@ -209,15 +209,15 @@ export function agentView(runs, tickets = [], name = 'speck') {
   const replies = new Map(readReplies(runs).map(r => [r.key, r]));
   const askOutcome = a => {
     const key = askKey(a.id, a.at), r = replies.get(key);
-    if (r) return r.action === 'answer' ? `You answered it${utc(r.at)}${oneLine(r.text) ? `: ${sentence(oneLine(r.text))}` : '.'}` : `You dismissed it${utc(r.at)}.`;
-    if (dealt.has(key)) return 'No longer waiting: your reply is being noted.';
+    if (r) return r.action === 'answer' ? `${r.by === 'director' ? 'The director' : 'You'} answered it${utc(r.at)}${oneLine(r.text) ? `: ${sentence(oneLine(r.text))}` : '.'}` : `You dismissed it${utc(r.at)}.`;
+    if (dealt.has(key)) return 'No longer waiting: a reply is being noted.';
     if (latest.get(a.id) !== a) return `No longer waiting: ${name} has done something else about ${a.id} since.`;
     if (!statusOf.has(a.id)) return `No longer waiting: ${a.id} is no longer on the board.`;
     if (statusOf.get(a.id) !== a.status) return `No longer waiting: ${a.id} is ${statusOf.get(a.id)} now.`;
     return '';
   };
   const asks = [...latest.values()].filter(a => a.action === 'ask' && statusOf.has(a.id) && statusOf.get(a.id) === a.status && !dealt.has(askKey(a.id, a.at)))
-    .map(a => ({ id: a.id, question: textOf(a.text), at: textOf(a.at) }));
+    .map(a => ({ id: a.id, question: textOf(a.text), at: textOf(a.at), ...(askOptionsOf(a).length || a.needs_person === true ? askFactsOf(a) : {}) })); // 0828: with its options, when it has them
   return {
     running: s.running ? { id: s.running.id, what: textOf(s.running.what), started: textOf(s.running.started) } : null, // started: 0446
     waiting: s.queue.map(q => q.id),
@@ -369,7 +369,7 @@ export function foremanAgentQueue({ repo, runs, readConfig, words, cfg, max, set
     const file = path.join(runs(), `${t.id}.json`), rec = readObject(file);
     s.resumes = s.resumes.filter(x => x !== r);
     const skill = rec?.agent === 'codex' ? '$speck-build' : '/speck-build';
-    const message = r.by === 'user'
+    const message = r.by === 'director' ? `speck looked into why ticket ${t.id}'s work stopped and asked: "${r.question}" The project's director answered for the user, choosing this option: ${r.message}. Why: ${sentence(r.why)} It's recorded in the ticket's Notes. Carry on with ${skill} ${t.id} from where you left off, going with that option.` : r.by === 'user' // 0828
       ? `speck looked into why ticket ${t.id}'s work stopped and asked the user: "${r.question}" Their answer: ${r.message} Carry on with ${skill} ${t.id} from where you left off, as they said.`
       : r.by === 'decide' // 0567
       ? `speck (watch: ${r.watch === 'fix' ? 'fix' : 'decide'}) looked into why ticket ${t.id}'s work stopped and went with its recommendation: ${r.message}. It's recorded in the ticket's Notes${r.left ? ', with the check in the app left for the user, who makes it before shipping' : ''}. Carry on with ${skill} ${t.id} from where you left off, going with that option.`
@@ -427,10 +427,10 @@ export function foremanAgentQueue({ repo, runs, readConfig, words, cfg, max, set
       carried.add(x.key);
       s.answered = [...s.answered, x.key];
       changed = true;
-      const t = tickets.find(y => String(y.id) === x.id);
-      if (!t || t.status !== x.status) { speak(`${x.id}: I didn't carry out your answer, as the ticket has moved on since.`); continue; }
-      if (x.carry === 'reship') { ships.again(x.id); speak(`${x.id}: I asked speck run to ship it again, once, as you answered.`); }
-      else s.resumes = [...s.resumes.filter(y => y.id !== x.id), { id: x.id, message: x.text, by: 'user', question: x.question, status: x.status }];
+      const t = tickets.find(y => String(y.id) === x.id), directors = x.by === 'director'; // 0828: its answer is carried out as yours is, unless the build has been carried on since
+      if (!t || t.status !== x.status) { speak(`${x.id}: I didn't carry out ${directors ? 'the director\'s' : 'your'} answer, as the ticket has moved on since.`); continue; }
+      if (x.carry === 'reship') { ships.again(x.id); speak(`${x.id}: I asked speck run to ship it again, once, as ${directors ? 'the director' : 'you'} answered.`); }
+      else s.resumes = [...s.resumes.filter(y => y.id !== x.id), { id: x.id, message: x.text, by: directors ? 'director' : 'user', question: x.question, status: x.status, ...(directors ? { why: x.why, head: x.head, session: x.session } : {}) }];
     }
     // An answer waiting for a build slot is dropped once its ticket has moved on.
     const stale = s.resumes.filter(x => x.by === 'user' && !tickets.some(t => String(t.id) === x.id && t.status === x.status));
@@ -438,8 +438,8 @@ export function foremanAgentQueue({ repo, runs, readConfig, words, cfg, max, set
     if (stale.length) { s.resumes = s.resumes.filter(x => !stale.includes(x)); changed = true; }
     // 0567: so is a recommendation speck went with, as goWithQueue drops the button's, once its build has been carried on.
     const movedOn = x => { const session = readObject(path.join(runs(), `${x.id}.json`))?.session; return !tickets.some(t => String(t.id) === x.id && t.status === x.status) || refsOf(repo, cfg, x.id).head !== x.head || session !== x.session || inUse(session); };
-    const gone = s.resumes.filter(x => (x.by === 'decide' || x.by === 'watch') && movedOn(x)); // 0618: and so is a resume the agent asked for
-    for (const x of gone) speak(x.by === 'decide' ? `${x.id}: I went with its recommendation, but its build has been carried on since, so speck run left it as it is.`
+    const gone = s.resumes.filter(x => ['decide', 'watch', 'director'].includes(x.by) && movedOn(x)); // 0618: and so is a resume the agent asked for
+    for (const x of gone) speak(x.by === 'director' ? `${x.id}: I didn't carry out the director's answer, as the ticket has moved on since.` : x.by === 'decide' ? `${x.id}: I went with its recommendation, but its build has been carried on since, so speck run left it as it is.`
       : Number.isFinite(Date.parse(x.at)) ? `${x.id}: I'd scheduled its build's resume for ${resumeClock(Date.parse(x.at), now())}, but the ticket has moved on since, so speck run left it as it is.` // 0625
       : `${x.id}: I asked for its build to be resumed, but the ticket has moved on since, so speck run left it as it is.`);
     if (gone.length) { s.resumes = s.resumes.filter(x => !gone.includes(x)); changed = true; }
@@ -466,7 +466,7 @@ export function buildStuck(status) {
 
 // ---------- speck watch <action> <id> [text] --why=<why>: what the agent looking into a stop may do ----------
 
-const USAGE = 'Usage: speck watch resume <id> "<instruction>" [--at <time>] | reship <id> | fix <id> "<title>" | ask <id> "<question>" | decide <id> "<option>" | leave <id> | tell <id> "<what you found>", each with --why="<why>", and on a check in the app --saw="<what you saw>", or with leave why you couldn\'t make the check. Only the agent speck run starts to look into a stop may run these. You answer or dismiss its question with speck answer <id> "<your answer>" or speck dismiss <id>.';
+const USAGE = 'Usage: speck watch resume <id> "<instruction>" [--at <time>] | reship <id> | fix <id> "<title>" | ask <id> "<question>" [--recommended="<option>" --options="<another>; <another>" --needs-person] | decide <id> "<option>" | leave <id> | tell <id> "<what you found>", each with --why="<why>", and on a check in the app --saw="<what you saw>", or with leave why you couldn\'t make the check. Only the agent speck run starts to look into a stop may run these. You answer or dismiss its question with speck answer <id> "<your answer>" or speck dismiss <id>.';
 
 // Writes `line` at the end of the ticket's Notes and commits only the ticket where its build keeps it. Returns nothing,
 // or throws a SpeckError saying why, changing nothing. 0567: `then` makes any other change to the ticket's text.
@@ -513,7 +513,7 @@ function cantDecide(cfg, t, at, rec, checking = false) {
 // out a resume or a reship once the agent has ended. `token` is the agent's run (SPECK_FOREMAN_RUN). One action a run.
 // Returns what it says.
 export function foremanAction(repo, args, { token = process.env.SPECK_FOREMAN_RUN, now = new Date(), tickets = null } = {}) {
-  const { at: atText, left } = takeAt(spaced(args)); // 0625
+  const { left: rawArgs, facts: askGiven } = takeAskFacts(args), { at: atText, left } = takeAt(spaced(rawArgs)); // 0625. 0828: what `ask` gives with its question
   const words = left.filter(a => !a.startsWith('--'));
   const [action, rawId, ...rest] = words;
   const oneLine = v => textOf(v).replace(/\s+/g, ' '); // kept to one line in the Notes
@@ -545,7 +545,7 @@ export function foremanAction(repo, args, { token = process.env.SPECK_FOREMAN_RU
     throw new SpeckError(`A check in the app goes only with the build's recommendation${rec ? `, "${rec}"` : ', and it has none'}, so nothing was changed. Ask the user instead.`);
   if (!why) throw new SpeckError(`Say why with --why="<why, in a sentence>". ${USAGE}`);
   if (action !== 'reship' && !text) throw new SpeckError(`speck watch ${action} needs ${action === 'resume' ? 'the instruction for the build' : action === 'fix' ? 'the fix ticket\'s title' : action === 'decide' ? 'the option you recommend' : action === 'tell' ? 'what you found' : 'the question'}. ${USAGE}`);
-  if (atText !== undefined && action !== 'resume') throw new SpeckError(`--at works only with speck watch resume, so nothing was changed. ${USAGE}`);
+  if (askGiven && action !== 'ask') throw new SpeckError(`--recommended, --options and --needs-person work only with speck watch ask, so nothing was changed. ${USAGE}`); /* 0828 */ if (atText !== undefined && action !== 'resume') throw new SpeckError(`--at works only with speck watch resume, so nothing was changed. ${USAGE}`);
   const resumeAt = atText === undefined ? null : resumeTime(atText, now); // 0625
   if (['done', 'cancelled'].includes(t.fm.status)) throw new SpeckError(`Ticket ${id} is ${t.fm.status}, so there's nothing to do for it.`);
   if (going) { // 0567. 0679: a leave only with watch: decide
@@ -573,14 +573,14 @@ export function foremanAction(repo, args, { token = process.env.SPECK_FOREMAN_RU
   if (going) noteInTicket(at, t, `- Went with the recommendation: ${text} (${FOREMAN_CHOSE}, as watch is ${fixingOf(cfg)}, ${when}).${action === 'leave' ? leftSays(check.line, saw) : checked}${limitLine(t, 'speck', when)}`, `${foremanSubject(id)} ${action}`,
     raw => (t.fm.status === 'blocked' ? syncHeader(waitFields(setField(raw, 'status', 'building'), 'blocked', 'building', now.getTime())) : raw));
   else if (resumeAt !== null) noteInTicket(at, t, `- speck (${when}) I'll resume ${id} at ${resumeClock(resumeAt, now.getTime())}: ${resumeWhy(why)} Its instruction: ${text}`, `${foremanSubject(id)} ${action}`); // 0625
-  else noteInTicket(at, t, `- speck (${when}) ${checked ? did.replace(/\.$/, '') : did}.${checked} Why: ${why}`, `${foremanSubject(id)} ${action}`);
+  else noteInTicket(at, t, `- speck (${when}) ${checked ? did.replace(/\.$/, '') : did}.${checked}${askNoted(askGiven)} Why: ${why}`, `${foremanSubject(id)} ${action}`);
   // 0567: a decide keeps what its resume checks the ticket against: its commit, its build's session and its status now. 0618: so does a resume.
   const decided = going || action === 'resume' ? { status: going && t.fm.status === 'blocked' ? 'building' : t.fm.status, head: sh('git', ['rev-parse', 'HEAD'], { cwd: at }).stdout.trim(), session: readObject(path.join(runs, `${id}.json`))?.session } : {};
   if (going) { // 0589: a run record that can't be saved loses only the call's question and other options, as the choice stands
     const file = path.join(runs, `${id}.json`), facts = t.fm.status === 'blocked' ? questionFacts(contentLines(t.sections['blocked question'])) : {}; // any other ticket's section is an old question
     try { saveRecord(file, withCall(runs, id, readObject(file), callOf(facts, text, now))); } catch { /* the Notes still list it */ }
   }
-  const entry = { run: token, id, action, text, why, at: now.toISOString(), status: t.fm.status, ...decided, ...(going ? { watch: fixingOf(cfg) } : {}), ...(fixId ? { fix_id: fixId } : {}), ...(resumeAt !== null ? { resume_at: new Date(resumeAt).toISOString() } : {}) };
+  const entry = { run: token, id, action, text, why, at: now.toISOString(), status: t.fm.status, ...decided, ...(going ? { watch: fixingOf(cfg) } : {}), ...(fixId ? { fix_id: fixId } : {}), ...(resumeAt !== null ? { resume_at: new Date(resumeAt).toISOString() } : {}), ...(action === 'ask' ? { ...askGiven, what: s.running.what, log: s.running.log, head: refsOf(repo, cfg, id).head, session: readObject(path.join(runs, `${id}.json`))?.session } : {}) }; // 0828: and what the director is given, and checks it against
   fs.appendFileSync(path.join(runs, DID), `${JSON.stringify(entry)}\n`);
   return {
     resume: resumeAt !== null ? `Noted in ${id}'s Notes. speck run resumes its build at ${resumeClock(resumeAt, now.getTime())} with your instruction, unless the ticket has moved on by then. Stop here.` : `Noted in ${id}'s Notes. speck run resumes its build with your instruction once you've ended. Stop here.`,

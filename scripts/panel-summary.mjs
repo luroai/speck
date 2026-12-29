@@ -5,6 +5,7 @@ import { buildTimes, LAST_SHIPPED } from './long-build.mjs';
 import { questionsForYou, stoppedForYou } from './foreman.mjs';
 import { questionFactsOf } from './owner-questions.mjs'; // 0810
 import { projectLine, stationOf } from './panel-line.mjs';
+import { isDirectorsAsk } from './watch-ask.mjs'; // 0828
 import { autoShipFailed, carriedOn } from './carried-on.mjs'; // 0781
 
 const WEEK_MS = 7 * 864e5;
@@ -15,10 +16,11 @@ const shipping = t => !!t.ship && typeof t.ship === 'object' && t.ship.running =
 
 // Whether an approved ticket is waiting for you at Ship, as the page's model has it (to_ship, or a ship_hint on one whose
 // auto-ship didn't finish). Nothing ships one auto_ship doesn't cover, or any while speck run is off.
-function atShip(t, tickets, runOn) {
+function atShip(t, tickets, runOn, agent) {
   if (t.status !== 'approved' || shipping(t)) return false;
   // 0709: one built on a ticket that hasn't shipped (ships_after) waits for that one, not for you.
   if (runOn && t.director_ship?.will === true) return false; // 0830: the director's and a second agent's to decide
+  if (runOn && isDirectorsAsk(agent, t.id)) return false; // 0828: nor while the director is to answer speck's question about it
   if (!autoShipFailed(t)) return !(typeof t.ships_after === 'string' && t.ships_after) && (t.auto_ship !== true || !runOn);
   // Unless speck run carries it on: handed back to its build since, which is at work on it or has other tickets on their way.
   return carriedOn(t, tickets, runOn) === null;
@@ -39,7 +41,7 @@ export function projectSummary({ board, foreman, run, now = Date.now(), facts = 
   const questions = questionsForYou(blocked, f.fixing).map(b => ({ id: String(b.id), title: text(b.title), why: 'question', detail: text(b.question) }));
   const manager = list(f.agent && f.agent.asks).filter(a => a && byId.has(String(a.id)) && !blocked.some(b => String(b.id) === String(a.id)))
     .map(a => ({ id: String(a.id), title: text(byId.get(String(a.id)).title), why: 'manager', detail: text(a.question) }));
-  const ship = tickets.filter(t => atShip(t, tickets, runOn)).map(t => ({ id: String(t.id), title: text(t.title), why: t.risk === 'high' ? 'high_risk' : 'ship', detail: '' }));
+  const ship = tickets.filter(t => atShip(t, tickets, runOn, f.agent)).map(t => ({ id: String(t.id), title: text(t.title), why: t.risk === 'high' ? 'high_risk' : 'ship', detail: '' }));
   const asks = list(f.agent && f.agent.asks).filter(a => a && typeof a === 'object').map(a => String(a.id));
   const stopped = tickets.filter(t => stoppedForYou(t, { on: runOn, fixing: f.fixing, agent: f.agent }) && !asks.includes(String(t.id)))
     .map(t => ({ id: String(t.id), title: text(t.title), why: 'stopped', detail: '' }));
@@ -66,15 +68,15 @@ export function projectSummary({ board, foreman, run, now = Date.now(), facts = 
     shipped_week: tickets.filter(t => t.status === 'done' && !shipping(t) && time(t.finished) !== null && time(t.finished) >= since).length,
     spent_week_usd: spent.total_cost_usd, spent_week_unknown: spent.total_cost_unknown.length > 0,
     build_minutes: buildTimes(tickets.filter(t => !shipping(t))).slice(0, LAST_SHIPPED).map(x => x.minutes), // 0596: each build's, so the bridge can take one median over every project
-    line: lineOf({ board, facts, tickets, runOn }),
+    line: lineOf({ board, facts, tickets, runOn, agent: f.agent }),
   };
 }
 
 // 0764: the line, with the tickets at Ship, or null should it fail, so the rest of the summary still reaches the bridge.
-function lineOf({ board, facts, tickets, runOn }) {
+function lineOf({ board, facts, tickets, runOn, agent }) {
   try {
     return { ...projectLine({ board, facts }), ship: tickets.filter(t => shipping(t) || (t.status === 'approved' && !stationOf(t)))
-      .map(t => ({ id: String(t.id), title: text(t.title), yours: atShip(t, tickets, runOn), shipping: shipping(t) })) };
+      .map(t => ({ id: String(t.id), title: text(t.title), yours: atShip(t, tickets, runOn, agent), shipping: shipping(t) })) };
   } catch { return null; }
 }
 

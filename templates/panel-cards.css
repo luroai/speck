@@ -267,6 +267,7 @@
   #shipped .unpushed-said { margin-top: 2px; font-size: 12px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
   /* 0318: the Foreman's question, with an Answer box and Answer and Dismiss buttons, on its ticket's card and in its detail */
   .foreman-ask { margin: 6px 0 6px; white-space: normal; }
+  .foreman-ask .ask-fact { margin: 4px 0 0; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
   .foreman-ask .ask-answer { display: block; box-sizing: border-box; width: 100%; min-height: 3em; margin: 4px 0 0; padding: 4px 6px; font: inherit; font-size: 14px; color: var(--text); background: var(--input); border: 1px solid var(--line); resize: vertical; }
   .foreman-ask .ask-buttons { display: flex; gap: 8px; margin: 6px 0 0; }
   .foreman-ask .ask-reply { box-sizing: border-box; min-height: 44px; padding: 0 16px; font: inherit; font-family: var(--font-ui); font-size: 14px; font-weight: 500; line-height: 20px; color: var(--text); background: none; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
