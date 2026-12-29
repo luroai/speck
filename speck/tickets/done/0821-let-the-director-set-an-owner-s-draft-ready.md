@@ -1,7 +1,7 @@
 ---
 id: "0821"
 title: "Let the director set an owner's draft ready"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -23,11 +23,12 @@ started: "2026-12-29T15:16:59.581Z"
 waited_seconds: 9221
 blocked_at: ""
 approved: "2026-12-29T19:28:19.727Z"
+finished: "2026-12-29T20:07:22.335Z"
 
 ---
 # 0821 · Let the director set an owner's draft ready
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 When an initiative has no standing approval, every draft its owner writes waits for you to set it ready, even with the director on. The work stops until you look.
