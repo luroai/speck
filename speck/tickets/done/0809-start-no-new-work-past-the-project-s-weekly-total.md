@@ -1,7 +1,7 @@
 ---
 id: "0809"
 title: "Start no new work past the project's weekly total"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: []                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T06:04:49.403Z"
 approved: "2026-12-29T06:21:30.418Z"
+finished: "2026-12-29T06:47:56.130Z"
 
 ---
 # 0809 · Start no new work past the project's weekly total
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 The director's page says the most the whole project may cost in any seven days, but nothing holds the project to it. Each initiative has a cap of its own, and those can add up to more than the total. Work outside any initiative has no cap at all.
