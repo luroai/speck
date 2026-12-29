@@ -1,7 +1,7 @@
 ---
 id: "0809"
 title: "Start no new work past the project's weekly total"                # one outcome, no "and"
-status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -19,11 +19,12 @@ reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low 
 source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-29
+started: "2026-12-29T06:04:49.403Z"
 
 ---
 # 0809 · Start no new work past the project's weekly total
 
-**Status:** 📋 ready
+**Status:** 🔨 building
 
 ## Problem
 The director's page says the most the whole project may cost in any seven days, but nothing holds the project to it. Each initiative has a cap of its own, and those can add up to more than the total. Work outside any initiative has no cap at all.
