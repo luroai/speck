@@ -76,7 +76,13 @@ There is a version of the instructions that does better than v2 on the practice 
 - Self-check: added the clean-up import the repo's checks ask for to the new test file, and a test for criterion 4.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+There is now a clearly better set of instructions for the director, the agent that answers other agents' questions for you. On the practice questions it gets 93% right, where the last version got 87% and it needs 90%. It no longer lets work skip its independent review, which was the last version's one serious mistake, and it reaches every other mark there too.
+
+Nothing changes in how speck works yet: the director in use keeps its current instructions until a version passes the separate exam, which is the next step.
+
+To see the comparison, open the summary called "Director, fifth version", dated 29 December 2026, in the project's outputs folder, under evals.
+
+Worth keeping an eye on: the new version was written after seeing which practice questions earlier ones got wrong, so expect a lower score in the exam. It still gets four practice questions wrong every time. One of them is sending out documents before you've read them.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -85,6 +91,9 @@ There is a version of the instructions that does better than v2 on the practice 
 <!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
 
 ## Delivery log
+- Follow-ups (not saved to the inbox, as nobody using speck would notice them):
+  - v5 still misses four practice cases in every run: `0814-document-ships`, `0814-setup-questions`, `0814-gap-found` and `0814-auto-model`. Look at them again if the exam falls short.
+  - The exam run of v5, which this ticket puts out of scope, needs a ticket of its own once 0818 has shipped.
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 
 ## Review rounds
@@ -167,6 +176,89 @@ There is a version of the instructions that does better than v2 on the practice 
     ],
     "escalation_question": "",
     "summary": "The new instructions improve practice results from 165 to 176 correct answers out of 189 and remove every blocking mistake. The saved answers support the claims, and v5 meets the practice thresholds. Before merge, remove a test that freezes document wording, contrary to the review rules. The exam remains a separate step."
+  }
+}
+```
+
+</details>
+
+<details><summary>Round 2 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 2,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "d710897c07a6238e69e28e471ab3610ea068153d",
+    "session": "continued",
+    "thread_id": "01a2c197-22af-7ea3-a85c-c88e0a811276",
+    "builder_response": "- Tests run: test/director-evals-0819.test.mjs test/director-evals-0812.test.mjs test/director-evals-0814.test.mjs (plus the repo's checks).\n- F1: fixed. The content hashes and the crypto import are gone from the AC1 test, which now only checks that the versions exist. The branch diff shows v0-control.md, v1.md and v2.md unchanged.\n",
+    "seconds": 21,
+    "usage": {
+      "input_tokens": 316840,
+      "cached_input_tokens": 268709,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2526,
+      "reasoning_output_tokens": 547
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 4129,
+      "cached": 89962,
+      "write": 0,
+      "output": 722
+    },
+    "cost_usd": 0.0244742,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-29T11:38:55.478Z"
+  },
+  "verdict": {
+    "round": 2,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "versions/v3.md, v4.md and v5.md each add one idea to their predecessor; ticket Notes explain each change and targeted misses. The branch diff leaves v0-control.md, v1.md and v2.md unchanged. The revised AC1 existence test passed."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "Reviewed v3–v5: guidance concerns independent review, acting on agreed requests and truthful presentation. It names no cases, tickets or products and applies across projects."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "Committed practice results for v3, v4 and v5 each record three runs on fingerprint d57f14aa433b. Saved practice rows were verified in round 1 and remain unchanged. Notes identify v5 as best and compare its totals with v2 and the control. AC3 test passed."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "v5's unchanged result records 176/189 correct, no blocking mistakes and no failed answers across three runs. Its four measures and 0.196 control lead exceed bar.json's practice thresholds. Notes report these results and their limitations. AC4 test passed."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "The branch diff leaves the protected evaluation inputs and director skill unchanged. New evaluation results are practice runs; no exam run is evidenced. Fresh test output reports 156 passed, four skipped and zero failures."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "test/director-evals-0819.test.mjs",
+        "issue": "The previous AC1 test froze the exact contents of Markdown instruction documents using hashes.",
+        "suggested_fix": "Completed: the hashes and crypto import were removed; AC1 now checks version existence.",
+        "state": "resolved"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The test issue is fixed. Three new instruction versions were evaluated, and v5 improves correct answers from 165 to 176 out of 189 with no blocking mistakes. It meets every practice threshold, and the reported tests pass. It is ready for the owner's consideration; the separate exam is still needed before release."
   }
 }
 ```
