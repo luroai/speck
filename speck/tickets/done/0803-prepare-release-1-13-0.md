@@ -1,7 +1,7 @@
 ---
 id: "0803"
 title: "Prepare release 1.13.0"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -22,11 +22,12 @@ created: 2026-12-28
 built_on: "0802"
 started: "2026-12-28T23:22:10.732Z"
 approved: "2026-12-29T00:14:40.216Z"
+finished: "2026-12-29T00:56:33.887Z"
 
 ---
 # 0803 · Prepare release 1.13.0
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 Since 1.12.0, five tickets change what people see and set in speck: the full suite can keep to set hours, private words can apply to only some projects, `watch: decide` settles more low-risk questions itself, and `speck status` stops asking for ships speck is already handling. Until there's a release, anyone updating speck still gets 1.12.0.
