@@ -19,7 +19,7 @@ reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low 
 source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-29
-cancel_reason: "The user cancelled it on 29 December: too few of their past decisions fit to make an exam. That was recorded only on the ticket's own branch until now."
+cancel_reason: "The user decided against it (2026-12-29): they nearly always take the recommendation, so an exam made of decisions where they didn't would test the wrong thing. The bar's lead over the control is to be dropped instead."
 cancelled: 2026-12-29
 
 ---
