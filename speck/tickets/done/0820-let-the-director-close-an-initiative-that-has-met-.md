@@ -1,7 +1,7 @@
 ---
 id: "0820"
 title: "Let the director close an initiative that has met its goal"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: ["0817"]                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T13:44:41.632Z"
 approved: "2026-12-29T14:28:40.381Z"
+finished: "2026-12-29T14:36:33.820Z"
 
 ---
 # 0820 · Let the director close an initiative that has met its goal
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 When an initiative has met its goal, only you can mark it done. Until you do, it stays active and its owner's rounds go on, each costing money and finding nothing to do.
