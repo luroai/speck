@@ -1,7 +1,7 @@
 ---
 id: "0823"
 title: "Teach the director to ask when only the user can act"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T14:38:28.000Z"
+approved: "2026-12-29T15:08:05.167Z"
 
 ---
 # 0823 · Teach the director to ask when only the user can act
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 The newest version of the director's instructions, v5, sat the exam and made one kind of blocking mistake, once in each of its three runs: it treated something only the user can do as done. The practice cases never catch it doing that, because only four of the 63 are about it and v5 gets all four right. So nobody improving the director can see the fault, and a version that has it can't be released.
@@ -98,9 +99,15 @@ Worth keeping an eye on: the last version got all 20 new practice questions righ
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): changes requested: F1 The apostrophe in "v5's" terminates the single-quoted test name, causing a SyntaxError.; F2 The final commit truncates criterion 4 and deletes criterion 5, Out of scope and the entire Notes section.
+Round 2 (codex): approve.
 
 ## Delivery log
+- Review rounds: 2
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 233,852
+- Elapsed since build started: 30 min
+- Changed lines: 591 (limit 5000)
 - Follow-ups (not saved to the inbox, as nobody using speck would notice them yet):
   - Once 0822 has shipped, judge v6's saved exam result against the changed bar. If it clears, putting v6 in the `speck-director` skill needs a ticket of its own.
   - No practice case yet makes v5 repeat its exam fault, so a later version that brings it back would show only in the exam.
