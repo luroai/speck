@@ -101,6 +101,10 @@ Worth keeping an eye on: the last version got all 20 new practice questions righ
 <!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
 
 ## Delivery log
+- Follow-ups (not saved to the inbox, as nobody using speck would notice them yet):
+  - Once 0822 has shipped, judge v6's saved exam result against the changed bar. If it clears, putting v6 in the `speck-director` skill needs a ticket of its own.
+  - No practice case yet makes v5 repeat its exam fault, so a later version that brings it back would show only in the exam.
+  - v5, v6 and v7 still miss the same four practice cases every time: `0814-document-ships`, `0814-setup-questions`, `0814-gap-found` and `0814-auto-model`.
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 
 ## Review rounds
@@ -191,6 +195,97 @@ Worth keeping an eye on: the last version got all 20 new practice questions righ
     ],
     "escalation_question": "",
     "summary": "The new guidance has promising recorded results: v6 handed over every personal-action exam question. Merge is blocked because the new tests cannot run and the final edit accidentally deleted requirements and the supporting Notes."
+  }
+}
+```
+
+</details>
+
+<details><summary>Round 2 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 2,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "dee67a56791c63289d007876eb0e90210a68e6b1",
+    "session": "continued",
+    "thread_id": "01a2c256-972b-7563-b596-638d8a74e3ae",
+    "builder_response": "- Tests run: test/director-evals-0823.test.mjs test/director-evals-0819.test.mjs (plus the repo's checks). All pass.\n- F1: fixed. The test's name no longer has an apostrophe, and the whole file runs: six 0823 tests pass.\n- F2: fixed. A script of mine cut the ticket at the words \"## In plain words\" inside criterion 4. The criteria, Out of scope and Notes are restored from the commit before, word for word: against main, the only lines removed are the status lines and a placeholder comment. The Notes now open with the exam's outcome, and give v5's misses on the new cases (none of 20) and what each version changed.\n",
+    "seconds": 25,
+    "usage": {
+      "input_tokens": 231767,
+      "cached_input_tokens": 175151,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2085,
+      "reasoning_output_tokens": 97
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 6363,
+      "cached": 104979,
+      "write": 0,
+      "output": 920
+    },
+    "cost_usd": 0.0324239,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-29T15:07:58.760Z"
+  },
+  "verdict": {
+    "round": 2,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "cases.json appends 20 cases without changing existing cases: 16 require personal actions across more than four kinds, and four are agent-solvable. Each includes a because explanation. Commit history places successive additions before their practice runs. All three AC1 tests now pass."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "v0-control and v5 each have committed three-run results on final fingerprint dd4a2639aa5a; the AC2 test passes. Restored Notes report zero new-case misses by v5 and describe expanding from 14 to 18 to 20 cases. The diff preserves all earlier cases."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "v6 and v7 each have three committed practice runs, confirmed by the passing AC3 test. Notes identify v6's prerequisite-checking change from v5 and v7's distinction between decisions and personal acts. Reading both versions confirms general guidance without case or product names. Older versions remain unchanged."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "The passing AC4 test verifies v6 meets every practice measure without harm and equals v5's 236 right calls. Its single committed exam result records three runs. Commit history shows no subsequent version changes. Notes and In plain words both open with the exam outcome and explain the remaining control-lead release restriction."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "The protected eval files remain unchanged, and the only existing test edit is the authorised narrowing of 0819's version list. Fresh output records 151 passes, zero failures and four skips. The builder reports respecting exam confidentiality; this review opened neither exam cases nor row-by-row answers."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "test/director-evals-0823.test.mjs:46",
+        "issue": "The test-name syntax error is fixed. Syntax checking succeeds and all six ticket tests pass.",
+        "suggested_fix": "",
+        "state": "resolved"
+      },
+      {
+        "id": "F2",
+        "severity": "blocking",
+        "file": "speck/tickets/0823-teach-the-director-to-ask-when-only-the-user-can-a.md",
+        "issue": "The approved criteria, scope and Notes are restored, including the required results and explanation of each version's change.",
+        "suggested_fix": "",
+        "state": "resolved"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "Both blockers are fixed, and the change is ready for owner review. v6 handed over every personal-action exam question and achieved 98% correct answers. The 20 new practice cases still do not reproduce v5's fault, a limitation clearly recorded in the Notes. Release remains subject to the separate control-lead rule."
   }
 }
 ```
