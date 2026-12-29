@@ -47,18 +47,16 @@ test('0806 AC1: speck config show lists director with an explanation, off when i
   assert.equal(parseConfig(fs.readFileSync(path.join(ROOT, 'templates', 'config.yml'), 'utf8')).director, 'off');
 });
 
-test('0806 AC2: turning it on makes the page from a template with a blank weekly_total, two sections with hints and who can read it', () => {
+test('0806 AC2: turning it on makes the page from a template with a blank weekly_total and two sections with only hints', () => {
   const r = repo();
   assert.match(ok(r.user('config', 'set', 'director', 'on')), /speck\/director\.md/);
   const text = fs.readFileSync(r.file, 'utf8'), { fm, sections } = parseTicket(text);
   assert.equal(fm.weekly_total, '');
-  assert.match(text, /^weekly_total:.*US dollars.*seven days/m);
+  assert.match(text, /^weekly_total: ""\s+# \S/m, 'with a hint beside it');
   for (const s of ['priorities', 'never']) {
     assert.match(sections[s].join('\n'), /<!--[\s\S]*\w[\s\S]*-->/, `${s} has a hint`);
     assert.equal(sectionText(sections[s]), null, `${s} has nothing else`);
   }
-  assert.match(text, /committed/);
-  assert.match(text, /anyone who can read the repository can read (it|this page)/i);
 });
 
 test('0806 AC2: a page that is there is never changed, and turning it off makes none', () => {
@@ -118,8 +116,12 @@ test('0806 AC3: speck director names each thing wrong with the page', () => {
     r.commit(page({ total }));
     assert.match(ok(r.user('director')), /weekly_total isn't a number above 0/, total);
   }
-  r.commit(page({ total: '12.50' }));
-  assert.doesNotMatch(ok(r.user('director')), /weekly_total isn't/);
+  for (const [total, shown] of [['12.50', '$12.50'], ['0.001', '$0.001'], ['1000000001', '$1000000001']]) {
+    r.commit(page({ total }));
+    const said = ok(r.user('director'));
+    assert.doesNotMatch(said, /weekly_total isn't/, total);
+    assert.ok(said.includes(`Weekly total: ${shown} `), total);
+  }
   r.commit(page({ priorities: '<!-- a hint -->', never: '-' }));
   let out = ok(r.user('director'));
   assert.match(out, /## Priorities has nothing/);

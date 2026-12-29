@@ -5,7 +5,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { SpeckError, TEMPLATES, findRepoRoot, loadConfig, parseYaml, sh } from './core.mjs';
-import { moneyOf } from './initiative-settings.mjs';
 import { notTheUser } from './owner-ready.mjs';
 
 export const DIRECTOR = Object.freeze(['off', 'on']);
@@ -33,6 +32,12 @@ function checkoutPage(repo) {
   try { return lf(fs.readFileSync(path.join(repo, DIRECTOR_PAGE), 'utf8')); } catch { return null; }
 }
 
+// A weekly total as written: any number above 0, or null.
+function totalOf(v) {
+  const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN;
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
 // What a page's `text` says: { weekly_total, priorities, never, problems }, each null when it isn't there to read.
 // Comments are taken out first, as they're hidden when the page is read, and a section written twice has both parts.
 export function readPage(text) {
@@ -43,7 +48,7 @@ export function readPage(text) {
     const heading = line.match(/^##\s+(.+?)\s*$/)?.[1].toLowerCase();
     if (heading) { current = heading; if (!found.has(current)) found.set(current, []); } else if (current) found.get(current).push(line);
   }
-  const total = moneyOf(parseYaml(head).weekly_total), weekly_total = total > 0 ? total : null;
+  const weekly_total = totalOf(parseYaml(head).weekly_total);
   if (weekly_total === null) problems.push('weekly_total isn\'t a number above 0');
   const [priorities, never] = SECTIONS.map(name => {
     const lines = found.get(name.toLowerCase()), said = lines?.join('\n').trim() ?? '';
@@ -91,7 +96,7 @@ export function setDirector(repo, value, write, env = process.env) {
 }
 
 const indent = text => (text === null ? '  (nothing)' : text.split('\n').map(l => (l.trim() ? `  ${l}` : '')).join('\n'));
-const money = n => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
+const money = n => `$${!Number.isInteger(n) && Number(n.toFixed(2)) === n ? n.toFixed(2) : n}`;
 
 // speck director: whether it's on, what the page says and what's wrong with it.
 export function cmdDirector(args) {

@@ -1,7 +1,7 @@
 ---
 id: "0806"
 title: Let a project turn on a director guided by a page you write                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -24,7 +24,7 @@ started: "2026-12-29T05:46:12.702Z"
 ---
 # 0806 · Let a project turn on a director guided by a page you write
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 An initiative's owner decides only within its own initiative, so anything wider waits for the user, who almost always says yes. Before one agent can make those decisions, a project needs a way to turn it on, and a place where the user writes what they want, what it may spend and what must never happen.
@@ -67,3 +67,97 @@ A project can turn on a director and give it a page saying what the user wants.
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · changes_requested</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "b1c0b069a580da95b7b90e1dd2871b56be8672ad",
+    "session": "fresh",
+    "thread_id": "01a2c05d-2658-7ed3-ab4f-81a966ca7fce",
+    "builder_response": "- Tests run: test/director-0806.test.mjs, with `speck test --related`, which also ran commands.checks and every test file naming a file this branch changed. 3911 passed, 0 failed, 5 skipped.\n- `director` is shown in `speck config show` only, as `full_suite_hours` and the app settings are, so the panel's Settings view is unchanged.\n- The config comment, the setting's explanation and the brief say the director decides nothing yet, because 0807 brings the agent.\n",
+    "seconds": 34,
+    "usage": {
+      "input_tokens": 106375,
+      "cached_input_tokens": 66049,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1167,
+      "reasoning_output_tokens": 165
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 40326,
+      "cached": 66049,
+      "write": 0,
+      "output": 1167
+    },
+    "cost_usd": 0.0989269,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-29T05:54:53.575Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "changes_requested",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "config.mjs validates off/on and routes changes through setDirector; directorRow supplies the default and explanation. The AC1 tests passed."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "setDirector preserves existing pages and creates templates/director.md exclusively when absent. The template contains the required fields, hints and visibility warning. The AC2 tests passed."
+      },
+      {
+        "id": 3,
+        "status": "fail",
+        "evidence": "The AC3 tests cover output, committed base-branch content, checkout differences and status warnings. However, readPage uses moneyOf, which rejects numbers above 1e9 despite the criterion requiring only a number above zero. A direct readPage check with 1000000001 reproduced the incorrect warning."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "setDirector uses the existing notTheUser check before creating or writing files. The AC4 test exercises all three agent environments, both repository flag forms and turning off."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "The brief's director section and command row document the required names and user-only activation. The AC5 test checks the names; the reported test run had 3911 passes and no failures."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "test/director-0806.test.mjs:61",
+        "issue": "The new template test asserts a specific prose phrase about repository visibility. This is an exact-wording test of a document, which the review rules explicitly prohibit. An equivalent rewrite of the warning would fail it.",
+        "suggested_fix": "Remove the prose-wording assertion and verify the warning by review. Retain structural tests for frontmatter, section names and hints.",
+        "state": "open"
+      },
+      {
+        "id": "F2",
+        "severity": "blocking",
+        "file": "scripts/director.mjs:46",
+        "issue": "Reusing moneyOf introduces an undocumented maximum of one billion dollars. A weekly_total of 1000000001 is a positive number but is reported as not a number above zero, causing an incorrect status warning.",
+        "suggested_fix": "Validate weekly_total as a finite positive number without the initiative helper's upper limit, and add a regression test for a positive value above that limit.",
+        "state": "open"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The setting, template, committed-page reading and user-only activation are implemented and covered by passing tests. Two fixes are needed: remove a test tied to the template's exact prose, and stop rejecting valid positive weekly totals above an undocumented limit."
+  }
+}
+```
+
+</details>
