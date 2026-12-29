@@ -48,6 +48,7 @@ A fresh clone of speck has everything needed to test a version of the director.
 - Asked for by the user on 2026-12-29. The cases were retold about an invented travel guide, or come from this repository's own tickets, and `outputs/director-public/` is the only folder to copy from. Leave out its `results/rows/` and `exam/rows/`.
 - The initiative's measure command changes with `speck initiative set`, not by hand. It must be the new path once this ships.
 - The exam being in the repository means only the instruction keeps the owner from reading it, as was already so in `outputs/`.
+- Failing before this build: none
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
