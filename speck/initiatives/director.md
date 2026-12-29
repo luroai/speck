@@ -5,7 +5,7 @@ status: active           # active | done | dropped
 type: goal               # goal: it has an end | standing: work that goes on with no end
 created: 2026-12-29
 measure:
-  command: node outputs/director-evals/measure.mjs
+  command: node evals/director/measure.mjs
   direction: up
   target: 90
   unit: '%'
