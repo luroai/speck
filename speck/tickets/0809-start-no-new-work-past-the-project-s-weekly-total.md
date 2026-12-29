@@ -59,7 +59,11 @@ While the director is on, speck starts no new work once the project has cost its
 - Self-check: a build whose cost `speck spend --backfill` has found no longer counts as unknown; `speck owner budget`, a round's brief and an owner's waiting round also say when the total holds, so none of them says work can start when it can't.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+The weekly total you write on the director's page now does something. While the director is on, once the whole project has cost that much in the last seven days, speck starts no new builds and no owner's rounds, and an initiative's owner can't set tickets ready. Work already being built carries on, and approved tickets still ship. New work starts again by itself once enough of the cost is over seven days old.
+
+To see it, run `speck director`: it now shows what the project has cost beside the total. While work is held, `speck status` and each waiting ticket say what it has cost, what the total is and when work can start again.
+
+Worth keeping an eye on: work already under way still adds to the cost, so a week can end somewhat over the total. Only costs speck knows count, and `speck director` says "at least" when some aren't known. Nothing changes for a project with the director off.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -69,6 +73,8 @@ While the director is on, speck starts no new work once the project has cost its
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+Follow-ups (none saved to the inbox):
+- Known limit: when a ticket is built again, its run record keeps only the earlier builds that reported any spend, so an earlier build that left no usage at all isn't shown as an unknown cost.
 
 ## Review rounds
 <!-- Written by speck after each review round. Don't edit it by hand. -->
@@ -158,6 +164,97 @@ While the director is on, speck starts no new work once the project has cost its
     ],
     "escalation_question": "",
     "summary": "The weekly spending hold works across the main scheduling paths, and the supplied tests report no failures. Two fixes are needed: some builds with unknown costs are presented as fully accounted for, and one test depends on the brief's exact wording."
+  }
+}
+```
+
+</details>
+
+<details><summary>Round 2 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 2,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "802c05f3c4e691c97c0710a6fc6d7df819fe2a8c",
+    "session": "continued",
+    "thread_id": "01a2c074-260a-77a1-86d0-768e0d295ac6",
+    "builder_response": "- Tests run: test/weekly-total-0809.test.mjs (with the project's `commands.checks` files, which every `speck test --files` runs)\n- F1: fixed. Removed the test of the brief's wording. The behavioural tests of the hold stay.\n- F2: fixed. `costsOf` in scripts/weekly-total.mjs now takes any dated part with no known cost as unknown, whatever its tokens, and a build whose record has neither a cost nor tokens too, still leaving out one `speck spend --backfill` has found. Tests added for a latest build with zero tokens, one with nothing in its spend, and an earlier build with zero tokens.\n",
+    "seconds": 26,
+    "usage": {
+      "input_tokens": 562586,
+      "cached_input_tokens": 485888,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2251,
+      "reasoning_output_tokens": 156
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 6376,
+      "cached": 143521,
+      "write": 0,
+      "output": 755
+    },
+    "cost_usd": 0.0346541,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-29T06:21:22.818Z"
+  },
+  "verdict": {
+    "round": 2,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "weekly-total.mjs costsOf combines spendParts with saved owner rounds; projectWeek applies the seven-day window. Passing AC1 tests cover ticket costs, worktree reviews, deduplication, inactive or removed initiatives and director output."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "run.mjs ownWait checks the budget_wait supplied by statusData; ownerQueue and ownerReady check projectHold. Passing AC2 tests cover ready tickets regardless of priority, owner rounds, unchanged drafts on refusal and resuming an existing build. Approved tickets remain outside the hold."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "projectHold supplies cost, total and clearance time to status waits, directorLines, ownerReady and totalWatch. Passing AC3 tests cover the messages and automatic scheduling when the hold lifts."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "projectHold checks directorOn and the committed page's positive weekly_total independently of other page problems. Passing AC4 tests cover disabled or invalid totals, uncommitted changes and combined initiative/project reasons."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "costsOf now retains unknown costs with zero tokens and adds a fallback for a latest build with no recorded spend. projectWeek sums only known costs, and weekCost adds 'at least'. The expanded AC5 test passes, including latest and earlier zero-token builds. The supplied round reports 154 passed, zero failed and four skipped."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "test/weekly-total-0809.test.mjs",
+        "issue": "The previous test asserted the brief's exact prose wording.",
+        "suggested_fix": "Remove the wording assertion and retain behavioural enforcement tests.",
+        "state": "resolved"
+      },
+      {
+        "id": "F2",
+        "severity": "blocking",
+        "file": "scripts/weekly-total.mjs:34",
+        "issue": "The previous implementation omitted unknown build costs when a builder object existed without positive tokens.",
+        "suggested_fix": "Retain unknown dated spend regardless of token count and cover builds with empty spend records.",
+        "state": "resolved"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "Both requested fixes are complete. The weekly total holds new builds and owner rounds, explains when work can resume, and allows existing builds and shipping to continue. Unknown costs are now labelled correctly. All supplied checks pass."
   }
 }
 ```
