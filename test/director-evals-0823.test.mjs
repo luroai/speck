@@ -16,7 +16,7 @@ const NEW = ['v6', 'v7', 'v8'].filter(v => fs.existsSync(path.join(EVALS, 'versi
 const results = (v, set) => fs.readdirSync(path.join(EVALS, 'results')).filter(f => f.startsWith(`${v}-${set}-`))
   .map(f => json(`results/${f}`)).filter(r => !r.failed);
 // The practice cases as this ticket left them, by run.mjs's fingerprint, so a later change to the cases leaves this true.
-const CASES = 'FINGERPRINT';
+const CASES = 'dd4a2639aa5a';
 const practice = v => results(v, 'practice').filter(r => r.exam === CASES);
 
 test('0823 AC1: 12 to 20 cases are new: at least 8 only the user can settle, and at least 4 an agent can', () => {
