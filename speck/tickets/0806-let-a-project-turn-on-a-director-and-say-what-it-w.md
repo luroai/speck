@@ -1,7 +1,7 @@
 ---
 id: "0806"
 title: Let a project turn on a director guided by a page you write                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T05:46:12.702Z"
+approved: "2026-12-29T05:56:18.183Z"
 
 ---
 # 0806 · Let a project turn on a director guided by a page you write
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 An initiative's owner decides only within its own initiative, so anything wider waits for the user, who almost always says yes. Before one agent can make those decisions, a project needs a way to turn it on, and a place where the user writes what they want, what it may spend and what must never happen.
@@ -67,9 +68,15 @@ The director makes no decisions yet, and nothing enforces the weekly total: both
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): changes requested: F1 The new template test asserts a specific prose phrase about repository visibility.; F2 Reusing moneyOf introduces an undocumented maximum of one billion dollars.
+Round 2 (codex): approve.
 
 ## Delivery log
+- Review rounds: 2
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 199,336
+- Elapsed since build started: 10 min
+- Changed lines: 161 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 - Follow-ups: none.
 
