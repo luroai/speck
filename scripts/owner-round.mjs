@@ -62,7 +62,7 @@ export function ownerBrief(at, it, since, agent = 'claude', questions = forRound
     ...(it.owner?.ready ? [`- ${cli} owner ready <ticket>   set a draft you wrote ready: the user has given this initiative a standing approval (owner.ready on)${[it.owner.max_open !== null ? `, with at most ${it.owner.max_open} of its tickets ready or being built at once` : '', it.owner.max_per_week !== null ? `, at most ${it.owner.max_per_week} set ready in seven days` : ''].join('')}`] : []),
     `- ${cli} owner budget   see what's left of its budget again`,
     // 0810
-    `- ${cli} owner ask "<question>" --recommended="<option>" --options="<another>; <another>" --why="<why>" [--sets="<setting>=<value>"] [--needs-person]   ask the user for a decision that's outside what you may do and that your work waits on. They answer it with speck owner answer, and your next round starts with the answer. --sets names a limit of this initiative the recommended option raises (budget.weekly_cost, owner.max_open or owner.max_per_week), which speck raises if the project's director chooses it`,
+    `- ${cli} owner ask "<question>" --recommended="<option>" --options="<another>; <another>" --why="<why>" [--sets="<setting>=<value>"] [--needs-person]   ask the user for a decision that's outside what you may do and that your work waits on. They answer it with speck owner answer, and your next round starts with the answer. --sets names a limit of this initiative the recommended option raises (budget.weekly_cost, owner.max_open or owner.max_per_week), which speck raises if the project's director chooses it. --sets="status=done" says it marks this initiative done instead, once its goal is met`,
     `- ${cli} owner withdraw <number>   take back a question of yours that's still waiting`,
     `- end with ${cli} initiative note ${it.id} --read="<what you read>" --decided="<what you decided>" [--none="<why you made no tickets>"]`,
     `speck commits your tickets, notes and the round's entry once you end. Never set a ticket ready${it.owner?.ready ? ' any other way' : ' (its standing approval, owner.ready, is off)'}, ship, cancel a ticket you didn't create, answer a blocked question, change the initiative's settings, merge, push or change any code. An answer changes none of that.`,
@@ -179,6 +179,11 @@ export function runRound(repo, id, { say = console.log, providers = null, byYou 
     told = true;
     sleep(2000);
   }
+  try {
+    // 0820: it may have been closed while this waited for another round to finish.
+    const status = readInitiatives(at).find(i => i.id === id)?.status;
+    if (status !== 'active') throw new SpeckError(`initiative "${id}" is ${status || 'without a status'} now, and only an active one has rounds, so none was started.`);
+  } catch (e) { releaseRound(at, token); throw e; }
   try {
     const since = readRounds(at, id)[0]?.started, ideasBefore = changedIdeas(at);
     const questions = forRound(at, id), brief = ownerBrief(at, it, since ? Date.parse(since) : null, it.owner.agent, questions), argv = ownerArgv(cfg, it.owner, brief, known);

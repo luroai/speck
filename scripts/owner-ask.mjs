@@ -8,7 +8,7 @@ import { optionList } from './question-facts.mjs';
 import { changeWaiting, update, waitingQuestions } from './owner-questions.mjs';
 import { withDirector } from './director-asks.mjs'; // 0811
 import { runsOf } from './spend-view.mjs';
-import { setsArg } from './director-raise.mjs'; // 0816
+import { setsArg } from './director-close.mjs'; // 0816, 0820
 
 // How many of an initiative's questions may wait for an answer at once.
 export const MAX_WAITING = 3;
@@ -56,7 +56,7 @@ function ask(repo, args, env, now) {
   if (!flags.why) throw new SpeckError(`Say why you recommend it with --why="<why>", so nothing was saved. ${USAGE.ask}`);
   const others = (optionList(flags.options ?? '') ?? []).filter(o => plain(o) !== plain(flags.recommended));
   if (!others.length) throw new SpeckError(`Give at least one other option with --options="<another>; <another>", so nothing was saved. ${USAGE.ask}`);
-  // 0816: the limit the recommended option raises
+  // 0816: the limit the recommended option raises. 0820: or that it marks the initiative done
   if (args.filter(a => /^--sets(?:=|$)/.test(String(a))).length > 1) throw new SpeckError(`Give --sets once, as a question can change one setting, so nothing was saved. ${USAGE.ask}`);
   const cfg = loadConfig(repo), named = flags.sets === undefined ? null : setsArg(baseCheckout(repo, cfg) ?? repo, cfg, r.initiative, flags.sets);
   const q = update(repo, r.initiative, all => {

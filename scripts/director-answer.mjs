@@ -13,9 +13,10 @@ import { recommendsSplit } from './foreman.mjs';
 import { pidAlive } from './run-switch.mjs';
 import { spaced } from './resume-at.mjs';
 import { baseCheckout, readInitiatives } from './initiatives.mjs'; // 0811
-import { allQuestions, changeWaiting, setsText, update } from './owner-questions.mjs';
+import { allQuestions, changeWaiting, closes, setsText, update } from './owner-questions.mjs';
 import { askKeyOf, askName, askOptions, fullUp, refOf } from './director-asks.mjs';
-import { cantRaise, raiseLimit, sentence } from './director-raise.mjs'; // 0816
+import { sentence } from './director-raise.mjs'; // 0816
+import { cantChange, makeChange } from './director-close.mjs'; // 0820
 import { MAX_ANSWERS, answeredLine, claimAct, directorActs, directorAnswers, dropAct, finishAct, questionOf, readAct, readDirectorState } from './director-board.mjs';
 
 const USAGE = 'Usage: speck director answer <id> "<option>" --why="<why>", or speck director hand-over <id> --why="<why>", <id> being a ticket\'s, or <initiative>#<number> for an owner\'s question. Only the director speck run starts for a question may run these.';
@@ -110,7 +111,8 @@ export function cantAnswerAsk(repo, cfg, it, all, q, now = Date.now()) {
 
 // 0811: does `action` about question `number` of `initiative`, which the run was started for as `key`. An answer is saved
 // with the questions, checked again under their lock, so one the user gave first always stands. 0816: the recommended
-// option of a question that names a limit raises it too, or changes nothing at all.
+// option of a question that names a limit raises it too, or changes nothing at all. 0820: and one that names the
+// initiative's closing marks it done.
 function actOnAsk(repo, cfg, { initiative, number, key, action, said, why, now, claim, drop, finish }) {
   const at = baseCheckout(repo, cfg) ?? repo, name = askName({ initiative, number }), Name = `${name[0].toUpperCase()}${name.slice(1)}`, over = 'Hand it over with speck director hand-over instead.';
   const waiting = all => {
@@ -136,28 +138,30 @@ function actOnAsk(repo, cfg, { initiative, number, key, action, said, why, now, 
   if (!said) throw new SpeckError(`Say which option you choose, so nothing changed. ${USAGE}`);
   const options = askOptions(q), option = options.find(o => oneLine(o) === said) ?? options.find(o => plain(o) === plain(said));
   if (!option) throw new SpeckError(`"${said}" isn't one of the options of ${name}, so nothing changed. Choose one as it's written: ${options.map(o => `"${o}"`).join(', ')}.`);
-  const raises = option === q.recommendation && !!q.sets, cant = raises ? cantRaise(at, cfg, initiative, q, now.getTime()) : null; // 0816
+  const sets = option === q.recommendation && !!q.sets, shuts = sets && closes(q), raises = sets && !shuts, file = `speck/initiatives/${initiative}.md`;
+  const cant = sets ? cantChange(at, cfg, initiative, q, now.getTime()) : null; // 0816
   if (cant) throw new SpeckError(`${sentence(cant)}, so nothing changed. Choose another option, or hand it over with speck director hand-over.`);
-  const act = { action, option, why, at: now.toISOString(), done: false, ...(raises ? { raised: setsText(q.sets) } : {}) };
+  const act = { action, option, why, at: now.toISOString(), done: false, ...(raises ? { raised: setsText(q.sets) } : {}), ...(shuts ? { closed: true } : {}) };
   claim(act);
   let undo = null;
   try {
     update(at, initiative, latest => {
       able(latest, waiting(latest));
-      if (raises) {
-        undo = raiseLimit(at, cfg, initiative, q, now.getTime());
+      if (sets) {
+        undo = makeChange(at, cfg, initiative, q, now.getTime());
         latest = allQuestions(at, initiative); // a commit can outlast the lock, when the project has slow hooks
         waiting(latest);
       }
-      return changeWaiting(latest, initiative, number, () => ({ state: 'answered', answer: option, answered_at: act.at, answered_by: 'director', answer_why: why, ...(raises ? { raised: true } : {}) }));
+      return changeWaiting(latest, initiative, number, () => ({ state: 'answered', answer: option, answered_at: act.at, answered_by: 'director', answer_why: why, ...(raises ? { raised: true } : {}), ...(shuts ? { closed: true } : {}) }));
     });
   } catch (e) {
     const stuck = undo?.();
     drop();
-    throw stuck ? new SpeckError(`${e.message}\n${setsText(q.sets)} was already raised in speck/initiatives/${initiative}.md, and it couldn't be put back (${stuck}). Hand the question over, saying so.`) : e;
+    throw stuck ? new SpeckError(`${e.message}\n${shuts ? 'The initiative was already marked done' : `${setsText(q.sets)} was already raised`} in ${file}, and it couldn't be put back (${stuck}). Hand the question over, saying so.`) : e;
   }
   finish(act);
-  return `Answered ${name} with "${option}".${raises ? ` Raised ${setsText(q.sets)} in speck/initiatives/${initiative}.md, and committed it.` : ''} Its owner's next round is due, and starts with your answer and your reason. Stop here.`;
+  if (shuts) return `Answered ${name} with "${option}". Marked the initiative done in ${file}, and committed it, so no more of its owner's rounds start. Stop here.`;
+  return `Answered ${name} with "${option}".${raises ? ` Raised ${setsText(q.sets)} in ${file}, and committed it.` : ''} Its owner's next round is due, and starts with your answer and your reason. Stop here.`;
 }
 
 export function cmdDirectorAct(args) { console.log(directorAct(findRepoRoot(), args)); }

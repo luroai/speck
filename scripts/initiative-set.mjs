@@ -89,7 +89,7 @@ export function setInitiative(repo, [id, key, ...rest]) {
   if (why) throw new SpeckError(`${why} Nothing changed.`);
   const agentWhy = key === 'owner.agent' && value !== '' ? agentRefusal(repo, value) : null; // 0793
   if (agentWhy) throw new SpeckError(agentWhy);
-  const { raw, text, now } = writeSetting(repo, id, s, value, { check: was => checkWidening(was, key, value) }); // 0794: only you turn a standing approval on or widen its limits
+  const { raw, text, now } = writeSetting(repo, id, s, value, { check: was => checkWidening(was, key, value) }); // 0794: only you turn a standing approval on or widen its limits. 0820: or end an initiative
   const [name, field] = key.split('.');
   console.log(text === raw ? `${id} ${key} is already ${value === '' ? 'blank' : value}` : value === '' ? `${id} ${key} is now blank` : `${id} ${key} → ${value}`);
   // 0792: such as the Done when that a standing initiative made a goal hasn't got.

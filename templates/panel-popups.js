@@ -860,7 +860,8 @@ function decidedChanged(d) {
   const end = t?.status === 'done' ? ', so this one waited for you at Ship.' : t?.status === 'cancelled' ? '.' : ', so this one waits for you at Ship.';
   return `${who} ${criteriaSaid(changesOf(t || {}))}${end}`;
 }
-// 0816: the limit an owner's question asks to raise.
+// 0816: the limit an owner's question asks to raise. 0820: or whether it marks the initiative done.
+const setsCloses = s => s.setting === 'status';
 const setsSaid = s => `${s.setting} from ${s.from} to ${s.to}`;
 function decidedRow(d, can) {
   const id = String(d.id), said = decidedChanged(d), why = typeof d.why === 'string' ? d.why.trim() : '', others = list(d.other_options).filter(o => typeof o === 'string' && o);
@@ -870,7 +871,7 @@ function decidedRow(d, can) {
     typeof d.question === 'string' && d.question ? el('div', 'decided-question', d.question) : null,
     fact(d.by === 'owner' ? 'Decision' : 'Went with', String(d.option ?? '')), others.length ? fact('Not chosen', others.join(' · ')) : null, // 0817: an owner chose between no options
     why ? fact('Why', why) : null,
-    d.sets && typeof d.sets === 'object' ? fact(d.sets.made === true ? 'Raised' : 'Not raised', setsSaid(d.sets)) : null,
+    d.sets && typeof d.sets === 'object' ? (setsCloses(d.sets) ? fact('Closing', `${d.sets.made === true ? 'Marked' : "Didn't mark"} the initiative done`) : fact(d.sets.made === true ? 'Raised' : 'Not raised', setsSaid(d.sets))) : null,
     el('div', 'decided-when', tookAt(d.at)),
     said ? el('div', 'decided-changed', null, decidedOwn(d) ? decidedFace('sheepish', 28) : null, el('span', 'decided-says', said)) : null);
   if (can) {
@@ -984,7 +985,7 @@ function ownerQuestionRows(st) {
     const node = was && was.sig === sig ? was.node : el('div', 'q row owner-question-row', null, el('div', 'top', null,
       el('div', 'line', null, el('span', 'title', q.question)),
       detailsLine('where needs', [el('span', 'said', `${q.initiative_title} (${q.initiative})`), el('span', 'said', `question ${q.number} from its owner`), q.needs_person ? el('span', 'said', 'needs a person') : null]),
-      said('Recommended', `${q.recommendation}${q.sets ? ` (raises ${setsSaid(q.sets)} when the director chooses it)` : ''}`), said('Other options', list(q.other_options).join('; ')), said('Why', q.why),
+      said('Recommended', `${q.recommendation}${q.sets ? ` (${setsCloses(q.sets) ? 'marks the initiative done' : `raises ${setsSaid(q.sets)}`} when the director chooses it)` : ''}`), said('Other options', list(q.other_options).join('; ')), said('Why', q.why),
       q.director_left ? el('div', 'owner-said', `The director ${q.director_left.handed ? 'left it to you' : "didn't answer it, so it waits for you"}: ${q.director_left.why}`) : null, // 0811
       el('div', 'owner-said', 'Answer with ', el('code', 'cmd', q.command))));
     kept.set(key, { sig, node });

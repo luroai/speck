@@ -57,6 +57,7 @@ When an owner asks to close its finished initiative and the director agrees, the
 - Made by the owner of initiative "director" in its round of 2026-12-29 12:58 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 13:44 UTC).
 - Failing before this build: none
+- Self-check: a round already waiting for another round to finish now checks its initiative is still active before it starts, and the closing counts a ticket being built in its own worktree, each with a test.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
