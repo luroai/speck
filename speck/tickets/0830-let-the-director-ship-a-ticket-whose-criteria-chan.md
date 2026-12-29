@@ -20,6 +20,7 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T20:09:40.078Z"
+waited_seconds: 2407
 
 ---
 # 0830 · Let the director ship a ticket whose criteria changed
