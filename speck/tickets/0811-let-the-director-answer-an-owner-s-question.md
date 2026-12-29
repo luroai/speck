@@ -1,7 +1,7 @@
 ---
 id: "0811"
 title: "Let the director answer an owner's question"                # one outcome, no "and"
-status: draft            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -23,7 +23,7 @@ created: 2026-12-29
 ---
 # 0811 · Let the director answer an owner's question
 
-**Status:** 📝 draft
+**Status:** 📋 ready
 
 ## Problem
 An owner's question (0810) waits for you even with the director on, though most of them ask for something you'd say yes to, and the initiative waits until you do.
@@ -32,10 +32,10 @@ An owner's question (0810) waits for you even with the director on, though most 
 With the director on, it answers the questions owners ask, going by the page you wrote.
 
 ## Acceptance criteria
-1. While the director is on and its page has no problem, `speck run` starts it on each waiting owner's question, once per question. One director runs at a time in the project, and a blocked build's question goes first. Its brief gives the question with its options, recommendation and reason, the initiative's file, budget and limits, and the page as committed on the base branch. A question marked as needing a person gets no run and stays with you. None starts while the weekly total holds new work, as no round could act on the answer.
-2. In that run, `speck director answer <initiative>#<number> "<option>" --why="<why>"` takes one of the question's options, recommended or not, and saves it as the director's answer, which reaches the owner as yours would (0810). `speck director hand-over <initiative>#<number> --why="<why>"` leaves it with you, with the reason shown beside it. A run that ends with neither, or can't start, leaves it with you and says so.
+1. While the director is on and its page has no problem, `speck run` starts it on each waiting question from an active initiative's owner, once per question. One director runs at a time in the project, and a blocked build's question goes first. Its brief gives the question with its options, recommendation and reason, the initiative's file, budget and limits, and the page as committed on the base branch. A question marked as needing a person gets no run and stays with you. None starts while the weekly total holds new work, as no round could act on the answer.
+2. In that run, `speck director answer <initiative>#<number> "<option>" --why="<why>"` takes one of the question's options, recommended or not, and saves it as the director's answer, which makes the owner's next round due and reaches it as yours would (0810). That round's brief and its entry say the director gave it, never that you did, and the brief gives the reason. `speck director hand-over <initiative>#<number> --why="<why>"` leaves it with you, with the reason shown beside it. A run that ends with neither, or can't start, leaves it with you and says so.
 3. These are refused by the code, changing nothing: either command from anything but the run started for that question, or a second time in one run; an option the question doesn't have; a question that has been answered or withdrawn since; and a sixth answer from the director to one initiative in seven days, after which its questions wait for you. An answer changes no setting, limit, ticket or initiative.
-4. A question the director is to answer, or is answering, isn't counted under Needs you. One left with you is.
+4. A question the director is to answer, or is answering, isn't counted under Needs you, on the same terms as a blocked build's question (0807). One left with you is. You can still answer any waiting question yourself, and yours stands if it comes first.
 5. Each answer is in `decided` in `speck status --json`, `by` the director, with its initiative, question, reason and the options it didn't choose. What each run costs counts once towards the initiative's budget and the weekly total. The brief and the `speck-director` skill cover owners' questions. No test that passed before this change fails.
 
 ## Out of scope
@@ -46,10 +46,13 @@ With the director on, it answers the questions owners ask, going by the page you
 ## Notes
 - The limit of five answers in seven days stops an owner and the director starting each other's runs without end, as an answer makes the owner's next round due.
 - The nearest code is 0807's: `directorQueue` and `directorBrief` in `scripts/director-run.mjs`, `directorAct` in `scripts/director-answer.mjs`, and `directorBoard` and `directorDecided` in `scripts/director-board.mjs`. Its run record is keyed by ticket id, so an owner's question needs a key that can't be taken for one.
+- From 0810: `scripts/owner-questions.mjs` keeps the questions. `update` with `changeWaiting` saves an answer safely while something else writes, and refuses one that isn't waiting. `briefQuestions` and `entryQuestions` say "The user answered" and "Given your answer" for every answer, so a saved answer needs to say who gave it. `waitingQuestions` and `questionsOf` feed Needs you. `speck owner answer` stays the user's only: it goes on refusing the director's run.
+- The round's entry is committed, and public in a public repository, so the skill should say the director's reason holds nothing private.
 - A run's cost is kept on its ticket now (`recordWatchSpend`), and an owner's question has none. `budgetView` in `scripts/budget.mjs` and `costsOf` in `scripts/weekly-total.mjs` both count an initiative's rounds already, so the cost belongs beside those.
 - The director's run has no time limit (a follow-up noted in 0807), so one that hangs holds up every question after it. Give the runs for owners' questions one, as a round has.
 - Examples in tests and the skill are made up: this repository is public.
 - Made by the owner of initiative "director" in its round of 2026-12-29 07:25 UTC.
+- Set ready by the owner of initiative "director" under its standing approval (2026-12-29 08:19 UTC).
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
