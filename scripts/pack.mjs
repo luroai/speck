@@ -4,7 +4,7 @@ import { RISKY, SpeckError, sh, git, findRepoRoot, loadConfig, findTicket, parse
 import { ticketsRounds, NO_INSPECT, mergeRun, ordinaryRounds, whoAllowed, allowedGroups } from './review.mjs';
 import { picturesLines, panelPictures } from './pictures.mjs';
 import { documentLines, panelDocuments } from './output.mjs';
-import { criteriaChange, criteriaChangedLines, criteriaDecided } from './criteria-changed.mjs';
+import { criteriaChange, criteriaChangedLines, criteriaDecided } from './criteria-changed.mjs'; import { letShip } from './director-ship.mjs'; // 0830
 import { autoShipBlocker } from './ship.mjs';
 import { directorHoldLines } from './director-hold.mjs';
 import { unreceiptedRounds } from './receipts.mjs';
@@ -102,8 +102,8 @@ function receiptLines(repo, t, all, plain) {
 
 // The Criteria changed part (0565). 0802: with whether the ticket ships by itself all the same.
 function criteriaLines(repo, cfg, t) {
-  const change = criteriaChange(repo, cfg, t.fm.id), decided = change !== null && criteriaDecided(repo, cfg, t);
-  return criteriaChangedLines(change, { decided, ships: decided && autoShipBlocker(repo, cfg, t.fm.id, t) === '' });
+  const change = criteriaChange(repo, cfg, t.fm.id), decided = change !== null && criteriaDecided(repo, cfg, t), agreed = decided ? null : letShip(repo, cfg, t.fm.id, change);
+  return criteriaChangedLines(change, { decided, agreed, ships: (decided || !!agreed) && autoShipBlocker(repo, cfg, t.fm.id, t) === '' });
 }
 
 // What reviewPack and plainPack refuse with for a ticket that has no review rounds, so the panel can tell it apart.

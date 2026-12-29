@@ -17,9 +17,11 @@ import { allQuestions, changeWaiting, closes, readies, setsText, update } from '
 import { askKeyOf, askName, askOptions, fullUp, refOf } from './director-asks.mjs';
 import { sentence } from './director-raise.mjs'; // 0816
 import { cantChange, makeChange } from './director-close.mjs'; // 0820
+import { shipOf } from './director-ship.mjs'; import { actOnShip } from './director-ship-act.mjs'; // 0830
 import { MAX_ANSWERS, answeredLine, claimAct, directorActs, directorAnswers, dropAct, finishAct, questionOf, readAct, readDirectorState } from './director-board.mjs';
 
 const USAGE = 'Usage: speck director answer <id> "<option>" --why="<why>", or speck director hand-over <id> --why="<why>", <id> being a ticket\'s, or <initiative>#<number> for an owner\'s question. Only the director speck run starts for a question may run these.';
+const SHIP_USAGE = 'Usage: speck director let-ship <id> --why="<why>", or speck director hand-over <id> --why="<why>". Only the run speck run starts for a ticket whose criteria changed may run these.'; // 0830
 const oneLine = v => String(v ?? '').replace(/\s+/g, ' ').trim();
 const plain = v => oneLine(v).replace(/\.$/, '').toLowerCase();
 
@@ -53,17 +55,19 @@ export function cantAnswer(repo, cfg, t, q, runs) {
 export function directorAct(repo, args, { token = process.env.SPECK_DIRECTOR_RUN, now = new Date() } = {}) {
   const all = spaced(args), [action, rawId, ...rest] = all.filter(a => !a.startsWith('--'));
   const why = oneLine((all.find(a => a.startsWith('--why=')) || '').slice('--why='.length)), said = oneLine(rest.join(' '));
-  if (!['answer', 'hand-over'].includes(action) || !rawId) throw new SpeckError(USAGE);
+  if (!['answer', 'let-ship', 'hand-over'].includes(action) || !rawId) throw new SpeckError(action === 'let-ship' ? SHIP_USAGE : USAGE);
   const cfg = loadConfig(repo);
   let main = repo;
   try { main = worktreeList(repo)[0]?.path || repo; } catch { /* not a git checkout: this one */ }
   const runs = path.join(main, 'speck', '.cache', 'runs'), run = readDirectorState(runs).running;
-  if (!token || !run || run.token !== token) throw new SpeckError(`Only the director speck run starts for a question may answer it or hand it over, and none is running as this one, so nothing changed. ${USAGE}`);
-  const target = rawId.includes('#') ? rawId : padId(rawId), ask = refOf(run.id);
-  if (target !== run.id) throw new SpeckError(`This run is for ${ask ? askName(ask) : `ticket ${run.id}`}, not ${target}, so nothing changed.`);
-  const already = () => new SpeckError(`This run has already dealt with ${run.id}'s question, so nothing changed. Stop here.`);
+  if (!token || !run || run.token !== token) throw new SpeckError(action === 'let-ship' ? `Only a run speck run started for that ticket may let it ship, and none is running as this one, so nothing changed. ${SHIP_USAGE}` : `Only the director speck run starts for a question may answer it or hand it over, and none is running as this one, so nothing changed. ${USAGE}`);
+  const target = rawId.includes('#') ? rawId : padId(rawId), ask = refOf(run.id), ship = shipOf(run.id);
+  if (target !== (ship?.id ?? run.id)) throw new SpeckError(`This run is for ${ask ? askName(ask) : `ticket ${ship?.id ?? run.id}`}, not ${target}, so nothing changed.`);
+  const already = () => new SpeckError(`This run has already dealt with ${ship ? `ticket ${ship.id}` : `${run.id}'s question`}, so nothing changed. Stop here.`);
   if (readAct(runs, token)) throw already();
   const claim = act => { try { claimAct(runs, token, act); } catch (e) { throw e.code === 'EEXIST' ? already() : new SpeckError(`Couldn't write in ${path.relative(main, runs)} (${e.message}), so nothing changed.`); } };
+  if (ship) return actOnShip(repo, cfg, { ...ship, run, runs, action, said, why, now, usage: SHIP_USAGE, claim, drop: () => dropAct(runs, token), finish: act => finishAct(runs, token, act) }); // 0830
+  if (action === 'let-ship') throw new SpeckError(`This run is for a question, not for whether a ticket ships, so nothing changed. ${USAGE}`);
   if (ask) return actOnAsk(repo, cfg, { ...ask, key: run.key, action, said, why, now, claim, drop: () => dropAct(runs, token), finish: act => finishAct(runs, token, act) }); // 0811
   const { at, t } = buildTicket(repo, cfg, run.id), id = run.id, q = questionOf(t);
   if (!q) throw new SpeckError(`Ticket ${id} is ${t.fm.status} now, no longer blocked on the question you were started for, so nothing changed. Stop here.`);

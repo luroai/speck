@@ -59,6 +59,7 @@ With the director on, an approved ticket held back only because its criteria cha
 - Made by the owner of initiative "director" in its round of 2026-12-29 19:00 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 20:08 UTC).
 - Failing before this build: none
+- Self-check: the queue no longer starts a run again from a board read before the last run ended, stops a run at its time limit once, and puts each agent's reason in a sentence of its own in the panel.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->

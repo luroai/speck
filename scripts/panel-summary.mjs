@@ -18,6 +18,7 @@ const shipping = t => !!t.ship && typeof t.ship === 'object' && t.ship.running =
 function atShip(t, tickets, runOn) {
   if (t.status !== 'approved' || shipping(t)) return false;
   // 0709: one built on a ticket that hasn't shipped (ships_after) waits for that one, not for you.
+  if (runOn && t.director_ship?.will === true) return false; // 0830: the director's and a second agent's to decide
   if (!autoShipFailed(t)) return !(typeof t.ships_after === 'string' && t.ships_after) && (t.auto_ship !== true || !runOn);
   // Unless speck run carries it on: handed back to its build since, which is at work on it or has other tickets on their way.
   return carriedOn(t, tickets, runOn) === null;
