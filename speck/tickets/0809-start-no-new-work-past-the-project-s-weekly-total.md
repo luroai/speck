@@ -53,6 +53,7 @@ While the director is on, speck starts no new work once the project has cost its
 - Amounts in the tests are made up.
 - Made by the owner of initiative "director" in its round of 2026-12-29 06:04 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 06:04 UTC).
+- Failing before this build: none
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
