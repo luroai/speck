@@ -55,6 +55,7 @@ With the director on, it answers the questions owners ask, going by the page you
 - Made by the owner of initiative "director" in its round of 2026-12-29 07:25 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 08:19 UTC).
 - Failing before this build: none
+- Self-check: a run past its time limit is ended by the token it was given, never by its process id, which may belong to another program by then; a question you answer while the director runs is no longer reported as waiting for you; and an owner's question waits for a blocked build's even while that build is still ending.
 - speck (2026-12-29 08:58 UTC) made draft fix ticket 0813: Keep enough test workers free for a small test run to start on an 8-core machine. Why: 0811's code is written, but its quick test runs gave up four times after about 8 minutes each in the queue without running a test, about 32 of its 38 minutes: this machine shares 7 test workers and speck keeps only 1 back for small runs, while a small run of two or more files needs 2, so when I looked two background full suites (speck's and carbon's) held 6 and 0811 couldn't start on the 1 left, though speck's own rule in scripts/test-workers.mjs says a quick check never waits behind a whole suite. I saw the holders for the current wait only, so the earlier waits may have had other runs in the way too.
 
 ## In plain words

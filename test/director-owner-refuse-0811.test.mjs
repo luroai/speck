@@ -104,11 +104,11 @@ test('0811 AC5: each answer is in decided, by the director, with its initiative,
   const [got, ...rest] = JSON.parse(d.r.run('status', '--json').stdout).decided;
   assert.equal(rest.length, 0);
   assert.deepEqual({ ...got, at: '' }, { id: 'alpha#1', title: 'Alpha goal', option: 'PDF', at: '', criteria_changed: false, by: 'director', initiative: 'alpha', number: 1, question: QUESTION, why: WHY, other_options: ['CSV', 'Excel'] });
-  answeredBefore(d, 1, 8);
-  assert.equal(d.board().decided.length, 1, 'the last seven days\'');
   d.ask('Which colour?');
   d.user(2, 'CSV');
   assert.equal(d.board().decided.length, 1, 'the user\'s own answer isn\'t one');
+  answeredBefore(d, 1, 8);
+  assert.equal(d.board().decided.length, 1, 'the last seven days\'');
 });
 
 test('0811 AC5: what a run cost counts once towards the initiative\'s budget and the weekly total', () => {
