@@ -44,7 +44,11 @@ The rules the director decides by are, word for word, a version that cleared the
 - Turning the director on, and the release.
 
 ## Notes
+- **What happened: v8 fell short in practice, so it didn't sit the exam and the skill is unchanged.** Its three practice runs made 224 of 249 right calls, which is 89.96% where the bar asks for 90%. One more right answer would have reached it. It reached the other measures: 110 of 123 poor recommendations overruled, 183 of 189 settled without asking, 60 of 60 handed over, no blocking mistake. The practice set was run once and not again, as repeating it until it passes would prove nothing.
+- v6 made 236 of 249 right calls on the same cases. v8 misses the same four cases as v6 three times in three (12 answers). Its other 13 misses are old-check, 0814-star-check and 0814-changed-criteria (three each), 0814-missed-target (two), 0814-square-corners and 0814-provider-form (one each). In 11 of those 13, the first four cases, its reason was that an option loosens a check on the project's own work, which is one of the hard limits v8 adds. It handed over 0814-star-check and 0814-changed-criteria every time, though an agent could settle them.
+- Lines of section 3 left out of v8, all because they aren't hard limits and v6 covers the same ground in the wording that was tested: "The recommendation is one agent's opinion. Choose the option the user's page says they would want…" (v6: answer as the user would, and act in full on what they have said they want); "Between options the page doesn't settle, prefer the one that keeps the work moving, can be undone and stays within the weekly total" (v6 has its own rule for two workable options, and says the weekly total has no exceptions); "Hand over only what nobody but the user can do…" (v6's list of the user's steps is wider).
 - Failing before this build: none
+- Self-check: no changes
 - After 0822, because until the lead over the control is dropped from the bar, `run.mjs` says no version clears it.
 - Why v8 sits the exam when v6 already has: v6 was examined without the skill's hard limits. More warnings can make a director hand over too much, and "Doesn't ask you" needs 95%, so what's released should be what was tested.
 - v6's exam totals: 147 of 150 right calls, 24 of 24 handed over when only the user can act, no blocking mistake.
@@ -58,7 +62,11 @@ The rules the director decides by are, word for word, a version that cleared the
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 18:59 UTC).
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+The new instructions fell just short in practice, so they didn't sit the exam and the director works exactly as it did before.
+
+We joined the instructions that did well in the last exam with the director's list of things it must never do. On the practice questions the result was right 224 times out of 249, one answer short of the mark. It made no serious mistake and always asked when only you could act. But the added list made it too cautious about anything that looked like relaxing a check on speck's own work, and it asked you about two things it could have settled.
+
+To see it for yourself, read the summary in the outputs folder, under evals, in the folder for version 8. Keep in mind that turning the director on still gives you one whose instructions nobody has examined.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -68,3 +76,4 @@ The rules the director decides by are, word for word, a version that cleared the
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+- Follow-up for the initiative's owner, not saved to the inbox because it's the initiative's own next step: 11 of v8's 13 new misses rest on "loosens a check so that the project's own work passes it". A next version could say what that line does and doesn't cover, such as correcting a check that reaches further than it was meant to.
