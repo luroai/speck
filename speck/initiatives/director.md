@@ -15,6 +15,7 @@ budget:
 owner:
   max_open: 2
   max_per_week: 20
+  after_ship: 'true'
 
 ---
 
