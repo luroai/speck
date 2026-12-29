@@ -11,6 +11,7 @@ measure:
   unit: '%'
 budget:
   weekly_cost: 150
+  hold_above: 85
 
 ---
 
