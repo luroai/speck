@@ -28,14 +28,29 @@ test('0816 AC3: refused above the weekly total, above twice the week\'s lowest v
   refused(back, /changed since/, () => back.answer('Raise it'));
 });
 
-test('0816 AC3: a question asked over a week ago still counts every change since', () => {
-  const d = limits(), file = path.join(d.r.dir, 'speck', '.cache', 'owners', 'alpha.questions.json');
-  gitAt(d, Date.parse('2020-01-01T00:00:00Z'), 'commit', '--amend', '-q', '--no-edit');
-  d.raise('owner.max_open=5');
-  fs.writeFileSync(file, JSON.stringify(JSON.parse(d.store()).map(q => ({ ...q, asked_at: new Date(Date.now() - 12 * 864e5).toISOString() }))));
-  d.commit('max_open', 9, 10); d.commit('max_open', 3, 9);
+test('0816 AC3: a change since the question counts whatever its commits\' dates say, even one put back in the same second', () => {
+  for (const ago of [0, 10, 400]) {
+    const d = limits();
+    gitAt(d, Date.parse('2020-01-01T00:00:00Z'), 'commit', '--amend', '-q', '--no-edit');
+    d.raise('owner.max_open=5');
+    const asked = Math.floor(Date.parse(JSON.parse(d.store())[0].asked_at) / 1000) * 1000, days = ago || (Date.now() - asked) / 864e5;
+    d.commit('max_open', 4, days); d.commit('max_open', 3, days);
+    d.check();
+    refused(d, /changed since/, () => d.answer('Raise it'));
+  }
+  const gone = limits();
+  gone.raise('owner.max_open=5');
+  gitAt(gone, Date.now(), 'commit', '--amend', '-q', '-m', 'rewritten');
+  gone.check();
+  refused(gone, /history/, () => gone.answer('Raise it'));
+});
+
+test('0816 AC3: a commit dated before the ones it follows doesn\'t hide the week\'s lowest value', () => {
+  const d = limits();
+  history(d, [[10, 20], [3, 2], [6, 300]]);
+  d.raise('owner.max_open=12');
   d.check();
-  refused(d, /changed since/, () => d.answer('Raise it'));
+  refused(d, /twice/, () => d.answer('Raise it'));
 });
 
 test('0816 AC3: the lowest value is the week\'s, from the file\'s history, so neither raises in a row nor lowering first gets past it', () => {

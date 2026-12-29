@@ -28,8 +28,9 @@ function committed(at, ref, id) {
 }
 const valueNow = (at, cfg, id, s) => numberIn(committed(at, `refs/heads/${cfg.base_branch}`, id) ?? '', s);
 
-// `--sets="<setting>=<value>"` for initiative `id`, as { setting, from, to }. Throws when it isn't a higher number for
-// one of the three limits, already set to a number on the base branch.
+// `--sets="<setting>=<value>"` for initiative `id`, as { sets: { setting, from, to }, commit }, `commit` being the base
+// branch's when `from` was read. Throws when it isn't a higher number for one of the three limits, already set to a
+// number there.
 export function setsArg(at, cfg, id, given) {
   const no = why => new SpeckError(`${why} Nothing was saved.`), m = String(given).match(/^\s*([^=\s]+)\s*=\s*(.*?)\s*$/);
   if (!m) throw no(`--sets must be --sets="<setting>=<value>", with ${LIST} and a higher number, such as --sets="owner.max_open=5".`);
@@ -37,23 +38,21 @@ export function setsArg(at, cfg, id, given) {
   if (!s) throw no(`${key} can't be named in --sets: it takes ${LIST}.`);
   const why = value === '' ? `--sets needs a number for ${key}.` : refusalOf(s, value);
   if (why) throw no(why);
-  const from = valueNow(at, cfg, id, s), to = Number(value);
+  const commit = sh('git', ['rev-parse', '--verify', '-q', `refs/heads/${cfg.base_branch}^{commit}`], { cwd: at }).stdout.trim();
+  const from = commit ? numberIn(committed(at, commit, id) ?? '', s) : null, to = Number(value);
   if (from === null) throw no(`${key} isn't set to a number in ${fileOf(id)} on ${cfg.base_branch}, so there's no limit to raise.`);
   if (!(to > from)) throw no(`${key} is ${from}, and --sets takes only a higher number (got ${to}).`);
-  return { setting: key, from, to };
+  return { sets: { setting: key, from, to }, commit };
 }
 
-// What setting `s` was on the base branch since `since` (ms): { at (ms), value }, newest first, down to the one that was in
-// force then. The base branch's own line of commits, so a merged change counts from its merge.
-function valuesSince(at, cfg, id, s, since) {
-  const log = sh('git', ['log', '--first-parent', '--format=%H %ct', `refs/heads/${cfg.base_branch}`, '--', fileOf(id)], { cwd: at });
+// The commits of the base branch's own line that changed initiative `id`'s file, newest first, as { hash, at (ms) }, so a
+// merged change counts from its merge. Only those after commit `after`, when it's given. null when git can't say. A
+// commit's date is only what its maker's clock said, so none counts as made before one it follows.
+function commitsOf(at, cfg, id, after = '') {
+  const log = sh('git', ['log', '--first-parent', '--format=%H %ct', `${after && `${after}..`}refs/heads/${cfg.base_branch}`, '--', fileOf(id)], { cwd: at });
   if (log.status !== 0) return null;
-  const out = [];
-  for (const line of log.stdout.split('\n').filter(Boolean)) {
-    const [hash, seconds] = line.split(' '), when = Number(seconds) * 1000;
-    out.push({ at: when, value: numberIn(committed(at, hash, id) ?? '', s) });
-    if (when <= since) break;
-  }
+  const out = log.stdout.split('\n').filter(Boolean).map(l => l.split(' ')).map(([hash, seconds]) => ({ hash, at: Number(seconds) * 1000 }));
+  for (let i = out.length - 2; i >= 0; i--) out[i].at = Math.max(out[i].at, out[i + 1].at);
   return out;
 }
 
@@ -64,15 +63,17 @@ export const sentence = why => why.replace(/^the /, 'The ');
 export function cantRaise(at, cfg, id, q, now = Date.now()) {
   const { setting, from, to } = q.sets ?? {}, s = settingOf(setting);
   if (!s || typeof from !== 'number' || typeof to !== 'number' || refusalOf(s, String(to)) || !(to > from)) return `the change it names can't be made: only a higher number for ${LIST} can`;
-  const asked = Date.parse(q.asked_at), all = valuesSince(at, cfg, id, s, Math.min(asked, now - WEEK_MS)), current = valueNow(at, cfg, id, s);
-  if (!all?.length) return `the history of ${fileOf(id)} on ${cfg.base_branch} can't be read, so the change can't be checked`;
-  if (current !== from || all.some(w => w.at >= asked && w.value !== from)) return `${setting} has changed since the question was asked, when it was ${from}`;
+  // What came after the question is told by the commits themselves, never by their dates.
+  const held = /^[0-9a-f]{40,64}$/.test(q.sets_commit ?? '') && sh('git', ['merge-base', '--is-ancestor', q.sets_commit, `refs/heads/${cfg.base_branch}`], { cwd: at }).status === 0;
+  const all = commitsOf(at, cfg, id), since = held ? commitsOf(at, cfg, id, q.sets_commit) : null, valueAt = c => numberIn(committed(at, c.hash, id) ?? '', s), current = valueNow(at, cfg, id, s);
+  if (!all?.length || !since) return `the history of ${fileOf(id)} on ${cfg.base_branch} can't be read, so the change can't be checked`;
+  if (current !== from || since.some(c => valueAt(c) !== from)) return `${setting} has changed since the question was asked, when it was ${from}`;
   if (setting === 'budget.weekly_cost') {
     const { weekly_total } = directorView(at, cfg);
     if (weekly_total === null || to > weekly_total) return `${setting} can't go above the project's weekly_total in ${DIRECTOR_PAGE}${weekly_total === null ? ', which can\'t be read' : `, ${money(weekly_total)}`}`;
   }
-  const before = all.findIndex(w => w.at <= now - WEEK_MS), week = before < 0 ? all : all.slice(0, before + 1); // the one in force as the week began included
-  const low = Math.min(current, ...week.map(w => w.value).filter(v => v !== null));
+  const before = all.findIndex(c => c.at <= now - WEEK_MS), week = before < 0 ? all : all.slice(0, before + 1); // the one in force as the week began included
+  const low = Math.min(current, ...week.map(valueAt).filter(v => v !== null));
   return to > 2 * low ? `${setting} can't go above ${shown(setting, 2 * low)}, twice its lowest value in the last seven days (${shown(setting, low)})` : null;
 }
 

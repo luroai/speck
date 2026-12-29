@@ -65,7 +65,7 @@ export function askBrief(at, cfg, it, q, { agent = 'claude', cant = null, now = 
   const cli = 'node .speck/scripts/speck.mjs director', ref = askRef(q), file = `${FOLDER}/${it.id}.md`, page = committedPage(at, cfg) ?? '', total = directorView(at, cfg).weekly_total;
   let text = '';
   try { text = fs.readFileSync(path.join(at, file), 'utf8').trim(); } catch { /* said below */ }
-  const refusesRaise = q.sets ? cantRaise(at, cfg, it.id, q, now) : null; // 0816
+  const refusesRaise = q.sets ? cantRaise(at, cfg, it.id, allQuestions(at, it.id).find(x => x.number === q.number) ?? q, now) : null; // 0816
   const says = o => `- ${o}${q.sets && o === q.recommendation ? `   (${setsSays(q)}${refusesRaise ? `; speck refuses this one now: ${refusesRaise}` : ''})` : ''}`;
   const limit = (key, v) => `${key} is ${v ?? 'blank, so there is no limit'}`;
   return [

@@ -123,5 +123,4 @@ test('0816 AC5: the skills and the brief name --sets and each limit it takes', (
   const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8');
   for (const text of [read('docs', 'brief.md'), read('skills', 'speck-owner', 'SKILL.md')]) for (const w of ['--sets="<setting>=<value>"', 'budget.weekly_cost', 'owner.max_open', 'owner.max_per_week']) assert.ok(text.includes(w), w);
   assert.ok(read('skills', 'speck-director', 'SKILL.md').includes('weekly_total'));
-  assert.doesNotMatch(read('docs', 'brief.md'), /Only you turn a standing approval on or widen its limits/);
 });

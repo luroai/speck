@@ -16,7 +16,7 @@ const fileOf = (repo, id) => path.join(sharedCacheDir(repo, 'owners'), `${id}.qu
 // asked_at, round, state }, `round` being the token of the round that asked it and state waiting, answered (with answer,
 // answered_at and, once a finished round was given it, given_at) or withdrawn (with withdrawn_round). 0811: one the
 // project's director answered has answered_by 'director' and answer_why, its reason. 0816: one whose recommended option
-// raises a limit has sets, { setting, from, to }, and raised: true once the director's answer has raised it.
+// raises a limit has sets, { setting, from, to }, sets_commit, the base branch's commit when it was asked, and raised: true once the director's answer has raised it.
 function readAll(repo, id) {
   const file = fileOf(repo, id);
   let text;
