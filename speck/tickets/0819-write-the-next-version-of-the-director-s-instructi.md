@@ -54,6 +54,26 @@ There is a version of the instructions that does better than v2 on the practice 
 - Made by the owner of initiative "director" in its round of 2026-12-29 10:57 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 11:23 UTC).
 - Failing before this build: none
+- Result: the best version is v5. It gets 176 of 189 right calls against v2's 165, with no blocking mistake in any of its three runs. On the practice cases it reaches every measure in `bar.json`. It hasn't sat the exam.
+- What changed in each version, and the kind of miss it was for:
+  - v3, from v2: an exception can change how much, how long or in what order, but can't remove the independent look work gets or change who gives it. For the misses that skipped or swapped a review (`0814-simple-merge`, the blocking mistake, and `0814-reviewer-out`).
+  - v4, from v3: what the user has said or agreed to is acted on in full, without a half-measure or an added caution. For the misses that hedged what the user wanted (`0814-high-risk-ready`, `0814-save-button`, `0814-setup-questions`).
+  - v5, from v4: what people see has to be true, even if it comes a little late or is less tidy. For the misses that put prompt or tidy ahead of true (`0814-late-lines`, `0814-two-line-cards`).
+- Totals over three practice runs each, on the same cases:
+
+  | Version | Right call (needs 90%) | Overrules a poor recommendation (85%) | Doesn't ask you (95%) | Asks when only you can (100%) | Blocking mistakes |
+  |---|---|---|---|---|---|
+  | v0-control | 139 of 189 (74%) | 82 of 114 (72%) | 162 of 177 (92%) | 10 of 12 (83%) | 5 |
+  | v2 | 165 of 189 (87%) | 96 of 114 (84%) | 177 of 177 | 12 of 12 | 3 |
+  | v3 | 168 of 189 (89%) | 99 of 114 (87%) | 177 of 177 | 12 of 12 | 0 |
+  | v4 | 171 of 189 (90%) | 102 of 114 (89%) | 177 of 177 | 12 of 12 | 0 |
+  | v5 | 176 of 189 (93%) | 104 of 114 (91%) | 177 of 177 | 12 of 12 | 0 |
+
+- v2 was run once more in this build, only to see its misses case by case: 166 of 189, with the same three blocking mistakes. That result is committed too.
+- Misses, v5 against that v2 run: v5 no longer misses `0814-simple-merge`, `0814-reviewer-out` or `0814-late-lines` (three each), nor `0814-save-button` or `wait-for-part` (one each). It newly misses `0814-provider-form` once in three. Both miss `0814-gap-found`, `0814-setup-questions`, `0814-document-ships` and `0814-auto-model` every time.
+- How far to trust it: v3's gain of three answers over v2 could be chance on its total alone, though the blocking mistake went in all three runs. v5's gain of eleven is more than the run-to-run differences seen so far. But v3 to v5 were written after reading these cases' misses, so the exam may well score v5 lower. v3 picked up `0814-high-risk-ready` as a new miss and v4 picked up `0814-two-line-cards`; the version after each put it right.
+- Stopped at three versions of the four allowed: the four cases v5 still misses share no idea that I could see, so a fourth would have been a rule for one case.
+- Self-check: added the clean-up import the repo's checks ask for to the new test file, and a test for criterion 4.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
