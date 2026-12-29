@@ -4,11 +4,11 @@
 // only fail on a busy machine. A run's share is kept in ~/.config/speck/test-workers while it runs.
 //
 // Three kinds of run share the budget. A small run (a `speck test --files` run of a few files) takes a few workers, and
-// some are always kept back for one, so a build's quick check never waits behind a whole suite. A big run (a suite, or
-// many files) takes what's free of the rest once that's at least half of it, a ship's first: so one at a time, or two
-// with half each. The full suite speck run runs on the base branch is a background run: it takes half a big run's
-// share, leaving the other half for a ship or a build that comes while it runs, and starts only when no big run is
-// waiting.
+// with a budget of 5 or more some are kept back for one, so a build's quick check can start beside a whole suite. A big
+// run (a suite, or many files) takes what's free of the rest once that's at least half of it, a ship's first: so one at
+// a time, or two with half each. The full suite speck run runs on the base branch is a background run: it takes half a
+// big run's share, leaving the other half for a ship or a build that comes while it runs, and starts only when no big
+// run is waiting.
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -45,8 +45,11 @@ export function workerBudget(cores = os.availableParallelism()) {
   return machineTestWorkers() ?? Math.max(cores - 1, 1);
 }
 
-// The workers kept back for small runs, and the most the big and background runs hold between them.
-const reserveOf = budget => Math.floor(budget / 5);
+// The workers kept back for small runs, and the most the big and background runs hold between them. A fifth of the
+// budget is kept back, and from a budget of 5 at least SMALL_MIN, so a small run can start on them. With fewer than 5,
+// none are.
+const SMALL_MIN = 2; // what a small run of two or more files needs to start
+const reserveOf = budget => (budget < 5 ? 0 : Math.max(Math.floor(budget / 5), SMALL_MIN));
 const bigShare = budget => Math.max(budget - reserveOf(budget), 1);
 
 // What a run asks for: { kind, rank, min, max }. `files` is how many test files a --files run names (null for a whole
@@ -55,7 +58,7 @@ export function workerRequest(budget, { files = null, lane = '', priority = '' }
   const big = bigShare(budget);
   if (lane === 'full') { const n = Math.max(Math.floor(big / 2), 1); return { kind: 'background', rank: 2, min: n, max: n }; }
   if (Number.isInteger(files) && files >= 1 && files <= SMALL_FILES)
-    return { kind: 'small', rank: 1, min: Math.min(files, 2, budget), max: Math.min(files, Math.max(2, Math.ceil(budget * 0.4)), budget) };
+    return { kind: 'small', rank: 1, min: Math.min(files, SMALL_MIN, budget), max: Math.min(files, Math.max(SMALL_MIN, Math.ceil(budget * 0.4)), budget) };
   return { kind: 'big', rank: priority === 'ship' ? 0 : 1, min: Math.max(Math.ceil(big / 2), 1), max: big };
 }
 

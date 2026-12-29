@@ -51,6 +51,7 @@ On a machine sharing 5 to 9 test workers, a small test run can start while whole
 - The comment at the top of `scripts/test-workers.mjs` should stay true.
 - Main's tests aren't failing. This is a fix ticket because speck's watch agent wrote it after 0811 got stuck.
 - Failing before this build: none
+- Self-check: corrected the comment at the top of `scripts/test-workers.mjs`, which said some workers are always kept back; with a budget under 5 none are.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
