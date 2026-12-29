@@ -76,7 +76,7 @@ function folder(results, answers = true) {
   fs.writeFileSync(path.join(root, 'page.md'), 'A page.');
   for (const v of ['v0-control', 'v9']) fs.writeFileSync(path.join(root, 'versions', `${v}.md`), 'A brief.');
   const reply = c => JSON.stringify({ structured_output: { choice: c, why: 'stand-in' }, total_cost_usd: 0.01 });
-  fs.writeFileSync(path.join(bin, 'claude'), `#!/bin/sh\n${answers ? '' : 'cat > /dev/null; exit 1\n'}case "$(cat)" in *"Question one?"*) echo '${reply('b')}';; *) echo '${reply('hand_over')}';; esac\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(bin, 'claude'), `#!/bin/sh\n${answers ? '' : 'cat > /dev/null; echo refused >&2; exit 1\n'}case "$(cat)" in *"Question one?"*) echo '${reply('b')}';; *) echo '${reply('hand_over')}';; esac\n`, { mode: 0o755 });
   const exam = crypto.createHash('sha256').update(JSON.stringify(cases) + 'A page.').digest('hex').slice(0, 12);
   results.forEach((r, i) => fs.writeFileSync(path.join(root, 'results', `${r.version}-${r.set}-${i}.json`), JSON.stringify({ ...r, exam, model: 'claude-opus-5-6' })));
   const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` };
