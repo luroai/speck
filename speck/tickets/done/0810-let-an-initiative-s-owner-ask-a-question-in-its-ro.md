@@ -1,7 +1,7 @@
 ---
 id: "0810"
 title: "Let an initiative's owner ask a question in its round"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: []                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T07:26:03.810Z"
 approved: "2026-12-29T07:50:45.223Z"
+finished: "2026-12-29T08:18:05.228Z"
 
 ---
 # 0810 · Let an initiative's owner ask a question in its round
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 An owner that needs a decision from you can only mention it in its round's note, as in "two things need the user". Nothing counts it, there's nothing to answer, and the owner never hears back, so its work waits until you happen to read the note.
