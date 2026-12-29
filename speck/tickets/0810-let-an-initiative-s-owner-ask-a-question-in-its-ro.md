@@ -1,7 +1,7 @@
 ---
 id: "0810"
 title: "Let an initiative's owner ask a question in its round"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T07:26:03.810Z"
+approved: "2026-12-29T07:50:45.223Z"
 
 ---
 # 0810 · Let an initiative's owner ask a question in its round
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 An owner that needs a decision from you can only mention it in its round's note, as in "two things need the user". Nothing counts it, there's nothing to answer, and the owner never hears back, so its work waits until you happen to read the note.
@@ -68,9 +69,14 @@ Worth knowing: a question and its answer are both written into the initiative's 
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 215,776
+- Elapsed since build started: 25 min
+- Changed lines: 349 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 - Follow-ups: none for the inbox. A round that starts with an answer, fails, and has neither `owner.after_ship` nor `owner.every` set waits for you to start the next one, which `speck status` says.
 
