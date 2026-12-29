@@ -1,7 +1,7 @@
 ---
 id: "0826"
 title: "Give the director the instructions that passed its exam"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -24,7 +24,7 @@ started: "2026-12-29T18:59:49.404Z"
 ---
 # 0826 · Give the director the instructions that passed its exam
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 The sixth version of the director's instructions, v6, reached every mark in the exam. The director still works from an earlier, untested set of rules in its skill, so turning it on gives you a director nobody has examined.
@@ -77,3 +77,90 @@ To see it for yourself, read the summary in the outputs folder, under evals, in 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 - Follow-up for the initiative's owner, not saved to the inbox because it's the initiative's own next step: 11 of v8's 13 new misses rest on "loosens a check so that the project's own work passes it". A next version could say what that line does and doesn't cover, such as correcting a check that reaches further than it was meant to.
+- Follow-up, not saved to the inbox because nobody using speck would notice: the AC3 test would no longer compare the skill with v8 if v8 ever cleared the bar (review finding F1). A ticket that puts a later version in the skill needs its own word-for-word test.
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "ff1ba7b2ccfa2ce4a11d30cfeb3e684abd6f3a68",
+    "session": "fresh",
+    "thread_id": "01a2c331-5062-7f90-820f-865a4d113b6c",
+    "builder_response": "- Tests run: test/director-evals-0826.test.mjs with --related, plus the commands.checks files.\n- v8 made 224 of 249 right calls in practice (89.96%), under the 90% bar, so by AC2 the exam wasn't run and by AC3 the skill is unchanged. The practice set was run once only.\n- AC3's word-for-word test applies only if v8 clears the bar. The test here checks instead that the skill's section 3 isn't v8's text unless v8 has cleared.\n- AC4 holds because skills/speck-director/SKILL.md has no diff.\n- AC5: the exam's cases and rows weren't opened. bar.json, page.md, run.mjs, measure.mjs and both sets of cases have no diff.\n- The plain-words summary is in the main checkout's outputs/evals/2026-12-29-director-v8/summary.md, which git ignores.\n",
+    "seconds": 39,
+    "usage": {
+      "input_tokens": 165054,
+      "cached_input_tokens": 124336,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1142,
+      "reasoning_output_tokens": 173
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 40718,
+      "cached": 124336,
+      "write": 0,
+      "output": 1142
+    },
+    "cost_usd": 0.1052896,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-29T19:05:57.296Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "v8.md preserves all of v6 and appends the seven hard limits, hand-over rule and quoted-text rule from the skill. Notes identify and explain the omitted lines. The passing AC1 test checks the v6 prefix and added list structure. Earlier versions have no branch diff."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "The committed v8 practice result records three runs, zero failed answers and no blocking mistakes. Its 224/249 right calls fall below bar.json's 90% threshold. The passing AC2 test verifies the failed practice gate and absence of v8 exam results."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "The practice gate failed, so the unchanged-skill branch applies. skills/speck-director/SKILL.md has no branch diff. Notes and In plain words both open with that outcome. The passing AC3 test confirms section 3 has not adopted v8."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "Reviewed the unchanged skill: section 2 retains the permitted answer and hand-over commands and speck's refusal conditions; Rules retains the restrictions on editing, approval and shipping. These remain consistent with its unchanged section 3."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "The branch diff changes only v8, its practice totals, the ticket and its new tests. The protected evaluation files and case sets are unchanged. No exam cases or row-by-row answers were opened during this review. Reported related/check tests passed: 145 passed, zero failed, four skipped."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "minor",
+        "file": "test/director-evals-0826.test.mjs",
+        "issue": "The AC3 assertion becomes automatically true if a clearing result exists, so it would not enforce word-for-word adoption in that branch. This does not affect the current failed-practice outcome.",
+        "suggested_fix": "If this conditional test is retained for future use, explicitly compare section 3 with v8 when a qualifying exam result clears the bar.",
+        "state": "open"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "v8 missed the practice threshold by one answer, so it correctly skipped the exam and left the director unchanged. The results and explanation are recorded, and the reported checks pass. This is ready for the owner's review, with one minor weakness in a test's unused success branch."
+  }
+}
+```
+
+</details>
