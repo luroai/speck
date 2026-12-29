@@ -49,7 +49,7 @@ const when = at => `${new Date(at).toISOString().slice(0, 16).replace('T', ' ')}
 // Every refusal comes before the first write, and says what to do. Returns what it says.
 export function foremanReply(repo, action, rawId, text, { now = new Date(), env = process.env, tickets = null } = {}) {
   if (!['answer', 'dismiss'].includes(action) || !rawId) throw new SpeckError('Usage: speck answer <id> "<your answer>" | speck dismiss <id>');
-  if (textOf(env.SPECK_FOREMAN_RUN)) throw new SpeckError('speck can\'t answer or dismiss its own question: only you can.');
+  if (textOf(env.SPECK_FOREMAN_RUN) || textOf(env.SPECK_DIRECTOR_RUN)) throw new SpeckError('speck can\'t answer or dismiss its own question: only you can.');
   const answer = oneLine(text);
   if (action === 'answer' && !answer) throw new SpeckError(`speck answer needs your answer: speck answer ${rawId} "<your answer>".`);
   const cfg = loadConfig(repo), name = speckNameOf(cfg); // 0576

@@ -8,6 +8,7 @@ let fullFrom = null; // 0326: { id, list } of the Full ticket button that opened
 let focusBack = false; // 0326: the pane has closed, so the next render puts the focus back
 let foremanOpen = false; // 0285: whether the Foreman's detail is open
 let fullSuiteOpen = false, fullSuiteBuilt = null, fullSuiteRowKept = null; // 0655: whether the failing full suite's view is open, what it was last drawn from, and its Build row as last made
+const ownerRowsKept = new Map(); // 0810: each owner's question's Build row as last made
 let bareMainRowKept = null; // 0749: the bare main checkout's Build row as last made
 let decidedOpen = false, decidedBuilt = null, decidedLineSaid = null; // 0568: whether the Decided for you list is open, and what it was last drawn from. 0590: and what the line under the bar last said
 let runLog = null, runLogFor = null, runLogAsking = false, runLogShown, runLogDrawn = null; // 0415: runLogShown: the log's lines as drawn (runLogDrawn), joined, undefined when not drawn
@@ -544,7 +545,7 @@ function paneTone(t) {
   if (paneFrom === 'shipped' || !t.inFlight) return '';
   const d = doing(t, t.shipping || shippingId === String(t.id), speckCalled());
   if (d.moving) return 'working';
-  return d.tone === 'to-ship' || (d.tone === 'bad' && t.foreman_will !== true && t.app_checking !== true) ? 'waits' : ''; // 0713
+  return d.tone === 'to-ship' || (d.tone === 'bad' && t.foreman_will !== true && t.app_checking !== true && t.director_will !== true) ? 'waits' : ''; // 0713
 }
 // 0583: its four bars, each 'done', 'now' (filled, where it is), 'waits' (filled in orange: it waits for you there) or empty.
 const PANE_STEPS = ['Ready', 'Built', 'Reviewed', 'Ship'];
@@ -950,6 +951,29 @@ function bareMainRow(b) {
   const node = el('div', 'q row bare-main-row', null, top);
   bareMainRowKept = { sig, node };
   return node;
+}
+// 0810: the questions initiatives' owners ask you, as scripts/foreman.mjs gives them (owner_questions).
+function ownerQuestionsOf(st) {
+  return list(st && st.foreman && typeof st.foreman === 'object' ? st.foreman.owner_questions : null).filter(q => q && typeof q === 'object' && typeof q.question === 'string' && typeof q.command === 'string');
+}
+// 0810: a row for each, under Build's Needs you, with all there is to it and the command that answers it. Like the bare
+// main checkout's there's nothing more to open, so it wraps rather than being cut off, and it isn't a button. Each is kept
+// while what it says is the same, so a refresh doesn't drop text selected in it.
+function ownerQuestionRows(st) {
+  const kept = new Map(), rows = ownerQuestionsOf(st).map(q => {
+    const key = `${q.initiative} ${q.number}`, sig = signature([q.question, q.initiative_title, q.recommendation, q.other_options, q.why, q.needs_person, q.command]), was = ownerRowsKept.get(key);
+    const said = (label, value) => el('div', 'owner-said', `${label}: ${value}`);
+    const node = was && was.sig === sig ? was.node : el('div', 'q row owner-question-row', null, el('div', 'top', null,
+      el('div', 'line', null, el('span', 'title', q.question)),
+      detailsLine('where needs', [el('span', 'said', `${q.initiative_title} (${q.initiative})`), el('span', 'said', `question ${q.number} from its owner`), q.needs_person ? el('span', 'said', 'needs a person') : null]),
+      said('Recommended', q.recommendation), said('Other options', list(q.other_options).join('; ')), said('Why', q.why),
+      el('div', 'owner-said', 'Answer with ', el('code', 'cmd', q.command))));
+    kept.set(key, { sig, node });
+    return node;
+  });
+  ownerRowsKept.clear();
+  for (const [k, v] of kept) ownerRowsKept.set(k, v);
+  return rows;
 }
 function closeFullSuite() {
   fullSuiteOpen = false;

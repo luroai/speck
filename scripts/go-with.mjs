@@ -18,6 +18,9 @@ import { allowedLine } from './review.mjs';
 import { cursorBuilds, cursorStartWords } from './cursor-build.mjs';
 import { hasBuildRoom } from './build-turns.mjs'; // 0726
 
+// 0807: the same for an answer the project's director chose, which can be any of the question's options.
+const directorMessage = (id, g, skill) => `The project's director answered ticket ${id}'s blocked question for the user, choosing this option: ${g.option}. Why: ${(g.why || 'it gave no reason').replace(/([^.!?])$/, '$1.')} It's recorded in the ticket's Notes, and the ticket is building again. Carry on with ${skill} ${id} from where you left off, going with that option.${g.split ? ` This is the size guard's split: follow the steps for it in ${skill}, making the new ticket with speck split-off ${id}.` : ''}`;
+
 // What the build's session is told when speck run resumes it. `skill` is how its agent names /speck-build. 0286: `by`
 // 'foreman' when the Foreman chose it (watch: fix), not the user.
 // 0563: `split` when it's the size guard's split: the build makes the split-off ticket as it carries on. 0564: `watch` the setting it chose under.
@@ -61,7 +64,7 @@ const usableCall = c => c && typeof c === 'object' && typeof c.option === 'strin
 // The calls kept for a ticket, oldest first, leaving out anything in its record that isn't one.
 export function callsOf(runs, id) {
   const calls = readRecord(runs, id)?.calls;
-  return (Array.isArray(calls) ? calls : []).filter(usableCall).map(c => ({ question: typeof c.question === 'string' && c.question ? c.question : null, option: c.option, other_options: Array.isArray(c.other_options) ? c.other_options.filter(o => typeof o === 'string') : [], at: c.at }));
+  return (Array.isArray(calls) ? calls : []).filter(usableCall).map(c => ({ question: typeof c.question === 'string' && c.question ? c.question : null, option: c.option, other_options: Array.isArray(c.other_options) ? c.other_options.filter(o => typeof o === 'string') : [], at: c.at, ...(c.by === 'director' ? { by: c.by } : {}) })); // 0807: by, the director's
 }
 export const withCall = (runs, id, rec, call) => ({ ...rec, calls: [...callsOf(runs, id), call] });
 // What a new build of a ticket keeps from the record it replaces. 0523: what earlier builds spent. 0589: its calls.
@@ -149,25 +152,25 @@ export function goWithQueue({ cfg, words, max, settings = () => ({ cfg, words, m
       if ((t.status !== 'building' && t.status !== 'reviewing') || t.build_running || running.has(t.id) || heldBuild(t.id)) continue; // 0622
       const rec = readRecord(runs(), t.id), g = pendingOf(rec);
       if (!g) continue;
-      const file = path.join(runs(), `${t.id}.json`), who = g.by === 'foreman' ? 'I' : 'you', log = m => console.log(g.by === 'foreman' ? speckSays(m) : m); // 0286, 0591: the engineering manager's lines are its own
+      const file = path.join(runs(), `${t.id}.json`), who = g.by === 'foreman' ? 'I' : 'you', went = g.by === 'director' ? 'the director answered its question' : `${who} went with its recommendation`, log = m => console.log(g.by === 'foreman' ? speckSays(m) : m); // 0286, 0591: the engineering manager's lines are its own
       const { go_with: _, exited: _e, exit_code: _c, ...kept } = rec;
       if (g.head !== refsOf(repo, cfg, t.id).head || sessionInUse(rec.session)) {
         try { save(file, { ...kept, exited: rec.exited, exit_code: rec.exit_code }); } catch { /* tried again next check */ }
-        log(`${t.id}: ${who} went with its recommendation, but its build has been carried on since, so speck run left it as it is.`);
+        log(`${t.id}: ${went}, but its build has been carried on since, so speck run left it as it is.`);
         continue;
       }
       const s = settings();
       if (!s || !hasBuildRoom(running.size, s.max)) return;
-      const { argv, why } = resumeFor(s.words, s.cfg, t.id, rec, goWithMessage(t.id, g.option, rec.agent === 'codex' ? '$speck-build' : '/speck-build', g.by, g.split === true, g.watch === 'decide' ? 'decide' : 'fix'));
+      const { argv, why } = resumeFor(s.words, s.cfg, t.id, rec, g.by === 'director' ? directorMessage(t.id, g, rec.agent === 'codex' ? '$speck-build' : '/speck-build') : goWithMessage(t.id, g.option, rec.agent === 'codex' ? '$speck-build' : '/speck-build', g.by, g.split === true, g.watch === 'decide' ? 'decide' : 'fix'));
       if (!argv) {
         try { save(file, { ...kept, exited: rec.exited, exit_code: rec.exit_code }); } catch { /* said again next check */ }
-        log(`${t.id}: ${who} went with its recommendation, but speck run can't resume its build session: ${why}. ${hint(s.cfg, rec)}, and tell it ${who} went with the recommendation.`);
+        log(`${t.id}: ${went}, but speck run can't resume its build session: ${why}. ${hint(s.cfg, rec)}, and tell it ${g.by === 'director' ? `the director chose: ${g.option}` : `${who} went with the recommendation`}.`);
         continue;
       }
       const next = { ...resumedRecord(kept), went_with: g, resume_command: argv };
-      try { save(file, next); } catch (e) { log(`${t.id}: ${who} went with its recommendation, but speck run couldn't save its run record (${e.message}), so it tries again on its next check.`); continue; }
+      try { save(file, next); } catch (e) { log(`${t.id}: ${went}, but speck run couldn't save its run record (${e.message}), so it tries again on its next check.`); continue; }
       const cwd = typeof rec.cwd === 'string' && fs.existsSync(rec.cwd) ? rec.cwd : repo;
-      log(`${t.id}: ${who} went with its recommendation, so speck run is resuming its build (session ${rec.session}).`);
+      log(`${t.id}: ${went}, so speck run is resuming its build (session ${rec.session}).`);
       // 0726: if the machine slot was taken between hasBuildRoom and startBuild, put go_with back for the next check.
       if (startBuild(t.id, argv, cwd, rec.session, 'a', pid => `${JSON.stringify({ ...next, pid: pid ?? rec.pid }, null, 2)}\n`, rec.env_session ?? rec.session) === false) {
         try { save(file, { ...kept, go_with: g, exited: rec.exited, exit_code: rec.exit_code }); } catch { /* next check retries */ }

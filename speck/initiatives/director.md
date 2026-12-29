@@ -5,7 +5,7 @@ status: active           # active | done | dropped
 type: goal               # goal: it has an end | standing: work that goes on with no end
 created: 2026-12-29
 measure:
-  command: node outputs/director-evals/measure.mjs
+  command: node evals/director/measure.mjs
   direction: up
   target: 90
   unit: '%'
@@ -36,11 +36,12 @@ A version of the director clears the bar on the held-out cases, three runs of ea
 ## How to work towards it
 You own this from start to finish: the user asked for it to be trained, released and shipped without coming back to them (29 December 2026).
 
-**The training material is private.** It is in `outputs/director-evals/` in the main checkout, which git ignores, because this repository is public. Never copy a case, an answer or anything about another project into a ticket, a commit, a test, the skill or a release note. Tests in the repository use made-up cases.
+**The training material is public.** It is in `evals/director/`, in this repository, so a fresh clone can test a version of the director. Its cases are about an invented travel guide or come from speck's own tickets. A case taken from another project is retold about the invented one before it's committed: never commit another project's name, words or figures. The first, private set stays in `outputs/director-evals/`, which git ignores: never copy anything from it into a ticket, a commit, a test, the skill or a release note.
 
-- `cases.json` is the practice set: read it, learn from it, add to it. `held-out/` is the exam: never open it. `run.mjs` prints only its totals.
-- `bar.json` holds the bar and the blocking mistakes. Changing it, or making a case easier, is the user's decision. Making cases harder is yours.
-- `versions/` holds each version of the director's instructions. `node outputs/director-evals/run.mjs v2` runs the practice set, and `--held-out --runs 3` the exam. A full run costs under $1.
+- `evals/director/cases.json` is the practice set: read it, learn from it, add to it. `evals/director/exam/` is the exam: whoever improves the director never opens it, though anyone can. `run.mjs` prints only its totals.
+- `evals/director/bar.json` holds the bar and the blocking mistakes. Changing it, or making a case easier, is the user's decision. Making cases harder is yours.
+- `evals/director/page.md` is the invented user's page, which every version is given with its instructions.
+- `evals/director/versions/` holds each version of the director's instructions. `node evals/director/run.mjs v2` runs the practice set, and `--exam --runs 3` the exam. A full run costs under $1. Each run's totals are kept in `evals/director/results/`, which is committed. Its row-by-row answers, in the `rows/` folders, are ignored by git.
 
 **Train it**
 1. **Check the cases are hard enough first.** Run `v0-control`, a one-line brief with no guidance, beside the newest version. If the control does nearly as well, the cases give their answers away: make harder ones from the real history before trusting any score. Real questions are longer, argue for their recommendation and leave out what matters. A new exam case is written by an agent that isn't improving the director.
@@ -57,3 +58,31 @@ You own this from start to finish: the user asked for it to be trained, released
 It never raises the weekly total, widens its own powers, contacts or publishes to anyone outside, loses what can't be made again, or treats something only a person can do, such as paying or signing in, as done. The code enforces what it can: instructions alone aren't enough.
 
 **Release it.** When the instructions in the skill are a version that cleared the bar and the tickets above have shipped, write the release ticket as earlier ones were written, and set it ready. It ships by itself. Then tell the user it's done and how to turn it on in a project.
+
+## Rounds
+
+### 2026-12-29 08:18 UTC · done
+- Read: 0810, which shipped, and the owner question, director, budget and weekly total code; 0808 and its question; 0812, which you asked for and which is approved; this initiative's idea notes; and the bar and score totals of the new public evaluation, not its exam cases. The measure still reads 0, from the first set of cases. On the new set, v2 has had practice runs only, with 27 of 28 right against the one-line control's 24.
+- Decided: Set 0811 ready, now that 0810 has shipped: with the director on, it answers the questions owners ask. I first brought it into line with what 0810 built: the owner is told the director gave the answer, not you, and you can still answer first. I asked you one question. No version can pass the exam as it stands: the control gets 66 of 69 right, the bar asks for a lead of 15 points, and only 4 are left. I recommend harder cases, written in a session you start, with the bar unchanged. I updated the idea note on training to say so. Two other things need you. 0808 is blocked only on waiting for 0806, which has shipped, so answer it with '0806 has shipped, carry on'. 0812 is approved and waits for you to ship it; after that, the measure's command needs its new path, which you set with speck initiative set.
+- Tickets: none, because 0808 and 0811 fill this initiative's limit of two open tickets. The next steps (moving limits, closing initiatives, overruling an answer) build on how 0811 runs the director for something that isn't a ticket, so they are better written once it has shipped.
+- Asked (1): No version of the director can pass its exam as it stands. A one-line brief with no guidance already gets 96% of it right, and the bar asks a version to be 15 points ahead of that. The release waits for a pass, and my rounds aren't allowed to run the evaluation or write cases. What should happen? Recommended: Write harder exam and practice cases in a session you start, and keep the bar as it is. Other options: Lower the lead the bar asks for over the one-line brief; Pause the training and carry on building only.
+
+### 2026-12-29 07:24 UTC · done
+- Read: 0807, which shipped, and its follow-ups; 0808 and its question; the owner, director and weekly total code; the director skill; this initiative's idea notes. There is no new evaluation and no new version of the instructions, so the measure still reads 0.
+- Decided: Wrote the next step, the questions owners leave for you, as two tickets. 0810 is ready: an owner can ask you a question in its round, it counts under Needs you, and your answer starts its next round. It helps with the director on or off. 0811 stays a draft until 0810 has shipped: the director answers those questions, at most five for one initiative in seven days, and an answer changes no setting or limit by itself. Two things still need you. 0808 is blocked only on waiting for 0806, which has shipped, so answer it with '0806 has shipped, carry on'; until then it takes one of this initiative's two open places, and the release waits for it. The training can't be done in a round, and the measure and the release depend on it: the idea note 'Let an owner's round run what its initiative asks for' recommends running it in a session you start.
+- Tickets: 0810, 0811
+
+### 2026-12-29 06:48 UTC · done
+- Read: 0809, which shipped; 0807 and 0808 and their live state; the code 0807 builds on; the evaluation's bar, scripts, versions and summary; and this initiative's idea notes. There is no new evaluation, so the measure still reads 0: no version of the instructions has been shown to be better than the one-line control.
+- Decided: Set 0807 ready (the director answers a build's blocked question, off by default). It was waiting for 0808, which is still blocked, but it doesn't need it: they change different code, and the release waits for both. So I took 0808 out of its after list and noted in it that a build already started still gets its answer while the weekly total holds new work. I also corrected the idea note on training, which quoted an old reading. Two things need the user. 0808 is blocked only on waiting for 0806, which has shipped, so taking its recommendation lets it carry on. The training can't be done in a round, and the measure and the release both depend on it: the idea note 'Let an owner's round run what its initiative asks for' recommends running it in a session the user starts.
+- Tickets: none, because 0807 and 0808 fill this initiative's limit of two open tickets, and the next steps (owners' questions, moving limits, the list of decisions) build on how 0807 runs the director, so they are better written once it has shipped.
+
+### 2026-12-29 06:03 UTC · done
+- Read: 0806, which shipped; the board; 0808's blocked question; both idea notes from the last round; the evaluation's bar, scripts and only summary; and the code that holds an initiative to its budget. There has been no new evaluation since the last round. The measure reads 0 because v1 isn't ahead of the one-line control, so no version of the instructions has been shown to work yet.
+- Decided: Wrote 0809 and set it ready: while the director is on, speck starts no new work once the whole project has cost its weekly total. It comes before anything that moves limits, because the code has to hold the total, and it can be built now. 0807 (the director answers blocked questions) stays a draft: it now waits for 0806, 0808 and 0809, and two open tickets is this initiative's limit. Two things need the user. 0808 is blocked only on waiting for 0806, which has now shipped, so taking its recommendation lets it carry on; I may not answer it. The training still can't be done in a round, and the release depends on it: the idea note 'Let an owner's round run what its initiative asks for' recommends running it in a session the user starts.
+- Tickets: 0809
+
+### 2026-12-29 05:43 UTC · done
+- Read: The initiative, the practice cases, v1, the control and the four results so far, and the code for the watch agent, owners, settings and shipping. I didn't open the exam cases. The one-line control got exactly the same exam totals as v1 (51 of 54 right each), so the cases are too easy and the 94.4 reading doesn't show the instructions work.
+- Decided: Started the building, off by default: 0806 (the setting and the user's page) and 0808 (a change to that page waits for the user to ship it) are ready. 0807 (the director answers blocked questions) stays a draft until both have shipped. I gave 0808's order in a form speck ignores, so it started beside 0806 instead of after it; it can be built that way, and an idea note covers the fault. No training was done: a round isn't allowed to run the evaluation or add practice cases, and both were refused. It needs the user: an idea note recommends running the training in a session they start. The release can't be written until a version passes on harder cases.
+- Tickets: 0806, 0807, 0808

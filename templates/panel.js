@@ -819,8 +819,9 @@ function buildNotes(t) {
     shipsAfter(t) ? el('div', 'act ships-after', `Ships after ${shipsAfter(t)}, which it was built on.`) : null, // 0698
     t.status !== 'blocked' ? null : t.app_checking === true ? el('div', 'act foreman-will', `${speckCalled()} is checking it in the app`) // 0713
       : t.foreman_will === true ? el('div', 'act foreman-will', `${speckCalled()} will take its recommendation: ${t.blocked_recommendation}`)
+      : t.director_will === true ? el('div', 'act foreman-will', 'The director will answer it') // 0807
       : el('div', 'act', `Waiting for you. Answer the question, then run /speck-build ${t.id}`), // the bar already shows the status
-    went ? el('div', 'act went-with', `${went.by === 'foreman' ? `${speckCalled()} went with the recommendation` : 'You went with the recommendation'}: ${went.option} · ${tookAt(went.at)}`) : null,
+    went ? el('div', 'act went-with', `${went.by === 'director' ? 'The director answered its question' : went.by === 'foreman' ? `${speckCalled()} went with the recommendation` : 'You went with the recommendation'}: ${went.option} · ${tookAt(went.at)}`) : null,
   ].filter(Boolean);
 }
 // 0461: a ticket's five steps, each a bar with its name under it, in its own colour once it's reached. A blocked
@@ -1502,8 +1503,9 @@ function render() {
     { own: t => { const { counter, ship_counter, ...own } = ownData(t); return own; }, derived: t => [t.counter], update: queueUpdate });
   const rowOf = new Map(listed.map((t, i) => [t, rows[i]]));
   const bare = bareMainOf(state); // 0749: a main checkout that isn't a work tree, first under Needs you
-  const extra = key => [...(bare && key === 'needs' ? [bareMainRow(bare)] : []), ...(failing && key === (failing.fixing ? 'building' : 'needs') ? [fullSuiteRow(failing)] : [])]; // 0658: under Building while its fix ticket is on its way
-  const busy = m.queue.length || failing || bare, streams = streamTable(m); // 0784
+  const asked = ownerQuestionRows(state); // 0810: then what initiatives' owners ask you
+  const extra = key => [...(bare && key === 'needs' ? [bareMainRow(bare)] : []), ...(key === 'needs' ? asked : []), ...(failing && key === (failing.fixing ? 'building' : 'needs') ? [fullSuiteRow(failing)] : [])]; // 0658: under Building while its fix ticket is on its way
+  const busy = m.queue.length || failing || bare || asked.length, streams = streamTable(m); // 0784
   fill('queue', [...(streams ? [streams, ...(busy ? [] : [idleLane(m)])] : []), ...BUILD_GROUPS.flatMap(([key, label]) => { const rs = [...extra(key), ...groups.get(key).map(t => rowOf.get(t))]; return rs.length ? [groupHead(key, label, rs.length), ...rs] : []; })], busy || streams ? '' : idleLane(m));
   if (busy) idleClock(null, null);
   startCounters([...listed.flatMap((t, i) => (t.counter !== null && t.held_at === null && rowTimeOf(rows[i]) ? [[rowTimeOf(rows[i]), t.since, !!t.paused, true]] : [])), ...liveCounters()]); // 0584: and the full view's

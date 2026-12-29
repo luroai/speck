@@ -96,7 +96,7 @@ test('init installs the CLI and skills into the project, and re-running refreshe
   const init = () => inProcess(dir, process.env, 'init', '--skip-checks');
   assert.equal(init().status, 0);
   const names = fs.readdirSync(path.join(ROOT, 'skills')).filter(n => n.startsWith('speck-'));
-  assert.equal(names.length, 9); // 0116: speck-integrate is gone. 0287: speck-foreman, the Foreman agent's, 0486: speck-watch now. 0793: speck-owner, an initiative owner's
+  assert.equal(names.length, 10); // 0116: speck-integrate is gone. 0287: speck-foreman, the Foreman agent's, 0486: speck-watch now. 0793: speck-owner, an initiative owner's. 0807: speck-director, the project's director's
   for (const base of ['.claude/skills', '.agents/skills']) {
     for (const n of names) {
       const md = fs.readFileSync(path.join(dir, base, n, 'SKILL.md'), 'utf8');

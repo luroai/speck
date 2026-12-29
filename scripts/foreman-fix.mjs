@@ -7,6 +7,7 @@
 import { speckSays } from './core.mjs';
 import { fixingOf, speckActs, speckTakes, atReviewLimit } from './foreman.mjs';
 import { goWith as goWithDefault } from './go-with.mjs';
+import { directorActs } from './director-board.mjs';
 
 // `readConfig()` gives speck/config.yml as it is now, so a change to watch counts from the next check.
 // `running` holds the builds speck run has going: one still ending after it blocked is tried on a later check.
@@ -17,7 +18,7 @@ export function foremanFixQueue({ repo, readConfig, running = new Set(), goWith 
     let cfg;
     try { cfg = readConfig(); } catch { return; } // read again next check
     const watch = fixingOf(cfg);
-    if (!speckActs(watch)) return;
+    if (!speckActs(watch) || directorActs(repo, cfg)) return; // 0807: while the director is on, it answers them instead
     for (const t of tickets) {
       if (watch !== 'decide' && atReviewLimit(t)) {
         const why = `Ticket ${t.id} is blocked at the review limit, so its question waits for you: with watch: fix, only your answer allows it more review rounds.`;

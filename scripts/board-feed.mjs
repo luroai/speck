@@ -80,7 +80,7 @@ export function boardFeed(repo, runs, read, logs = {}) {
 // log's name (0189). A folder that isn't there yet is
 // watched through its parent until it is. sync() looks again for what to watch, and close() stops watching.
 export function boardWatcher(repo, runs, changed, log = () => {}) {
-  const watching = new Map(); // folder → its fs.FSWatcher
+  const watching = new Map(), owners = path.join(path.dirname(runs), 'owners'); // folder → its fs.FSWatcher
   let common = null;
   try { const r = sh('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: repo }); if (r.status === 0) common = r.stdout.trim() || null; } catch { /* not a git checkout */ }
   // Each folder to watch → { recursive, again: whether a change in it can change what to watch }.
@@ -115,6 +115,7 @@ export function boardWatcher(repo, runs, changed, log = () => {}) {
       add(path.join(t, 'speck', 'initiatives'), t, false, false); // 0788
     }
     add(runs, repo, false, false);
+    add(owners, repo, false, false); // 0810
     if (common) add(path.join(common, 'worktrees'), common, false, true);
     for (const dir of pending) if (!want.has(dir)) want.set(dir, { recursive: false, again: true, only: 'gitdir' });
     return want;
@@ -138,6 +139,7 @@ export function boardWatcher(repo, runs, changed, log = () => {}) {
         try {
           w = fs.watch(dir, { recursive, persistent: false }, (type, name) => {
             if (only !== null && name && String(name) !== only) return;
+            if (dir === owners && name && !/\.questions\.json$/.test(String(name))) return; // 0810: a round's log and records are there too
             if (again) sync();
             const isLog = dir === runs && /\.log$/.test(String(name || ''));
             if (isLog) log(String(name));

@@ -2,7 +2,8 @@
 // word, how many tickets are building, queued and need you, what needs you, and what it shipped and spent in the last 7 days.
 import { sumParts } from './spend.mjs';
 import { buildTimes, LAST_SHIPPED } from './long-build.mjs';
-import { stoppedForYou } from './foreman.mjs';
+import { questionsForYou, stoppedForYou } from './foreman.mjs';
+import { questionFactsOf } from './owner-questions.mjs'; // 0810
 import { projectLine, stationOf } from './panel-line.mjs';
 import { autoShipFailed, carriedOn } from './carried-on.mjs'; // 0781
 
@@ -27,14 +28,14 @@ function atShip(t, tickets, runOn) {
 // (waiting at Ship, and high risk), and detail the question's words. Blocked questions count as the status word counts them.
 // 0697: so do 'stopped' (a build stopped that nothing will carry on, 0616) and 'full_suite' (the full suite failing on the
 // base branch with no fix ticket on its way, 0630), its id '', and detail its failing tests or its exit code.
-// 0749: and 'bare_main', the main checkout not a work tree, its id '' too.
+// 0749: and 'bare_main', the main checkout not a work tree, its id '' too. 0810: and 'owner_question'.
 // 0764: and `line`, the factory floor's (panel-line.mjs), from `facts`, lineFacts', with the tickets at Ship: each
 // approved one its build doesn't have back, or being shipped, and whether it waits for you, as Needs you counts it.
 export function projectSummary({ board, foreman, run, now = Date.now(), facts = null }) {
   const tickets = list(board && board.tickets).filter(t => t && typeof t === 'object');
   const f = foreman && typeof foreman === 'object' ? foreman : {}, runOn = !!(run && run.on), since = now - WEEK_MS;
   const blocked = list(f.blocked).filter(b => b && typeof b === 'object'), byId = new Map(tickets.map(t => [String(t.id), t]));
-  const questions = f.fixing === 'off' ? [] : blocked.filter(b => !b.foreman && !b.checking).map(b => ({ id: String(b.id), title: text(b.title), why: 'question', detail: text(b.question) }));
+  const questions = questionsForYou(blocked, f.fixing).map(b => ({ id: String(b.id), title: text(b.title), why: 'question', detail: text(b.question) }));
   const manager = list(f.agent && f.agent.asks).filter(a => a && byId.has(String(a.id)) && !blocked.some(b => String(b.id) === String(a.id)))
     .map(a => ({ id: String(a.id), title: text(byId.get(String(a.id)).title), why: 'manager', detail: text(a.question) }));
   const ship = tickets.filter(t => atShip(t, tickets, runOn)).map(t => ({ id: String(t.id), title: text(t.title), why: t.risk === 'high' ? 'high_risk' : 'ship', detail: '' }));
@@ -47,7 +48,9 @@ export function projectSummary({ board, foreman, run, now = Date.now(), facts = 
   // 0749: a main checkout that isn't a work tree, first, its id '' and detail the command that sets it back.
   const b = f.bare_main && typeof f.bare_main === 'object' && typeof f.bare_main.command === 'string' ? f.bare_main : null;
   const bare = b ? [{ id: '', title: 'Main checkout isn\'t a work tree', why: 'bare_main', detail: `Set it back with ${b.command}` }] : [];
-  const needs = [...bare, ...questions, ...manager, ...stopped, ...suite, ...ship];
+  // 0810: each question an initiative's owner asks you, its id '' too.
+  const asked = list(f.owner_questions).map(q => ({ id: '', title: text(q.question), why: 'owner_question', detail: [`${q.initiative_title} (${q.initiative}), question ${q.number}`, ...questionFactsOf(q), `Answer with ${q.command}`].join(' · ') }));
+  const needs = [...bare, ...asked, ...questions, ...manager, ...stopped, ...suite, ...ship];
   const building = tickets.filter(t => t.status === 'building' || t.status === 'reviewing').length;
   // 0579: speck's mood from the board, for its face: asleep while speck run is off, asking while anything needs you,
   // focused while a build is building or reviewing or a ticket is shipping, otherwise watching.

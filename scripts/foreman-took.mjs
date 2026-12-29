@@ -5,6 +5,7 @@ import { speckTakes, fixingOf, MAX_DECIDED } from './foreman.mjs';
 import { contentLines } from './core.mjs';
 import { questionFacts } from './question-facts.mjs';
 import { appChecking } from './app-check.mjs';
+import { directorAnswers } from './director-board.mjs';
 
 // Each "Went with the recommendation" line in a ticket's Notes, oldest first: { option, by, at }, `by` being 'foreman'
 // when the Foreman chose it and 'user' when you pressed the panel's button, and `at` its time as an ISO string.
@@ -19,15 +20,18 @@ export function wentWithLines(lines) {
   return out;
 }
 
+const lastChoice = notes => (Array.isArray(notes) ? notes : []).flatMap(line => [...wentWithLines([line]), ...directorAnswers([line]).map(({ option, at }) => ({ option, by: 'director', at }))]).pop() ?? null;
+
 // What the board gives for ticket `t` (a parsed ticket) and `entry` (its board entry so far, with the blocked_* facts):
 // went_with, the choice its build is carrying on with, until the ticket moves on (it's no longer building or reviewing,
 // or it has been approved since); foreman_took, every recommendation the Foreman took for it; and foreman_will, whether
 // the Foreman will take its recommendation: Fixing is fix, the question changes nothing you'd notice, it has a clear
 // winner, the Foreman hasn't taken one for this ticket before, and speck run could resume its build. 0564: with decide,
-// the question has a recommendation, the ticket isn't high risk, and speck has taken fewer than 3 for it.
+// the question has a recommendation, the ticket isn't high risk, and speck has taken fewer than 3 for it. 0807: went_with
+// can be the director's answer too, `by` 'director'.
 export function foremanFacts(t, entry, fixing, resumable) {
   const all = wentWithLines(t.sections?.notes);
-  const last = all.length ? all[all.length - 1] : null, approved = Date.parse(t.fm?.approved);
+  const last = lastChoice(t.sections?.notes), approved = Date.parse(t.fm?.approved);
   const carrying = last && (t.fm.status === 'building' || t.fm.status === 'reviewing') && !(Number.isFinite(approved) && Date.parse(last.at) < approved);
   const took = all.filter(w => w.by === 'foreman').map(({ option, at }) => ({ option, at }));
   return {
@@ -43,16 +47,17 @@ export const withForeman = (t, fixing, entry) => ({ ...entry, ...foremanFacts(t,
 // A choice's time as the Notes give it, for the panel and `speck status`.
 export const tookAt = at => (typeof at === 'string' && Number.isFinite(Date.parse(at)) ? `${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC` : '');
 // Who went with it, as a ticket says it. 0576: `name` is what you call speck.
-export const whoWent = (w, name = 'speck') => (w && w.by === 'foreman' ? `${name} went with the recommendation` : 'You went with the recommendation');
+export const whoWent = (w, name = 'speck') => (w && w.by === 'director' ? 'The director answered its question' : w && w.by === 'foreman' ? `${name} went with the recommendation` : 'You went with the recommendation');
 
 // The board `speck status` gives the Foreman, from its parsed tickets: each with the facts above, as the panel has them.
 // 0713: and app_checking (appChecking), from `agent`: { state, asks }, the watch agent's record and its questions to you.
-export function foremanBoard(tickets, cfg, runs, agent = null) {
+// 0807: and the director's facts, from `director` (directorBoard); while it answers blocked questions, speck takes none.
+export function foremanBoard(tickets, cfg, runs, agent = null, director = null) {
   return tickets.map(t => {
     const facts = questionFacts(contentLines(t.sections['blocked question']));
     const entry = { id: t.fm.id, status: t.fm.status, title: t.fm.title, risk: t.fm.risk, blocked_question: null, blocked_recommendation: facts.recommendation, blocked_noticeable: facts.noticeable, blocked_clear: facts.clear, blocked_size_guard: facts.sizeGuard, blocked_check_in_app: facts.checkInApp ?? null, blocked_review_limit: facts.reviewLimit === true };
     const app_checking = !!agent && appChecking(cfg, { ...entry, blocked_question: facts.question || null }, agent.state, agent.asks);
-    return { ...entry, ...foremanFacts(t, entry, fixingOf(cfg), t.fm.status === 'blocked' && goWithResumable(runs, t.fm.id, cfg)), app_checking };
+    return { ...entry, ...director?.facts(t), ...foremanFacts(t, entry, director?.acts ? 'tell' : fixingOf(cfg), t.fm.status === 'blocked' && goWithResumable(runs, t.fm.id, cfg)), app_checking };
   });
 }
 // 0568: the recommendations speck took in the 7 days before `now`, newest first, from statusData's board entries, for
@@ -72,7 +77,7 @@ export function decidedFor(entries, changed, now = Date.now()) {
 export function withCalls(decided, callsOf) {
   const kept = new Map();
   return decided.map(d => {
-    if (!kept.has(d.id)) kept.set(d.id, [...callsOf(d.id)]);
+    if (!kept.has(d.id)) kept.set(d.id, callsOf(d.id).filter(c => c.by !== 'director')); // 0807: its answers are directorDecided's
     const calls = kept.get(d.id), i = calls.findIndex(c => c.option === d.option && c.at.slice(0, 16) === d.at.slice(0, 16));
     const call = i < 0 ? null : calls.splice(i, 1)[0];
     return { ...d, question: call?.question ?? null, other_options: call?.other_options ?? [] };
@@ -85,7 +90,8 @@ export function foremanTicketLines(b, q, name = 'speck') {
   const lines = [];
   if (b?.status === 'blocked' && q) lines.push(`        ? ${q}`);
   if (b?.status === 'blocked') lines.push(b.app_checking === true ? `        → ${name} is checking it in the app: ${b.blocked_check_in_app}`
-    : b.foreman_will ? `        → ${name} will take its recommendation: ${b.blocked_recommendation}` : '        → Waiting for you');
+    : b.foreman_will ? `        → ${name} will take its recommendation: ${b.blocked_recommendation}` : b.director_will ? '        → The director will answer it'
+      : b.director_left ? `        → The director ${b.director_left.handed ? 'left it to you' : 'didn\'t answer it, so it waits for you'}: ${b.director_left.why}` : '        → Waiting for you'); // 0807
   if (b?.went_with) lines.push(`        ✓ ${whoWent(b.went_with, name)}: ${b.went_with.option} (${tookAt(b.went_with.at)})`);
   return lines;
 }
