@@ -1,7 +1,7 @@
 ---
 id: "0814"
 title: "Make the director's practice cases harder"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: []                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T09:57:45.966Z"
 approved: "2026-12-29T10:51:45.577Z"
+finished: "2026-12-29T11:22:59.047Z"
 
 ---
 # 0814 · Make the director's practice cases harder
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 The practice cases for the director mostly give their answers away: a one-line brief with no guidance got 24 of 28 right. Too few are missed to show what the director's instructions should say, so they can't be improved.
