@@ -58,6 +58,7 @@ When an owner asks for one of its drafts to be built and the director agrees, th
 - Made by the owner of initiative "director" in its round of 2026-12-29 13:44 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 15:16 UTC).
 - Failing before this build: none
+- speck (2026-12-29 16:26 UTC) told you: The build is moving again and main is fine, so it needs nothing from you. It lost about 32 minutes queueing for the test workers this machine shares, about 16 minutes when it was cut off as the machine restarted, and 10 minutes to a related-test run that hit its time limit. One thing may slow other builds: a paused test run from carbon's ticket 0373 (process 99349, still paused at 16:22) was first in the queue for small test runs, and those behind it can't start until it carries on or ends. If it's still paused, resume or end it. Why: The build's log shows four 8-minute waits that ran no tests, first behind full suites and carbon's 0411, then behind the paused run while only 3 of 7 workers were in use; its own 17 tests pass, it is now fixing one script that went over 600 lines and running the last related tests, and the full suite passed on main at 16:13.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
