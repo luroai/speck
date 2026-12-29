@@ -12,6 +12,8 @@ measure:
 budget:
   weekly_cost: 150
   hold_above: 85
+owner:
+  max_open: 2
 
 ---
 
