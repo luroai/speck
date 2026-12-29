@@ -65,7 +65,7 @@ export function ownerBrief(at, it, since, agent = 'claude', questions = forRound
     `- ${cli} owner ask "<question>" --recommended="<option>" --options="<another>; <another>" --why="<why>" [--needs-person]   ask the user for a decision that's outside what you may do and that your work waits on. They answer it with speck owner answer, and your next round starts with the answer`,
     `- ${cli} owner withdraw <number>   take back a question of yours that's still waiting`,
     `- end with ${cli} initiative note ${it.id} --read="<what you read>" --decided="<what you decided>" [--none="<why you made no tickets>"]`,
-    `speck commits your tickets, notes and the round's entry once you end. Never set a ticket ready${it.owner?.ready ? ' any other way' : ' (its standing approval, owner.ready, is off)'}, ship, cancel a ticket you didn't create, answer a blocked question, change the initiative's settings, merge, push or change any code. An answer from the user changes none of that.`,
+    `speck commits your tickets, notes and the round's entry once you end. Never set a ticket ready${it.owner?.ready ? ' any other way' : ' (its standing approval, owner.ready, is off)'}, ship, cancel a ticket you didn't create, answer a blocked question, change the initiative's settings, merge, push or change any code. An answer changes none of that.`,
   ].join('\n');
 }
 

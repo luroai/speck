@@ -6,6 +6,8 @@ import { inAnyRound, thisRound } from './owner.mjs';
 import { notTheUser } from './owner-ready.mjs';
 import { optionList } from './question-facts.mjs';
 import { changeWaiting, update, waitingQuestions } from './owner-questions.mjs';
+import { withDirector } from './director-asks.mjs'; // 0811
+import { runsOf } from './spend-view.mjs';
 
 // How many of an initiative's questions may wait for an answer at once.
 export const MAX_WAITING = 3;
@@ -17,10 +19,11 @@ const USAGE = {
 const oneLine = v => String(v ?? '').replace(/\s+/g, ' ').trim();
 const plain = v => oneLine(v).replace(/\.$/, '').toLowerCase();
 
-// The questions active initiatives' owners wait for the user's answer to, for `speck status`.
+// The questions active initiatives' owners wait for an answer to, for `speck status`. 0811: each saying whether it's the
+// director's.
 export function questionsNow(repo, cfg) {
   const at = baseCheckout(repo, cfg) ?? repo;
-  return readInitiatives(repo).filter(i => i.status === 'active').flatMap(i => waitingQuestions(at, i));
+  return readInitiatives(repo).filter(i => i.status === 'active').flatMap(i => withDirector(at, cfg, runsOf(repo), i, waitingQuestions(at, i)));
 }
 
 // `args` as { words, flags }: each of `names` takes a value, as --name=value or --name value, and each of `marks` none.

@@ -112,6 +112,18 @@ export function readRounds(repo, id) {
 }
 export function addRound(repo, id, rec) { writeWhole(recordsFile(repo, id), [rec, ...readRounds(repo, id)]); }
 
+// 0811: what each run of the project's director for a question of initiative `id`'s owner cost, newest first: { run,
+// number, ended, agent, cost_usd, tokens }, the last two null when it reported neither. Each run is kept once.
+export const DIRECTOR_RUNS = '.director-runs.json';
+export function readDirectorRuns(repo, id) {
+  const v = readJson(path.join(ownersDir(repo), `${id}${DIRECTOR_RUNS}`));
+  return Array.isArray(v) ? v.filter(r => isObject(r) && typeof r.run === 'string' && Number.isFinite(Date.parse(r.ended))) : [];
+}
+export function addDirectorRun(repo, id, rec) {
+  const was = readDirectorRuns(repo, id);
+  if (!was.some(r => r.run === rec.run)) writeWhole(path.join(ownersDir(repo), `${id}${DIRECTOR_RUNS}`), [rec, ...was]);
+}
+
 // The tickets initiative `id`'s owner has created, in every round, the one running now included.
 export function ownerTickets(repo, id) {
   const r = runningRound(repo), now = r && r.initiative === id ? r.tickets : [];
@@ -170,7 +182,7 @@ export function noteRound(repo, token, note) { return updateRound(repo, token, r
 // run; one stopped by a usage limit is tried again once the limit has reset, whatever else is due.
 // 0796: a round that's due waits while its hours, days or owner.when_idle hold it back (`busy` the ids of the tickets
 // being built or reviewed), and `at` is the time they next allow.
-// 0810: `answers` is when you gave each answer no finished round has been given (ms, newAnswers). One given since the last
+// 0810: `answers` is when you, or the director (0811), gave each answer no finished round has been given (ms, newAnswers). One given since the last
 // round started makes the next due, whatever its settings. One that round had, and didn't finish with, waits for the next
 // round due anyway, so a round that keeps failing isn't started over and over.
 export function ownerDue(it, rounds, shipped, now = Date.now(), busy = [], answers = []) {
@@ -183,7 +195,7 @@ function dueBy(it, rounds, shipped, now, answers) {
   const owner = it.owner ?? ownerOf({}), every = everyMs(owner.every), none = { due: false, at: null, after_ship: false, waiting: null };
   if (!owner.agent || it.status !== 'active') return none;
   const last = rounds[0], answered = answers.some(ms => !last || ms >= Date.parse(last.started));
-  if (!owner.after_ship && every === null && !answered && !(answers.length && last?.result === 'limit')) return { ...none, waiting: `neither owner.after_ship nor owner.every is set, so it runs only when you start a round${answers.length ? ', which will be given your answer' : ''}` };
+  if (!owner.after_ship && every === null && !answered && !(answers.length && last?.result === 'limit')) return { ...none, waiting: `neither owner.after_ship nor owner.every is set, so it runs only when you start a round${answers.length ? ', which will be given the answer to its question' : ''}` };
   if (!last) return { due: true, at: now, after_ship: owner.after_ship, waiting: null };
   if (last.result === 'limit') {
     const retry = Date.parse(last.retry_at);

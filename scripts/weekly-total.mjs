@@ -7,7 +7,7 @@ import { padId, ticketRounds } from './core.mjs';
 import { BACKFILL_BUILDS, costedRounds, jsonLines, runRecord, spendParts } from './spend.mjs';
 import { runsOf } from './spend-view.mjs';
 import { WEEK_MS, budgetTickets, dollars, utc, weekOf } from './budget.mjs';
-import { ownersDir, readRounds } from './owner.mjs';
+import { DIRECTOR_RUNS, ownersDir, readDirectorRuns, readRounds } from './owner.mjs';
 import { DIRECTOR_PAGE, directorOn, directorView, money } from './director-page.mjs';
 
 const known = v => typeof v === 'number' && Number.isFinite(v);
@@ -37,7 +37,9 @@ function costsOf(repo, cfg) {
   });
   const owners = fs.readdirSync(ownersDir(repo)).filter(f => f.endsWith('.rounds.json')).flatMap(f => readRounds(repo, f.slice(0, -'.rounds.json'.length)))
     .map(r => ({ ended: r.finished ?? r.started, cost_usd: r.cost_usd }));
-  return [...own, ...owners].map(c => ({ ended: Date.parse(c.ended), cost_usd: known(c.cost_usd) ? c.cost_usd : null })).filter(c => Number.isFinite(c.ended));
+  // 0811: and every run of the director for an owner's question
+  const asks = fs.readdirSync(ownersDir(repo)).filter(f => f.endsWith(DIRECTOR_RUNS)).flatMap(f => readDirectorRuns(repo, f.slice(0, -DIRECTOR_RUNS.length)));
+  return [...own, ...owners, ...asks].map(c => ({ ended: Date.parse(c.ended), cost_usd: known(c.cost_usd) ? c.cost_usd : null })).filter(c => Number.isFinite(c.ended));
 }
 
 // What the whole project cost in the seven days before `now`: { cost_usd, unknown, clears }, the sum of the known costs,

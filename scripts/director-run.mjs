@@ -1,6 +1,9 @@
 // 0807: speck run's side of the project's director. While it's on and its page has no problem, each ticket blocked on a
 // question gets one run of it, one at a time, on the watch agent's agent, model and effort. The run answers the question or
 // hands it over (director-answer.mjs). One that ends having done neither, or can't start, leaves it with the user.
+// 0811: and so does each question an initiative's owner asked, once no blocked build's question waits for a run. Such a
+// run has a time limit, as a round has, and none starts while the weekly total holds the round that would act on it.
+import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { knownProviders } from './custom-providers.mjs';
@@ -8,12 +11,18 @@ import { foremanAgentOf, foremanArgv, foremanCantStart, spawnAgent } from './for
 import { buildTicket } from './build-records.mjs';
 import { processesWithEnv } from './build-procs.mjs';
 import { pidAlive } from './run-switch.mjs';
-import { recordWatchSpend } from './spend.mjs';
+import { builderSpend, recordWatchSpend } from './spend.mjs';
 import { keepUsageOfLog } from './usage-limit.mjs';
 import { stripRounds } from './review.mjs';
-import { DIRECTOR_PAGE, committedPage } from './director-page.mjs';
+import { DIRECTOR_PAGE, committedPage, directorView, money } from './director-page.mjs';
+import { FOLDER, baseCheckout, readInitiatives } from './initiatives.mjs'; // 0811
+import { allQuestions, waitingQuestions } from './owner-questions.mjs';
+import { askKeyOf, askName, askOptions, askRef, refOf, withDirector } from './director-asks.mjs';
+import { budgetText, budgetTickets, budgetView } from './budget.mjs';
+import { projectHold, projectWeek, weekCost } from './weekly-total.mjs';
+import { addDirectorRun } from './owner.mjs';
 import { directorActs, dropAct, questionOf, readAct, readDirectorState, saveDirectorState } from './director-board.mjs';
-import { cantAnswer, goesWithMoreRounds, optionsOf, raisesSizeLimit } from './director-answer.mjs';
+import { cantAnswer, cantAnswerAsk, goesWithMoreRounds, optionsOf, raisesSizeLimit } from './director-answer.mjs';
 
 const LOG = 'run.director.log'; // its output, from its latest run
 const TICKET_BYTES = 60000; // one argument of a command can't be much over 128 kB, and the brief is one
@@ -40,12 +49,46 @@ export function directorBrief({ id, q, ticket, page, base, agent = 'claude', can
   ].join('\n');
 }
 
+// 0811: a run for an owner's question ends at this limit, as a round does.
+export const ASK_LIMIT_MS = 30 * 60000;
+
+// Ends run `r` and every process it started, found by the token in their environment, never by a process id that may
+// have gone to another program since.
+export function stopRun(r) {
+  for (const pid of processesWithEnv(`SPECK_DIRECTOR_RUN=${r.token}`)) try { process.kill(pid, 'SIGKILL'); } catch { /* gone */ }
+}
+
+// 0811: what a run for question `q` of initiative `it`'s owner starts with, from the checkout `at`: the question, the
+// initiative's file, its budget and limits, and the page as committed on the base branch. `cant` as directorBrief's.
+export function askBrief(at, cfg, it, q, { agent = 'claude', cant = null, now = Date.now() } = {}) {
+  const cli = 'node .speck/scripts/speck.mjs director', ref = askRef(q), file = `${FOLDER}/${it.id}.md`, page = committedPage(at, cfg) ?? '', total = directorView(at, cfg).weekly_total;
+  let text = '';
+  try { text = fs.readFileSync(path.join(at, file), 'utf8').trim(); } catch { /* said below */ }
+  const limit = (key, v) => `${key} is ${v ?? 'blank, so there is no limit'}`;
+  return [
+    `You are the project's director. The owner of initiative "${it.id}" (${it.title}) has asked a question its work waits on, and speck run started you to answer it for the user.`,
+    `Follow the speck-director skill (${directorSkill(agent)}).`, '',
+    `Question ${q.number}: ${q.question}`, `The owner recommends: ${q.recommendation}`, `Its reason: ${q.why}`, '',
+    `Its options:\n${askOptions(q).map(o => `- ${o}`).join('\n')}`, '',
+    `What the user wants, from ${DIRECTOR_PAGE} as committed on ${cfg.base_branch}:\n${page.trim()}`, '',
+    budgetText(it.id, budgetView(at, cfg, it, budgetTickets(at, cfg), now), now),
+    `Its limits: ${limit('owner.max_open', it.owner.max_open)}; ${limit('owner.max_per_week', it.owner.max_per_week)}; its standing approval, owner.ready, is ${it.owner.ready ? 'on' : 'off'}.`,
+    ...(total === null ? [] : [`The whole project has cost ${weekCost(projectWeek(at, cfg, now))} in the last seven days, of its weekly total of ${money(total)}.`]), '',
+    `The initiative's file, ${file}:\n${cut(text, file) || '(it can\'t be read)'}`, '',
+    cant ? `speck would refuse any answer, because ${cant}. So hand it over, with --why saying what the user needs to do or decide:` : 'Then do exactly one of these, once, with --why saying why in a sentence the user can read:',
+    ...(cant ? [] : [`- ${cli} answer ${ref} "<the option, as it's written>" --why="..."   choose any one of the options above: the owner's next round starts with it and your reason`]),
+    `- ${cli} hand-over ${ref} --why="..."   leave it with the user${cant ? '' : ', only when nobody but them can do what it needs'}`,
+    'An answer only tells the owner what to go by: it changes no setting, limit, ticket or initiative. Put nothing private in your reason.',
+    'Do nothing else: never set a ticket ready, approve, ship, merge, push, or change any setting, code or file.',
+  ].join('\n');
+}
+
 // check(tickets), on each of speck run's checks with `speck status --json`'s tickets, sees a run that has ended through,
 // then starts one for the next question that hasn't had one. `heldAgent(agent)` says whether a usage limit holds the agent,
 // which it waits out, and agentLimited(agent, log) whether one stopped a run. `start`, `alive`, `withToken`, `providers` and
 // `cantStart` are as foremanAgentQueue's. Nothing here throws, so it never stops speck run.
 export function directorQueue({ repo, runs, readConfig, running = new Set(), say = console.log, start = spawnAgent, alive = pidAlive, withToken = token => processesWithEnv(`SPECK_DIRECTOR_RUN=${token}`),
-  providers = null, cantStart = c => foremanCantStart(repo, c, providers ? { providers } : {}), heldAgent = () => false, agentLimited = () => false }) {
+  providers = null, cantStart = c => foremanCantStart(repo, c, providers ? { providers } : {}), heldAgent = () => false, agentLimited = () => false, stop = stopRun, now = Date.now }) { // 0811: stop(run) ends a run past its limit
   let child = null, told = ''; // child: the run this speck run started. told: the last trouble said, so each is said once
   const trouble = text => { if (told !== text) say(text); told = text; };
   const save = s => { try { saveDirectorState(runs(), s); return true; } catch (e) { trouble(`speck run couldn't save its record of the director's runs (${e.message}), so it tries again on its next check.`); return false; } };
@@ -56,21 +99,33 @@ export function directorQueue({ repo, runs, readConfig, running = new Set(), say
     if (Number.isInteger(r.pid)) return !alive(r.pid);
     try { return withToken(r.token).length === 0; } catch { return false; } // it can't be told, so it counts as running
   };
+  // 0811: what a line calls question `id`'s subject, and the question itself.
+  const named = id => { const ask = refOf(id), name = ask ? askName(ask) : ''; return ask ? [`${name[0].toUpperCase()}${name.slice(1)}`, 'it'] : [id, 'its question']; };
   // Leaves question `key` of ticket `id` with the user, in `s`, and gives the line that says so.
   const leave = (s, id, key, why) => {
     s.tried[id] = key;
     s.left[id] = { key, why, at: new Date().toISOString(), handed: false };
-    return `${id}: The director didn't answer its question, so it waits for you: ${why}.`;
+    return `${named(id)[0]}: The director didn't answer ${named(id)[1]}, so it waits for you: ${why}.`;
   };
-  const finish = s => {
-    const r = s.running, act = readAct(runs(), r.token), limited = !!agentLimited(r.agent, log());
-    try { recordWatchSpend(runs(), { id: r.id, run: r.token, command: r.command, log: log() }); } catch (e) { trouble(`${r.id}: speck run couldn't keep what the director's run cost (${e.message}).`); }
+  // 0811: keeps what a run for an owner's question cost beside its rounds' costs, for its budget and the weekly total.
+  const recordAsk = (r, ask) => {
+    let text = '', ended = new Date().toISOString();
+    try { text = fs.readFileSync(log(), 'utf8'); ended = fs.statSync(log()).mtime.toISOString(); } catch { /* it wrote nothing */ }
+    const spent = builderSpend(text, { command: r.command });
+    addDirectorRun(repo, ask.initiative, { run: r.token, number: ask.number, ended, agent: r.agent, cost_usd: spent?.cost_usd ?? null, tokens: spent?.tokens ?? null });
+  };
+  // 0811: `late` when its run was stopped at the time limit.
+  const finish = (s, late = false) => {
+    const r = s.running, act = readAct(runs(), r.token), limited = !!agentLimited(r.agent, log()), ask = refOf(r.id), [lead, it] = named(r.id);
+    const asked = ask ? allQuestions(repo, ask.initiative).find(q => q.number === ask.number) : null;
+    try { if (ask) recordAsk(r, ask); else recordWatchSpend(runs(), { id: r.id, run: r.token, command: r.command, log: log() }); } catch (e) { trouble(`${r.id}: speck run couldn't keep what the director's run cost (${e.message}).`); }
     try { keepUsageOfLog(repo, r.agent, log()); } catch { /* counted on the next one */ }
     s.running = null;
     let line;
-    if (act?.done && act.action === 'answer') line = `${r.id}: The director answered its question: ${act.option} (${act.why})`;
-    else if (act?.done) { s.left[r.id] = { key: r.key, why: act.why, at: act.at, handed: true }; line = `${r.id}: The director left its question to you: ${act.why}`; }
-    else line = leave(s, r.id, r.key, limited ? 'the usage limit stopped it' : `its run ended without an answer. Its log: ${path.relative(repo, log())}`);
+    if (act?.done && act.action === 'answer') line = `${lead}: The director answered ${it}: ${act.option} (${act.why})`;
+    else if (ask && (!asked || asked.state !== 'waiting' || askKeyOf(asked) !== r.key)) line = `${lead}: It was ${asked?.state === 'answered' ? 'answered' : 'withdrawn'} before the director had settled it.`; // 0811
+    else if (act?.done) { s.left[r.id] = { key: r.key, why: act.why, at: act.at, handed: true }; line = `${lead}: The director left ${it} to you: ${act.why}`; }
+    else line = leave(s, r.id, r.key, late ? `it was still running at the time limit of ${ASK_LIMIT_MS / 60000} minutes, so it was stopped` : limited ? 'the usage limit stopped it' : `its run ended without an answer. Its log: ${path.relative(repo, log())}`);
     if (!save(s)) return false; // still on record as running: seen through on the next check
     child = null;
     dropAct(runs(), r.token);
@@ -78,40 +133,59 @@ export function directorQueue({ repo, runs, readConfig, running = new Set(), say
     return true;
   };
 
-  const launch = (s, c, t) => {
-    const id = t.id, key = t.blocked_question_key, known = providers ?? knownProviders(repo), agent = foremanAgentOf(c, known);
+  // Starts a run for question `key` of `id`, a ticket's or an owner's (0811): `cannot` is why none can start, or '', and
+  // briefOf(agent) gives its brief, or null when the question has changed since this check read it.
+  const launch = (s, c, { id, key, cannot = '', briefOf }) => {
+    const known = providers ?? knownProviders(repo), agent = foremanAgentOf(c, known);
     if (heldAgent(agent)) return;
     const token = crypto.randomUUID(), fail = why => { s.running = null; const line = leave(s, id, key, why.replace(/\.$/, '')); if (save(s)) say(line); };
-    if (t.blocked_resumable !== true) return fail('speck run can\'t resume its build');
+    if (cannot) return fail(cannot);
     const cant = cantStart(c);
     if (cant) return fail(`it couldn't start: ${cant}`);
     let argv, brief;
     try {
-      const { t: ticket } = buildTicket(repo, c, id), q = questionOf(ticket);
-      if (q?.key !== key) return; // it has changed since this check read the board: the next one sees it
-      brief = directorBrief({ id, q, ticket: cut(stripRounds(ticket.raw), path.relative(repo, ticket.file)), page: committedPage(repo, c) ?? '', base: c.base_branch, agent, cant: cantAnswer(repo, c, ticket, q, runs()) });
+      brief = briefOf(agent);
+      if (brief === null) return; // the next check sees it as it is now
       argv = foremanArgv(c, brief, undefined, known);
     } catch (e) { return fail(`it couldn't start: ${e.message}`); }
     // On record before it starts, so a record that can't be saved starts nothing, and its token is there for its command.
     s.tried[id] = key;
-    s.running = { id, token, pid: null, key, agent, started: new Date().toISOString(), command: argv.filter(w => w !== brief) };
+    s.running = { id, token, pid: null, key, agent, started: new Date(now()).toISOString(), command: argv.filter(w => w !== brief) };
     if (!save(s)) return;
     const began = start(argv, repo, log(), { ...process.env, SPECK_DIRECTOR_RUN: token });
     if (began.error || !began.pid) return fail(`it couldn't start: ${began.error || 'it has no process id'}`);
     child = { token, exited: began.exited };
     s.running.pid = began.pid;
     save(s);
-    say(`${id}: The director is answering its question on ${agent}. Log: ${path.relative(repo, log())}`);
+    say(`${named(id)[0]}: The director is answering ${named(id)[1]} on ${agent}. Log: ${path.relative(repo, log())}`);
+  };
+
+  const ofTicket = (c, t) => ({ id: t.id, key: t.blocked_question_key, cannot: t.blocked_resumable === true ? '' : 'speck run can\'t resume its build', briefOf: agent => {
+    const { t: ticket } = buildTicket(repo, c, t.id), q = questionOf(ticket);
+    return q?.key !== t.blocked_question_key ? null : directorBrief({ id: t.id, q, ticket: cut(stripRounds(ticket.raw), path.relative(repo, ticket.file)), page: committedPage(repo, c) ?? '', base: c.base_branch, agent, cant: cantAnswer(repo, c, ticket, q, runs()) });
+  } });
+  // 0811: the longest waiting question of an active initiative's owner that's the director's and hasn't had a run, or null.
+  const nextAsk = (c, s) => {
+    const at = baseCheckout(repo, c) ?? repo;
+    const mine = readInitiatives(at).filter(i => i.status === 'active').flatMap(it => withDirector(at, c, runs(), it, waitingQuestions(at, it)).filter(q => q.director_will === true && s.tried[askRef(q)] !== askKeyOf(q)).map(q => ({ it, q })));
+    const { it, q } = mine.sort((a, b) => Date.parse(a.q.asked_at) - Date.parse(b.q.asked_at))[0] ?? {};
+    if (!q || projectHold(at, c, now())) return null;
+    return { id: askRef(q), key: askKeyOf(q), briefOf: agent => askBrief(at, c, it, q, { agent, cant: cantAnswerAsk(at, c, it, allQuestions(at, it.id), q) }) };
   };
 
   const check = tickets => {
     try {
       const s = readDirectorState(runs());
       if (child && s.running?.token !== child.token && !child.exited()) return; // its record has gone: wait for it to end
-      if (s.running && (!ended(s.running) || !finish(s))) return;
+      if (s.running) {
+        const over = ended(s.running), late = !over && refOf(s.running.id) !== null && now() - Date.parse(s.running.started) > ASK_LIMIT_MS;
+        if (late) stop(s.running); // 0811: its token goes with its record, so whatever is left of it can do nothing more
+        if (!(over || late) || !finish(s, late)) return;
+      }
       const c = readConfig();
       if (!directorActs(repo, c)) return;
-      const next = tickets.find(t => t.director_will === true && t.blocked_question_key && s.tried[t.id] !== t.blocked_question_key && !running.has(t.id) && !t.build_running);
+      const due = tickets.filter(t => t.director_will === true && t.blocked_question_key && s.tried[t.id] !== t.blocked_question_key), free = due.find(t => !running.has(t.id) && !t.build_running);
+      const next = free ? ofTicket(c, free) : due.length ? null : nextAsk(c, s); // 0811: an owner's question waits for every build's, one still ending included
       if (next) launch(s, c, next);
       if (!next) told = '';
     } catch (e) { trouble(`speck run couldn't start the director (${e.message}), so it tries again on its next check.`); }
