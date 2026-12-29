@@ -1,7 +1,7 @@
 ---
 id: "0827"
 title: "Let the user overrule the director's answer to an owner"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: ["0821"]                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T22:07:25.728Z"
 approved: "2026-12-29T22:55:22.778Z"
+finished: "2026-12-29T23:29:33.555Z"
 
 ---
 # 0827 · Let the user overrule the director's answer to an owner
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 When the director answers an initiative's owner and you disagree, you can't change the answer: `speck owner answer` refuses a question that has one. The owner carries on with the director's choice, and you have to undo by hand any limit it raised, initiative it closed or ticket it set ready.
