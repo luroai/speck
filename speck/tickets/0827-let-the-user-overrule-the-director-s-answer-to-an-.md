@@ -1,7 +1,7 @@
 ---
 id: "0827"
 title: "Let the user overrule the director's answer to an owner"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: ["0821"]                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T22:07:25.728Z"
+approved: "2026-12-29T22:55:22.778Z"
 
 ---
 # 0827 · Let the user overrule the director's answer to an owner
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 When the director answers an initiative's owner and you disagree, you can't change the answer: `speck owner answer` refuses a question that has one. The owner carries on with the director's choice, and you have to undo by hand any limit it raised, initiative it closed or ticket it set ready.
@@ -74,9 +75,15 @@ Worth knowing: if things have moved on, such as a build that has already started
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): changes requested: F1 entryQuestions() now appends the literal text 'false' to every ordinary user answer.
+Round 2 (codex): approve.
 
 ## Delivery log
+- Review rounds: 2
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 372,487
+- Elapsed since build started: 48 min
+- Changed lines: 187 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 - Follow-ups: none.
 
