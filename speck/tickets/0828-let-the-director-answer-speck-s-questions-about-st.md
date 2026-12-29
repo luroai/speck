@@ -45,7 +45,8 @@ With the director on, a question speck asks about stuck work is answered by the 
 
 ## Notes
 - The user asked for this on 29 December 2026, as the first of three things to add before the release.
-- After 0821, which changes the same commands and skill. Read what it built first.
+- After 0821, which changed the same commands and skill. Read what it built first.
+- 0831 may make section 3 of the director's skill the exact text of a version that sat the exam, checked by a test. Put this ticket's guidance in another section.
 - `foremanAction` in `scripts/foreman-agent.mjs` saves the question, `agentView` there lists those still waiting and says what became of each, and `foremanReply` in `scripts/foreman-answer.mjs` takes your answer. Share its checks and its claim file rather than copy them, so that when you and the director answer at the same moment, only one answer counts.
 - A trap: `foremanReply` ships an approved ticket again whatever the answer says, so an option such as "leave it for now" would ship it. That's why criterion 3 allows only one option there.
 - `directorQueue` in `scripts/director-run.mjs` tells an owner's question from a ticket's by its `#`. These need a name of their own, as one ticket can have both a build's question and one of these over time.

@@ -39,7 +39,7 @@ With the director on, a complete fix ticket the watch agent wrote is set ready w
 5. The rule on who may set a ticket ready names this exception wherever speck gives it: `AGENTS.md`, the section `speck init` writes, the skills and the brief, whose commands table gains `speck director ready`. No test that passed before this change fails.
 
 ## Out of scope
-- Drafts made without an outcome and criteria, 0813 included, and drafts you or a build wrote: they stay yours.
+- Drafts made without an outcome and criteria, and drafts you or a build wrote: they stay yours.
 - The fix tickets `speck run` writes for a failing full suite, which it already sets ready itself.
 - What ships: `auto_ship` and the review decide that as they do today.
 
@@ -50,7 +50,8 @@ With the director on, a complete fix ticket the watch agent wrote is set ready w
 - `makeFixTicket` in `scripts/foreman-agent.mjs` writes the draft, and the watch agent's saved action has its `fix_id`: that, not the ticket's `type`, says the watch agent wrote it. That file is at its limit of 600 lines, so new code goes in another.
 - The limit of five a week stops a loop, where a slow build leads to a fix ticket whose own build is slow. It matches the five answers the director may give one initiative.
 - `makeFixTicket` gives the draft priority 0, so once ready it builds before everything else. The brief should tell the director so.
-- 0821 has `speck set <id> status ready` refused from the director's and the watch agent's runs. That stays.
+- 0821 has `speck set <id> status ready` refused from the director's and the watch agent's runs (`checkUserReady` in `scripts/owner-ready.mjs`). That stays, and so does the one exception there: a build may set a fix ticket for a broken base branch ready.
+- 0831 may make section 3 of the director's skill the exact text of a version that sat the exam, checked by a test. Put this ticket's guidance in another section.
 - Examples in tests are made up: this repository is public.
 - Made by the owner of initiative "director" in its round of 2026-12-29 17:03 UTC.
 

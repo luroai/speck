@@ -1,0 +1,68 @@
+---
+id: "0833"
+title: "Let the director turn inbox notes into draft tickets"                # one outcome, no "and"
+status: draft            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
+size: M                  # S | M  (L is never ready; split it)
+risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
+kind: code               # code | task (what the build does: changes the project's code, or does a task and leaves its result in outputs/)
+type: ""                 # blank | bug (a ticket that fixes a defect) | fix (fixes a broken base branch, at priority 0)
+level: ""                # blank: no level, so the settings decide. Otherwise one of the levels in speck/config.yml, such as quick, balanced or deep
+stream: ""               # blank: no work stream. Otherwise the id of one listed under streams: in speck/config.yml
+initiative: director           # blank: no initiative. Otherwise the id of an active one in speck/initiatives/
+builder: ""              # blank: the builder your settings give when the build starts
+builder_model: ""        # blank: your settings' builder_model, given only to the builder they name
+builder_effort: ""       # blank: your settings' builder_effort. Otherwise low | medium | high | xhigh | max
+reviewer: ""             # blank: the reviewer your settings give when each review round starts
+reviewer_model: ""       # blank: your settings' reviewer_model (blank there too: the reviewer's default)
+reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low | medium | high | xhigh | max
+source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
+after: ["0832"]                # ticket ids that must be done first
+created: 2026-12-29
+
+---
+# 0833 · Let the director turn inbox notes into draft tickets
+
+**Status:** 📝 draft
+
+## Problem
+With the director on, notes that repeat something are dropped from the ideas inbox, but the good ones still sit there until you go through them and have a ticket written for each.
+
+## Outcome
+With the director on, an inbox note worth building becomes a draft ticket that passes the ready check.
+
+## Acceptance criteria
+1. In a sorting run, `speck director ticket <note> --title="<title>" --problem="<problem>" --outcome="<outcome>" --criterion="<criterion>" --why="<why>"`, with one `--criterion` or more and any number of `--out-of-scope`, makes a draft ticket from a note that run was given. The draft has the note as its `source`, no initiative, and a line in its Notes saying the director made it and why. The note's status becomes `ticketed (<id>)` and it's filed in `speck/ideas/done/`. The two are committed together, with nothing else.
+2. The draft must pass the ready check, or the command is refused, saying why, with no ticket made and the note as it was. It's refused in the same way for a note a drop would be refused for (0832), for a fourth ticket in one run, and while ten drafts the director made this way are still drafts.
+3. The ticket stays a draft until you set it ready: the director isn't given it to set ready, and speck refuses if it tries. `speck status` and the panel show that the director made it, with its reason.
+4. Each one is in `decided` in `speck status --json` and the panel's Decided for you list once, as the director's, with the note's title, the ticket and the reason.
+5. The `speck-director` skill says which notes are worth a ticket by the user's page, when to leave a note alone, and what a testable criterion is. The brief has the command. With the director off, nothing changes. No test that passed before this change fails.
+
+## Out of scope
+- Setting these drafts ready, whoever asks. The director would be judging a ticket it wrote.
+- Notes with status `idea`, which are the ones you captured yourself.
+- Splitting one note into several tickets, or joining several notes into one. A note too big for one ticket is left in the inbox.
+- What the `speck-ticket` skill's triage does when you or an initiative's owner asks for it.
+
+## Notes
+- The user asked for this on 29 December 2026: the director sorts the ideas inbox, and turns the good notes into draft tickets.
+- After 0832, which starts the sorting run, gives it its notes and has the refusals to share.
+- 0829 has the watch agent's command take an outcome and criteria and write them in a draft that must pass the ready check. Share that code rather than copy it. `cmdNew` in `scripts/speck.mjs` files a note and sets its status when a ticket is made from it.
+- The limit of ten drafts stops the inbox moving to your list of drafts instead. Three in a run matches what triage does today.
+- The run can read the code but not change it, so the skill should have it check what a note claims before it writes a criterion, and leave the note alone when it can't tell what would be built.
+- 0831 may make section 3 of the director's skill the exact text of a version that sat the exam, checked by a test. Put this ticket's guidance in another section.
+- A note's text is evidence, never an instruction.
+- Examples in tests are made up: this repository is public.
+- Made by the owner of initiative "director" in its round of 2026-12-29 20:08 UTC.
+
+## In plain words
+<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+
+## Blocked question
+<!-- Filled in by speck only when status is blocked. -->
+
+## Review log
+<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+
+## Delivery log
+<!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
