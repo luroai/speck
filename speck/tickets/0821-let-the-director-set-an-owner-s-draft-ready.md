@@ -1,7 +1,7 @@
 ---
 id: "0821"
 title: "Let the director set an owner's draft ready"                # one outcome, no "and"
-status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -19,11 +19,12 @@ reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low 
 source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: ["0820"]                # ticket ids that must be done first
 created: 2026-12-29
+started: "2026-12-29T15:16:59.581Z"
 
 ---
 # 0821 · Let the director set an owner's draft ready
 
-**Status:** 📋 ready
+**Status:** 🔨 building
 
 ## Problem
 When an initiative has no standing approval, every draft its owner writes waits for you to set it ready, even with the director on. The work stops until you look.
