@@ -53,6 +53,7 @@ There is a version of the instructions that does better than v2 on the practice 
 - This repository is public. Take nothing from `outputs/director-evals/`, the private set, and don't open it.
 - Made by the owner of initiative "director" in its round of 2026-12-29 10:57 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 11:23 UTC).
+- Failing before this build: none
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
