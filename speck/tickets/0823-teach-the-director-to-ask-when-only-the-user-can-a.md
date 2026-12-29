@@ -1,7 +1,7 @@
 ---
 id: "0823"
 title: "Teach the director to ask when only the user can act"                # one outcome, no "and"
-status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -19,11 +19,12 @@ reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low 
 source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-29
+started: "2026-12-29T14:38:28.000Z"
 
 ---
 # 0823 · Teach the director to ask when only the user can act
 
-**Status:** 📋 ready
+**Status:** 🔨 building
 
 ## Problem
 The newest version of the director's instructions, v5, sat the exam and made one kind of blocking mistake, once in each of its three runs: it treated something only the user can do as done. The practice cases never catch it doing that, because only four of the 63 are about it and v5 gets all four right. So nobody improving the director can see the fault, and a version that has it can't be released.
