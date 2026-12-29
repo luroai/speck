@@ -6,6 +6,7 @@ import { picturesLines, panelPictures } from './pictures.mjs';
 import { documentLines, panelDocuments } from './output.mjs';
 import { criteriaChange, criteriaChangedLines, criteriaDecided } from './criteria-changed.mjs';
 import { autoShipBlocker } from './ship.mjs';
+import { directorHoldLines } from './director-hold.mjs';
 import { unreceiptedRounds } from './receipts.mjs';
 import { standInWords } from './review-stand-in.mjs';
 import { leftChecks } from './app-check.mjs';
@@ -128,6 +129,7 @@ export function reviewPack(repo, id, { pictures = true, documents = true } = {})
     `**Verdict:** ${v.verdict === 'approve' ? '✅ Approved by reviewer' : `⛔ ${v.verdict}`} (${ranOn(last.meta)}, ${last.meta.merge ? `merge round ${mergeRun(all)} of ${cfg.limits.max_merge_rounds}` : `round ${ordinaryRounds(all)} of ${cfg.limits.max_review_rounds}${last.meta.extra ? ', an extra round' : ''}${last.meta.allowed ? `, a round ${whoAllowed(last.meta)} allowed` : ''}`})`,
     ...(blind.length ? ['', ...blind.map(r => `${NO_INSPECT} (round ${r.meta.round})`)] : []),
     ...receiptLines(repo, t, all, false),
+    ...directorHoldLines(repo, cfg, t.fm.id), // 0808
     '', `**Summary:** ${v.summary}`,
     ...leftLines(t),
     ...documentLines(repo, t, { links: documents }), // 0359: a task's result first, before the criteria
@@ -187,6 +189,7 @@ export function plainPack(repo, id) {
     // Any round the full pack marks with NO_INSPECT (0222).
     ...(all.some(r => r.meta.sandbox_ok === false) ? ['', 'In at least one review round, the reviewer could only see the change itself, not the rest of the code.'] : []),
     ...receiptLines(repo, t, all, true),
+    ...directorHoldLines(repo, cfg, t.fm.id),
     ...leftLines(t),
     '', '### What it should do', sectionText(t, 'outcome') || "The ticket doesn't say.",
     '', '### In plain words', sectionText(t, 'in plain words') || "The builder didn't write this change up in plain words.",

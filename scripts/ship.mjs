@@ -4,7 +4,7 @@ import fs from 'node:fs'; import { refuseInRound } from './owner.mjs'; // 0793
 import os from 'node:os';
 import path from 'node:path';
 import { SpeckError, sh, git, findRepoRoot, loadConfig, findTicket, placeTicket, writeField, isAncestor, ticketBranches, ticketKind } from './core.mjs';
-import { criteriaHeld } from './criteria-changed.mjs';
+import { criteriaHeld } from './criteria-changed.mjs'; import { directorHold } from './director-hold.mjs'; // 0808
 import { rounds, ticketsRounds, ticketNext } from './review.mjs';
 import { changesPending } from './changes-asked.mjs';
 import { testRun } from './results.mjs';
@@ -399,7 +399,7 @@ export function deleteRemoteBranch(repo, remote, branch) {
 // 0802: `t` is the ticket when it's already read, as the review pack has it from its branch.
 export function autoShipBlocker(repo, cfg, id, t = findTicket(repo, String(id).padStart(4, '0'))) {
   const pad = String(id).padStart(4, '0'), all = ticketsRounds(repo, t);
-  return autoShipWhyNot(cfg, pad, t.fm.risk, all, ticketKind(t), changesPending(t.raw, all).length > 0, criteriaHeld(repo, cfg, t), () => receiptWhyNot(repo, pad, all), leftChecks(t.sections.notes), builtOnWaiting(repo, cfg, t.fm));
+  return autoShipWhyNot(cfg, pad, t.fm.risk, all, ticketKind(t), changesPending(t.raw, all).length > 0, criteriaHeld(repo, cfg, t), () => receiptWhyNot(repo, pad, all), leftChecks(t.sections.notes), builtOnWaiting(repo, cfg, t.fm), directorHold(repo, cfg, pad));
 }
 
 // The same, from a ticket's risk and its review rounds as already read, as `speck status --json` has them (0167).
@@ -407,10 +407,11 @@ export function autoShipBlocker(repo, cfg, id, t = findTicket(repo, String(id).p
 // changes the user asked for (`changed`) that no round has reviewed yet. 0565: nor one whose criteria changed since it was set ready, unless a decision covers it (0802).
 // 0629: nor does one whose latest round has no matching receipt (`receipt`: receiptWhyNot's reason, or a function
 // giving it, read only when nothing else stops it). 0679: nor does one with a check in the app left for you (`left`,
-// each check as its Notes give it). 0674: nor one built on a ticket not shipped (`builtOn`: its id or builtOnWaiting's), or cancelled (0710).
-export function autoShipWhyNot(cfg, pad, risk, roundList, kind = 'code', changed = false, criteria = false, receipt = '', left = [], builtOn = '') {
+// each check as its Notes give it). 0674: nor one built on a ticket not shipped (`builtOn`: its id or builtOnWaiting's), or cancelled (0710). 0808: nor one that changes what the director may do (`director`: directorHold's reason).
+export function autoShipWhyNot(cfg, pad, risk, roundList, kind = 'code', changed = false, criteria = false, receipt = '', left = [], builtOn = '', director = '') {
   if (builtOn) return builtOn.cancelled ? cancelledWhy(pad, builtOn.id, cfg.base_branch) : `ticket ${pad} was built on ticket ${builtOn.id ?? builtOn}, which hasn't shipped yet`;
   if (changed) return `the user asked for changes to ticket ${pad}, and it waits for its build to make them and the reviewer to approve them`;
+  if (director) return director;
   if (criteria) return `ticket ${pad}'s acceptance criteria changed since it was set ready`;
   if (left.length) return `ticket ${pad} waits for you to check in the app: ${left.join('; ')}`;
   if (kind === 'task' && cfg.auto_ship_tasks !== true) return `ticket ${pad} is a task, and a task waits for you to ship it`;

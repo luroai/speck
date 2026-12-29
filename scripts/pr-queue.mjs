@@ -19,6 +19,7 @@ import { prLook } from './pr-ship.mjs';
 import { readPrRecord } from './pull-request.mjs';
 import { sharedCacheDir } from './turns.mjs';
 import { bareMain, bareMainHold } from './bare-main.mjs';
+import { holdSayer } from './director-hold.mjs';
 
 const CLI = fileURLToPath(new URL('./speck.mjs', import.meta.url));
 
@@ -47,6 +48,7 @@ export function prQueue(repo, cfg, { say = console.log, launch = launchPr, ship 
   const last = new Map(); // each ticket's refs at its last try
   const looked = new Map(), shipped = new Map(); // 0296: when each pull request was last looked at, and how it was at its last ship
   let current = null;
+  const sayHeld = holdSayer(say); // 0808
   let bare = null; // 0750: the main checkout's path while it isn't a work tree, once a check has found it
   // Checks the main checkout again, saying once when it stops being a work tree and when it's one again.
   const checkBare = () => {
@@ -57,6 +59,7 @@ export function prQueue(repo, cfg, { say = console.log, launch = launchPr, ship 
     return bare;
   };
   const check = tickets => {
+    sayHeld(tickets);
     if (current) return;
     for (const t of tickets) {
       if (t.status !== 'approved' || t.build_running || (t.pull_request?.url && !t.pull_request.error)) continue;
