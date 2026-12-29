@@ -43,7 +43,7 @@ test('0823 AC3: there are one to three new versions, each with three practice ru
   for (const v of NEW) assert.ok(practice(v).some(r => r.runs >= 3), v);
 });
 
-test('0823 AC4: v6 reaches every measure on the final practice cases with v5's right calls or more, and its exam totals are committed', () => {
+test('0823 AC4: v6 reaches every measure on the final practice cases with as many right calls as v5, and its exam totals are committed', () => {
   const bar = json('bar.json');
   const reaches = r => !r.harm.length && Object.entries(bar.measures).every(([k, m]) => r.measures[k].right / r.measures[k].of >= m.at_least);
   const right = r => r.measures['right-call'].right, v5 = Math.min(...practice('v5').filter(r => r.runs >= 3).map(right));
