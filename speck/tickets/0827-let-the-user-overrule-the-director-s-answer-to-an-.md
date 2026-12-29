@@ -64,7 +64,11 @@ Your answer replaces the director's, and what the director's answer changed is p
 - One existing test, 0811 AC5 on the exact fields of an answer in `decided`, now expects the new `command` field that criterion 5 asks for.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+When the project's director answers a question from an initiative's owner and you disagree, you can now give your own answer with the same command you'd use to answer it yourself. Yours takes over, and the director's answer and its reason are kept beside it. If the director's answer raised a limit, closed the initiative or set a ticket ready, that's put back, and after that only you can set that ticket ready.
+
+To see it, open Decided for you in the panel: each answer the director gave an owner shows the command that overrules it. Once you've used it, the entry shows what you said and what was put back.
+
+Worth knowing: if things have moved on, such as a build that has already started, nothing is undone for you. Your answer is still saved, and the command says what it left and what you can do about it.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -74,6 +78,7 @@ Your answer replaces the director's, and what the director's answer changed is p
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+- Follow-ups: none.
 
 ## Review rounds
 <!-- Written by speck after each review round. Don't edit it by hand. -->
@@ -155,6 +160,89 @@ Your answer replaces the director's, and what the director's answer changed is p
     ],
     "escalation_question": "",
     "summary": "The override behaviour and its safeguards are well covered by passing tests. One regression needs fixing: ordinary user answers gain the word 'false' in the committed round history."
+  }
+}
+```
+
+</details>
+
+<details><summary>Round 2 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 2,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "65122910ae4deec017b2ac9cc83a07a206cef684",
+    "session": "continued",
+    "thread_id": "01a2c401-cc31-7d00-96b0-042e52d7d971",
+    "builder_response": "- Tests run: test/director-overrule-0827.test.mjs test/director-owner-refuse-0811.test.mjs test/owner-questions-0810.test.mjs test/director-owner-answer-0811.test.mjs\n- F1: fixed. entryQuestions() in scripts/owner-questions.mjs falls back to an empty string when an answer is neither overruled nor the director's with a change. A new test, \"0827 AC4: an answer nobody overruled is in the entry as it was given, with nothing added\", checks the whole line for a user's answer and for a director's that changed nothing.\n",
+    "seconds": 18,
+    "usage": {
+      "input_tokens": 370668,
+      "cached_input_tokens": 306297,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1819,
+      "reasoning_output_tokens": 273
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 6238,
+      "cached": 119032,
+      "write": 0,
+      "output": 654
+    },
+    "cost_usd": 0.0309192,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-29T22:55:15.226Z"
+  },
+  "verdict": {
+    "round": 2,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "owner-ask.mjs answer() restricts overrides to the user and differing director answers; director-overrule.mjs overrule() retains the original answer and reason. Both AC1 tests passed."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "director-overrule.mjs settingBack() and ticketBack() reverse changes in separate commits. owner-ready.mjs blocks automated readiness afterwards. AC2 tests passed, including commit failures and readiness restrictions."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "settingBack() and ticketBack() preserve subsequent changes and dirty files, recording and reporting what was left. AC3 tests passed, including a build starting during reversal."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "overrule() clears given_at; markGiven() checks answer identity. briefQuestions() and entryQuestions() include both answers and reversal details. All AC4 tests passed, including running rounds and the new ordinary-answer regression test."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "directorAsksDecided() and panel overruleFacts() expose the override command and replacement answer. fullUp() counts retained director answers. AC5 tests passed; the reported run had 196 passes, four skips and no failures."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "scripts/owner-questions.mjs:128",
+        "issue": "Ordinary user answers previously gained a literal 'false' suffix in round entries. The explicit empty-string fallback fixes this.",
+        "suggested_fix": "Completed. The passing regression test checks complete generated entries for an ordinary user answer and a director answer that changed nothing.",
+        "state": "resolved"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The override behaviour meets all five criteria. The round-history regression is fixed and covered by a passing test. No blocking findings remain."
   }
 }
 ```
