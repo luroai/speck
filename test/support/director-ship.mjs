@@ -9,13 +9,17 @@ import { changesRepo } from './changes.mjs';
 import { PAGE, set } from './director.mjs';
 import { fakePage, fullViewOf } from './panel.mjs';
 import { loadConfig, statusData } from '../../scripts/speck.mjs';
-import { shipQueue } from '../../scripts/ship-queue.mjs';
 import { directorQueue } from '../../scripts/director-run.mjs';
 import { directorAct } from '../../scripts/director-answer.mjs';
 
 export const OLD = '1. Export button downloads a CSV.', NEW = '1. Export button downloads an Excel file.';
 export const HELD = /acceptance criteria changed since it was set ready/;
 export const SECOND_WHY = 'Excel opens in every tool the old file did', DIRECTOR_WHY = 'The page asks for exports people can open';
+
+// speck run's ship queue, given by each test file: one this module loaded would bring every test that uses it into the
+// related tests of a change to the queue (0696).
+let shipQueue = null;
+export const useQueue = q => { shipQueue = q; };
 
 export function changed({ director = 'on', settings = {}, reword = s => s.replace(OLD, NEW), ready = ['claude', 'codex'], providers = [], o = {} } = {}) {
   const r = changesRepo();

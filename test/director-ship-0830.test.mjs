@@ -5,11 +5,13 @@ import assert from 'node:assert/strict';
 import { runIn } from './support/ship.mjs';
 import { env, gitEnv } from './support/panel.mjs';
 import { speck } from './support/cli.mjs';
-import { NEW, OLD, SECOND_WHY, changed, full, waits } from './support/director-ship.mjs';
+import { NEW, OLD, SECOND_WHY, changed, full, waits, useQueue } from './support/director-ship.mjs';
 import { statusData } from '../scripts/speck.mjs';
+import { shipQueue } from '../scripts/ship-queue.mjs';
 import { makeOf, secondAgent } from '../scripts/agent-make.mjs';
 
 Object.assign(process.env, gitEnv); // the commands commit in this process
+useQueue(shipQueue);
 
 // ---------- AC1 ----------
 

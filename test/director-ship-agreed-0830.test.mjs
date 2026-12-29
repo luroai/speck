@@ -7,12 +7,14 @@ import path from 'node:path';
 import { T, gitEnv, queueRows, round } from './support/panel.mjs';
 import { board, rows, openList } from './support/decided.mjs';
 import { set } from './support/director.mjs';
-import { DIRECTOR_WHY, NEW, SECOND_WHY, changed, full, page, refused, waits } from './support/director-ship.mjs';
+import { DIRECTOR_WHY, NEW, SECOND_WHY, changed, full, page, refused, waits, useQueue } from './support/director-ship.mjs';
 import { statusData } from '../scripts/speck.mjs';
+import { shipQueue } from '../scripts/ship-queue.mjs';
 import { reviewPack, plainPack } from '../scripts/pack.mjs';
 import { projectSummary } from '../scripts/panel-summary.mjs';
 
 Object.assign(process.env, gitEnv); // the commands commit in this process
+useQueue(shipQueue);
 const ROOT = path.resolve(import.meta.dirname, '..');
 
 // ---------- AC3 ----------
@@ -130,7 +132,7 @@ test('0830 AC4: the panel lists it as the director\'s with both reasons, marked 
   await openList(p);
   assert.equal(rows(p).length, 1);
   const said = rows(p)[0].textContent;
-  for (const s of ['Decided by the director', DIRECTOR_WHY, `Second agent · Codex${SECOND_WHY}`, 'Its criteria changed']) assert.ok(said.includes(s), `${s} in ${said}`);
+  for (const s of ['Decided by the director', DIRECTOR_WHY, `2nd agentCodex: ${SECOND_WHY}`, 'Its criteria changed']) assert.ok(said.includes(s), `${s} in ${said}`);
 });
 
 test('0830 AC4: the panel says who is deciding and who let it ship, without saying it waits for you', async () => {
