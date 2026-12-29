@@ -1,7 +1,7 @@
 ---
 id: "0807"
 title: "Let the director answer a build's blocked question"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: ["0806", "0809"]                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T06:49:24.489Z"
+approved: "2026-12-29T07:17:17.112Z"
 
 ---
 # 0807 · Let the director answer a build's blocked question
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 With `watch: decide`, speck takes whatever a blocked build recommends, without judging whether the recommendation is right, and leaves every high-risk ticket's question to the user. A build that recommends the wrong option gets it, and the rest wait.
@@ -75,9 +76,15 @@ Worth keeping an eye on: how well it chooses hasn't been tested with a real agen
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): changes requested: F1 The size-limit safeguard can be bypassed by recorded options.; F2 Turning the director on breaks watch's existing app-check 'leave' action.
+Round 2 (codex): approve.
 
 ## Delivery log
+- Review rounds: 2
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 548,310
+- Elapsed since build started: 28 min
+- Changed lines: 526 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 Follow-ups, saved to the inbox:
 - Let the director's answer cover a change to a ticket's criteria, as a recommendation speck takes does (0802).
