@@ -1,7 +1,7 @@
 ---
 id: "0822"
 title: "Judge the director without a lead over the control"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: []                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T16:38:58.140Z"
 approved: "2026-12-29T16:54:19.649Z"
+finished: "2026-12-29T17:02:13.304Z"
 
 ---
 # 0822 · Judge the director without a lead over the control
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 A version of the director passes only if it's 15 points ahead of a one-line brief with no guidance, the control. The control already gets 96% of the exam's calls right, so no version can pass, however good it is. The user nearly always takes the recommendation, so an exam where good guidance is far ahead on ordinary calls wouldn't be like their real decisions.
