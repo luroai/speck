@@ -7,6 +7,7 @@ import { INITIATIVE_STATUSES, INITIATIVE_TYPES, SETTINGS, budgetOf, ownerOf, ref
 import { budgetLine, budgetView } from './budget.mjs'; // 0795
 import { projectHold } from './weekly-total.mjs'; // 0809
 import { checkLink, ownerLine, ownerView } from './owner.mjs'; // 0793
+import { waitingQuestions } from './owner-questions.mjs'; // 0810
 import { againstTarget, measureOf, measureView } from './measures.mjs';
 import { lastWeeks, when } from './weeks.mjs';
 
@@ -121,6 +122,7 @@ export function shippedByWeek(own, now = new Date()) {
 // `all` as `speck status --json` gives them, with the ids of their tickets among `tickets` in each status. One whose
 // frontmatter can't be read is left out: `speck check` names it. `at` is the checkout that has their readings (0789).
 // `busy`: the ids of the tickets being built or reviewed, for an owner's owner.when_idle (0796).
+// 0810: and its owner's questions waiting for your answer, left out when there are none.
 // 0795: and each one's budget, with a round that's due waiting while its budget holds it, or the project's weekly total
 // does (0809).
 export function initiativesView(all, tickets, at, now = new Date(), busy = []) {
@@ -131,8 +133,9 @@ export function initiativesView(all, tickets, at, now = new Date(), busy = []) {
     const own = tickets.filter(t => ticketInitiative(t.fm) === id), of = s => own.filter(t => t.fm.status === s);
     const budget = budgetView(at, cfg, { id, owner: o, budget: b }, tickets, now.getTime());
     const owner = heldRound(ownerView(at, { id, status, owner: o ?? ownerOf({}) }, of('done').filter(t => Number.isFinite(Date.parse(t.fm.finished))).map(t => ({ id: padId(t.fm.id), finished: t.fm.finished })), now.getTime(), busy), budget, total); // 0793
+    const asked = waitingQuestions(at, { id, title }); // 0810
     const standing = type === 'standing', weeks = standing && shippedByWeek(own, now);
-    return { id, title, type, status, goal, done_when, created, ...measureView(at, id, measure, standing), ...(standing ? { shipped_this_week: weeks.current.length, shipped_last_week: weeks.last.length } : {}), settings, owner, budget, tickets: Object.fromEntries(STATUSES.map(s => [s, of(s).map(t => (s === 'done' ? { id: padId(t.fm.id), finished: text(t.fm.finished) || null } : padId(t.fm.id)))])) };
+    return { id, title, type, status, goal, done_when, created, ...measureView(at, id, measure, standing), ...(standing ? { shipped_this_week: weeks.current.length, shipped_last_week: weeks.last.length } : {}), settings, owner, budget, ...(asked.length ? { questions: asked } : {}), tickets: Object.fromEntries(STATUSES.map(s => [s, of(s).map(t => (s === 'done' ? { id: padId(t.fm.id), finished: text(t.fm.finished) || null } : padId(t.fm.id)))])) };
   });
 }
 

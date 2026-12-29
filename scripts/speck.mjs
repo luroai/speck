@@ -27,7 +27,7 @@ import { cmdConfig } from './config.mjs'; import { cmdConfigShow } from './setti
 import { cmdTest } from './turns.mjs';
 import { cmdPanel, panelServer } from './panel.mjs';
 import { cmdRun, cmdPause, cmdPlay, cmdStop, resumeCommandOf, processRows, buildKilled, resumeHint, runState } from './run.mjs';
-import { foremanView, foremanLines, readForeman, fixingOf } from './foreman.mjs'; import { bareMain } from './bare-main.mjs'; import { leftChecks, appChecking } from './app-check.mjs'; // 0679. 0713: appChecking
+import { foremanView, foremanLines, readForeman, fixingOf } from './foreman.mjs'; import { bareMain } from './bare-main.mjs'; import { questionsNow } from './owner-ask.mjs'; /* 0810 */ import { leftChecks, appChecking } from './app-check.mjs'; // 0679. 0713: appChecking
 import { withForeman, foremanBoard, foremanTicketLines, decidedFor, withCalls } from './foreman-took.mjs';
 import { agentView, readAgentState, cmdForeman, cmdWatch } from './foreman-agent.mjs';
 import { buildStop, countStop, wontResume } from './stop-wait.mjs'; import { removeScratch } from './scratch.mjs';
@@ -465,11 +465,11 @@ function cmdStatus(args = []) {
   if (args.includes('--json')) return console.log(JSON.stringify(statusData(repo), null, 2));
   const cfg = loadConfig(repo), runs = runsOf(repo);
   const tickets = statusTickets(repo, cfg), name = speckNameOf(cfg); // 0576
-  const bare = bareMain(repo); for (const l of directorLines(repo, cfg)) console.log(l); // 0749, 0806: said even with no tickets yet
-  if (!tickets.length && !bare) { console.log('No tickets yet. Capture an idea, then run /speck-ticket.'); return printActive(repo, cfg, tickets, busyTickets(repo, tickets)); }
+  const bare = bareMain(repo), questions = questionsNow(repo, cfg); for (const l of directorLines(repo, cfg)) console.log(l); // 0749, 0806: said even with no tickets yet
+  if (!tickets.length && !bare && !questions.length) { console.log('No tickets yet. Capture an idea, then run /speck-ticket.'); return printActive(repo, cfg, tickets, busyTickets(repo, tickets)); }
   // 0285: the Foreman, as the panel's header shows it, from speck run's own record. Blocked tickets are listed below.
   const director = directorBoard(repo, cfg, runs), board = foremanBoard(tickets, cfg, runs, watchAgentOf(runs, tickets), director), foremanOn = new Map(board.map(b => [b.id, b])); // 0317
-  for (const line of foremanLines(foremanView({ run: runState(runs), record: readForeman(runs), tickets: board, fixing: fixingOf(cfg), agent: agentView(runs, board, name), name, bare, director: director.acts }))) console.log(line);
+  for (const line of foremanLines(foremanView({ run: runState(runs), record: readForeman(runs), tickets: board, fixing: fixingOf(cfg), agent: agentView(runs, board, name), name, bare, director: director.acts, questions }))) console.log(line);
   if (!tickets.length) { console.log('No tickets yet. Capture an idea, then run /speck-ticket.'); return printActive(repo, cfg, tickets, busyTickets(repo, tickets)); }
   const order = ['approved', 'blocked', 'reviewing', 'building', 'ready', 'draft', 'done', 'cancelled'];
   for (const s of order) {
@@ -512,6 +512,7 @@ const HELP = `speck: Plan in ten minutes. Come back to it shipped.
   speck initiative set <id> <key> <value>   change one of its settings, such as status or measure.target, and commit its file (an unknown key lists them all)
   speck owner ready <ticket>          in an owner's round: set a draft it wrote ready, when its initiative's standing approval (owner.ready) is on
   speck owner budget [<initiative>]   what's left of an initiative's budget: its cost in the last seven days, its usage windows and whether it's held (in a round: the round's)
+  speck owner answer <initiative> <number> "<answer>"   answer a question an initiative's owner asked you, with one of its options or your own words (in a round, its owner asks with speck owner ask and takes one back with speck owner withdraw)
   speck director                      whether the project's director is on, what speck/director.md tells it, what the project has cost against its weekly total and anything wrong with that page (speck director answer|hand-over <id>: only the director, about a blocked question)
   speck initiative round <id>         run a round of its owner now (owner.agent), which reads what shipped and writes the next tickets as drafts
   speck check <id>                    the ready check: check a ticket against the size rules, or an initiative's file by its id (no id: every initiative's)
@@ -520,8 +521,7 @@ const HELP = `speck: Plan in ten minutes. Come back to it shipped.
   speck set <id> <id>… status ready   set several tickets ready, one commit each; names any it left, and why
   speck config set <key> <value>      change one setting, checked first: your own (builder, reviewer, auto_ship...) for this machine only, the rest in speck/config.yml
   speck config set --repo <key> <value>     change speck/config.yml's value instead; --machine <key> "" removes this machine's own value
-  speck config show [--json]          the main settings by group, with each one's value, whether it's the default and
-                                      what it does, as the panel's Settings view explains them
+  speck config show [--json]          the main settings by group, with each one's value, whether it's the default and what it does, as the panel's Settings view explains them
   speck keys [set|remove <provider>]  which model providers have an API key on this machine; set saves one, read unseen from the input, remove deletes it
   speck logins [set|show|remove <name>]  the test logins saved on this machine; set saves one, its password read unseen from the input, show prints one, remove deletes it
   speck projects [add [<folder>]|remove <name or folder>|off <name or folder>|on <name or folder>]  your speck projects on this machine, with each one's version and whether its panel and speck run are running; add and remove change the list, kept in ~/.config/speck/projects.json; off keeps a project on it but leaves it out of speck serve, and on puts it back

@@ -19,6 +19,7 @@ import { knownProviders } from './custom-providers.mjs';
 import { busyOf, heldBack } from './owner-hours.mjs'; // 0796
 import { budgetText, budgetTickets, budgetView } from './budget.mjs'; // 0795
 import { projectHold } from './weekly-total.mjs'; // 0809
+import { briefQuestions, entryQuestions, forRound, markGiven, newAnswers } from './owner-questions.mjs'; // 0810
 import { TOKEN_ENV, addRound, claimRound, inAnyRound, noteRound, ownerDue, ownerTickets, ownersDir, readRounds, refuseInRound, releaseRound, runningRound, shippedOf, thisRound } from './owner.mjs';
 
 const CLI = fileURLToPath(new URL('./speck.mjs', import.meta.url));
@@ -33,8 +34,9 @@ const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0,
 // ---------- the brief ----------
 
 // What the owner of initiative `it` starts with, from the checkout `at`: its file, its measure's readings, its tickets
-// by status and what shipped since its last round started (`since`, ms, or null before its first).
-export function ownerBrief(at, it, since, agent = 'claude') {
+// by status and what shipped since its last round started (`since`, ms, or null before its first). 0810: and `questions`,
+// its own that wait for an answer and the answers it hasn't been given (forRound).
+export function ownerBrief(at, it, since, agent = 'claude', questions = forRound(at, it.id)) {
   const cli = 'node .speck/scripts/speck.mjs', file = `${FOLDER}/${it.id}.md`;
   let text = '';
   try { text = fs.readFileSync(path.join(at, file), 'utf8').trim(); } catch { /* said below */ }
@@ -52,14 +54,18 @@ export function ownerBrief(at, it, since, agent = 'claude') {
     `Its tickets by status:\n${byStatus.join('\n') || 'none yet'}`, '',
     `Shipped since ${since === null ? 'it began (this is its first round)' : `your last round started (${utc(since)})`}: ${shipped.length ? shipped.map(t => `${padId(t.fm.id)} ${t.fm.title}`).join('; ') : 'nothing'}`, '',
     budgetOfBrief(at, it), '', // 0795
+    ...(asked => (asked ? [asked, ''] : []))(briefQuestions(questions)), // 0810
     'In this round you may:',
     `- ${cli} new "<title>" --initiative=${it.id}   make a draft ticket towards it, of any kind and risk, then fill it in`,
     '- edit the draft tickets marked (yours) above, and write idea notes in speck/ideas/',
     // 0794: its standing approval, when the user has turned it on
     ...(it.owner?.ready ? [`- ${cli} owner ready <ticket>   set a draft you wrote ready: the user has given this initiative a standing approval (owner.ready on)${[it.owner.max_open !== null ? `, with at most ${it.owner.max_open} of its tickets ready or being built at once` : '', it.owner.max_per_week !== null ? `, at most ${it.owner.max_per_week} set ready in seven days` : ''].join('')}`] : []),
     `- ${cli} owner budget   see what's left of its budget again`,
+    // 0810
+    `- ${cli} owner ask "<question>" --recommended="<option>" --options="<another>; <another>" --why="<why>" [--needs-person]   ask the user for a decision that's outside what you may do and that your work waits on. They answer it with speck owner answer, and your next round starts with the answer`,
+    `- ${cli} owner withdraw <number>   take back a question of yours that's still waiting`,
     `- end with ${cli} initiative note ${it.id} --read="<what you read>" --decided="<what you decided>" [--none="<why you made no tickets>"]`,
-    `speck commits your tickets, notes and the round's entry once you end. Never set a ticket ready${it.owner?.ready ? ' any other way' : ' (its standing approval, owner.ready, is off)'}, ship, cancel a ticket you didn't create, answer a blocked question, change the initiative's settings, merge, push or change any code.`,
+    `speck commits your tickets, notes and the round's entry once you end. Never set a ticket ready${it.owner?.ready ? ' any other way' : ' (its standing approval, owner.ready, is off)'}, ship, cancel a ticket you didn't create, answer a blocked question, change the initiative's settings, merge, push or change any code. An answer from the user changes none of that.`,
   ].join('\n');
 }
 
@@ -106,7 +112,8 @@ export function withRound(raw, entry) {
 }
 
 const RESULT_SAYS = { ok: 'done', failed: 'failed', timeout: 'timed out', limit: 'stopped by the usage limit' };
-export function roundEntry({ started, result, why, note, tickets }) {
+// 0810: `questions` are its lines on what it asked, withdrew and was given (entryQuestions).
+export function roundEntry({ started, result, why, note, tickets, questions = [] }) {
   const n = note && typeof note === 'object' ? note : {};
   return [
     `### ${utc(Date.parse(started))} · ${RESULT_SAYS[result] ?? result}`,
@@ -114,6 +121,7 @@ export function roundEntry({ started, result, why, note, tickets }) {
     `- Read: ${oneLine(n.read) || 'it left no note of what it read'}`,
     `- Decided: ${oneLine(n.decided) || 'it left no note of what it decided'}`,
     `- Tickets: ${tickets.length ? tickets.join(', ') : `none${oneLine(n.none) ? `, because ${oneLine(n.none)}` : ''}`}`,
+    ...questions,
   ].join('\n');
 }
 
@@ -173,7 +181,7 @@ export function runRound(repo, id, { say = console.log, providers = null, byYou 
   }
   try {
     const since = readRounds(at, id)[0]?.started, ideasBefore = changedIdeas(at);
-    const brief = ownerBrief(at, it, since ? Date.parse(since) : null, it.owner.agent), argv = ownerArgv(cfg, it.owner, brief, known);
+    const questions = forRound(at, id), brief = ownerBrief(at, it, since ? Date.parse(since) : null, it.owner.agent, questions), argv = ownerArgv(cfg, it.owner, brief, known);
     const log = path.join(ownersDir(at), `${id}.log`), fd = fs.openSync(log, 'w'), { run, env } = markRun('SPECK_OWNER_RUN', { ...process.env, [TOKEN_ENV]: token }), ms = limitMs();
     say(`Round of initiative "${id}" started on ${it.owner.agent}. Log: ${path.relative(at, log)}`);
     let r;
@@ -192,10 +200,11 @@ export function runRound(repo, id, { say = console.log, providers = null, byYou 
     const mine = (now.token === token ? now.tickets : []).filter(t => listTickets(at).some(x => padId(x.fm.id) === t));
     const record = { started: round.started, finished: new Date().toISOString(), agent: it.owner.agent, model: it.owner.model || null, cost_usd: spent?.cost_usd ?? null, tokens: spent?.tokens ?? null, tickets: mine, result, why: why || null, decided: oneLine(now.note?.decided) || null, ...(retry ? { retry_at: new Date(retry).toISOString() } : {}) }; // 0797: and what it decided, for its view
     const file = path.join(at, FOLDER, `${id}.md`);
-    try { fs.writeFileSync(file, withRound(fs.readFileSync(file, 'utf8'), roundEntry({ ...record, note: now.note }))); } catch (e) { record.why = `${record.why ? `${record.why}; ` : ''}its entry couldn't be written (${e.code || e.message})`; }
+    try { fs.writeFileSync(file, withRound(fs.readFileSync(file, 'utf8'), roundEntry({ ...record, note: now.note, questions: entryQuestions(at, id, token, questions.answers) }))); } catch (e) { record.why = `${record.why ? `${record.why}; ` : ''}its entry couldn't be written (${e.code || e.message})`; }
     const unsaved = commitRound(at, cfg, id, ideasBefore);
     if (unsaved) record.commit = `not committed: ${unsaved}`;
     addRound(at, id, record);
+    if (result === 'ok') try { markGiven(at, id, questions.answers); } catch (e) { say(`Its answers couldn't be marked as given, so its next round is given them again (${e.message})`); } // 0810
     say(`Round of initiative "${id}" ${RESULT_SAYS[result]}${why ? `: ${why}` : ''}. Tickets: ${mine.join(', ') || 'none'}.${unsaved ? ` Its changes weren't committed: ${unsaved}.` : ''}`);
     return record;
   } catch (e) { // anything unforeseen fails the round, recorded, rather than ending in a stack trace
@@ -254,7 +263,7 @@ export function ownerQueue({ repo, readConfig, say = console.log, launch = launc
       const at = baseCheckout(repo, readConfig());
       if (!at || runningRound(at)) return;
       for (const i of readInitiatives(at)) {
-        if (!i.owner?.agent || !ownerDue(i, readRounds(at, i.id), shippedOf(tickets, i.id), now(), busyOf(tickets)).due || heldAgent(i.owner.agent)) continue; // 0796: and its hours
+        if (!i.owner?.agent || !ownerDue(i, readRounds(at, i.id), shippedOf(tickets, i.id), now(), busyOf(tickets), newAnswers(at, i.id)).due || heldAgent(i.owner.agent)) continue; // 0796: and its hours
         if ((cfg => budgetView(at, cfg, i, budgetTickets(at, cfg), now()).held)(readConfig())) continue; // 0795: nor while its budget holds it
         if (projectHold(at, readConfig(), now())) return; // 0809: nor any while the project's weekly total holds new work
         going = i.id;

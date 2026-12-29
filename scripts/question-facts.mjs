@@ -25,7 +25,7 @@ const FACTS = [
   ['needsPerson', /^needs a person$/, v => yesNo(v) ?? true], // anything but a plain no counts as yes, so a slip never lets it be answered
 ];
 const yesNo = v => (v.toLowerCase() === 'yes' ? true : v.toLowerCase() === 'no' ? false : null);
-const optionList = v => {
+export const optionList = v => {
   const options = [...new Set(v.split(';').map(o => o.trim()).filter(Boolean))];
   return options.length === 1 && options[0].toLowerCase() === 'none' ? [] : options.length ? options : null;
 };

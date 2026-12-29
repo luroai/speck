@@ -293,7 +293,7 @@
   // ---------- 0767: Virgil's dial ----------
 
   const MOOD_RANK = ['asleep', 'watching', 'focused', 'asking']; // busiest last, as All projects ranks them (panel-header.js)
-  const NEED_WHY = new Map([['question', 'Question'], ['manager', 'Manager\'s question'], ['stopped', 'Build stopped'], ['full_suite', 'Full suite fails'], ['bare_main', 'Main checkout'], ['ship', 'At Ship'], ['high_risk', 'High risk at Ship']]);
+  const NEED_WHY = new Map([['question', 'Question'], ['manager', 'Manager\'s question'], ['stopped', 'Build stopped'], ['full_suite', 'Full suite fails'], ['bare_main', 'Main checkout'], ['owner_question', 'Owner\'s question'], ['ship', 'At Ship'], ['high_risk', 'High risk at Ship']]);
   const ASKED_TICKET = 'speck-open-ticket'; // the ticket a project's page opens once it loads, as All projects keeps it (panel-header.js)
   const FACE_PX = 128;
   let dialFace = null, dialDrawn = null, dialSaid = null;
@@ -340,7 +340,7 @@
     const b = el('button', 'need-line', null, el('span', 'need-project', n.project), n.id ? el('span', 'need-id', n.id) : null, el('span', 'need-why', n.why));
     b.type = 'button';
     b.title = [n.title, n.detail].filter(Boolean).join('\n');
-    b.needKey = `${n.port} ${n.id} ${n.why}`;
+    b.needKey = `${n.port} ${n.id || n.detail} ${n.why}`;
     b.addEventListener('click', () => openNeed(n));
     return b;
   }
