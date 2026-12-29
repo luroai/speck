@@ -68,6 +68,7 @@ The rules the director decides by, its hard limits included, are word for word a
 - Made by the owner of initiative "director" in its round of 2026-12-29 19:19 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 19:20 UTC).
 - Failing before this build: none
+- speck (2026-12-29 21:39 UTC) told you: Nothing is broken, and the build is moving again. It spent about 89 of its 139 minutes stopped at the Codex reviewer's usage limit, and about 34 minutes queueing for a turn to run its tests while whole test suites used the machine's test workers. Its own work took about 16 minutes. speck run resumed it at 21:39 UTC when the limit reset, and review round 1 is now running. Ticket 0813, shipped at 20:38 UTC after this build's queueing, fixes the fault that keeps small test runs waiting like that. Why: The run's records show the reviewer's limit stopping it from 20:09 to 21:39 UTC, its log shows four test runs in a row giving up after 8 minutes in the queue, and its latest tests passed at 20:09 UTC.
 
 ## In plain words
 The new version passed its exam, so the director now decides by instructions that have been tested, including its list of things it must never do.
