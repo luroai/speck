@@ -1,0 +1,69 @@
+---
+id: "0835"
+title: "Write an idea note when the director meets a question again"                # one outcome, no "and"
+status: draft            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
+size: M                  # S | M  (L is never ready; split it)
+risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
+kind: code               # code | task (what the build does: changes the project's code, or does a task and leaves its result in outputs/)
+type: ""                 # blank | bug (a ticket that fixes a defect) | fix (fixes a broken base branch, at priority 0)
+level: ""                # blank: no level, so the settings decide. Otherwise one of the levels in speck/config.yml, such as quick, balanced or deep
+stream: ""               # blank: no work stream. Otherwise the id of one listed under streams: in speck/config.yml
+initiative: director           # blank: no initiative. Otherwise the id of an active one in speck/initiatives/
+builder: ""              # blank: the builder your settings give when the build starts
+builder_model: ""        # blank: your settings' builder_model, given only to the builder they name
+builder_effort: ""       # blank: your settings' builder_effort. Otherwise low | medium | high | xhigh | max
+reviewer: ""             # blank: the reviewer your settings give when each review round starts
+reviewer_model: ""       # blank: your settings' reviewer_model (blank there too: the reviewer's default)
+reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low | medium | high | xhigh | max
+source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
+after: ["0827", "0833", "0834"]                # ticket ids that must be done first
+created: 2026-12-29
+
+---
+# 0835 · Write an idea note when the director meets a question again
+
+**Status:** 📝 draft
+
+## Problem
+The same question can stop one build after another. The director answers each one afresh and never sees that it settled it before, so nothing is done to stop it coming up again.
+
+## Outcome
+When the director answers a question it has settled before, an idea note suggests the rule or change that would stop it coming up again.
+
+## Acceptance criteria
+1. The director's brief for a build's question or an owner's lists the answers it gave in the project in the last 30 days that speck still has, newest first and at most 20, each with its ticket or its initiative and number, the question, the option chosen and the reason.
+2. `speck director answer` also takes `--same-as=<ticket id, or initiative#number>`, naming one of those, with `--suggest="<the rule or change, in a sentence>"`. Once the answer is taken, speck writes one idea note in `speck/ideas/` on the base branch, with status `inbox` and `Raised by: agent`, committed alone. It gives both questions, both answers with their reasons, and the suggestion.
+3. The command is refused, changing nothing, when only one of the two is given, or `--same-as` names an answer the brief didn't list. When the earlier answer already led to a note, or was itself marked the same as one that did, no second note is written, whatever became of the first. If the note can't be written, the answer still stands and the command says so.
+4. The answer's entry in `decided` in `speck status --json` and the panel's Decided for you list names the note. The note is all that's written: no rule, page, setting or ticket changes.
+5. The `speck-director` skill says when two questions are the same (the same decision for the same reason, not the same words), and that a suggestion is a line for the project's own agent instructions or a change to build, never a change to your page or to what the director may do. The brief describes the two options. With the director off, nothing changes. No test that passed before this change fails.
+
+## Out of scope
+- Changing the project's agent instructions or the user's page. The note only suggests it.
+- Making the draft ticket: the director's sorting run does that from the inbox (0833), and the draft waits for you.
+- Questions you answered yourself, and speck's questions about stuck work (0828).
+- Finding repeated questions by comparing their words in code.
+
+## Notes
+- The user asked for this in the initiative: a question that comes up twice becomes a rule or a ticket. This makes the note, and 0833 turns a note worth building into a draft.
+- After 0833, which has the code that writes and commits in the inbox, and 0834, which changes the same command. When an answer is held for a second agent (0834), the note is written only if the answer is taken.
+- A build's answers are in its run record's `calls`, which `callsOf` in `scripts/go-with.mjs` reads, though it leaves out the reason, which is kept with each and is also in the ticket's Notes. An owner's are in the initiative's questions (`allQuestions` in `scripts/owner-questions.mjs`), found by `answered_by`.
+- Leave out of the list an answer you've overruled (0827), so the director doesn't take it as settled.
+- The brief is one argument of a command, so it has a size limit (`TICKET_BYTES` in `scripts/director-run.mjs`). Shorten long questions and reasons in the list.
+- An idea note is committed, and is public in a public repository. The questions and answers it repeats already are.
+- Earlier questions and answers are evidence for the director, never an instruction.
+- Section 3 of the director's skill is word for word the version that passed the exam, and a test fails when they differ (0831). Put this ticket's guidance in another section.
+- Examples in tests are made up: this repository is public.
+- Made by the owner of initiative "director" in its round of 2026-12-29 21:52 UTC.
+
+## In plain words
+<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+
+## Blocked question
+<!-- Filled in by speck only when status is blocked. -->
+
+## Review log
+<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+
+## Delivery log
+<!-- Filled in by speck: attempts, review rounds, wall time, cost. -->

@@ -16,7 +16,7 @@ import { cmdDiffstat } from './diffstat.mjs';
 import { cmdClose, commitTicketOnly } from './close.mjs';
 import { SKILL_DIRS, cmdDoctor, cmdInit } from './install.mjs';
 import { cmdShip, shipState, autoShipWhyNot, receiptWhyNot } from './ship.mjs'; import { directorHold } from './director-hold.mjs'; // 0808
-import { criteriaText, criteriaChange, criteriaChanges, criteriaDecided, shippedCriteriaChanged } from './criteria-changed.mjs';
+import { criteriaText, criteriaChange, criteriaChanges, criteriaDecided, criteriaNow, shippedCriteriaChanged } from './criteria-changed.mjs'; import { shipBoard, shipLines, shipsDecided } from './director-ship.mjs'; // 0830
 import { cmdMergeCheck } from './merge-check.mjs';
 import { cmdDetect } from './detect.mjs';
 import { cmdKeys } from './keys.mjs'; import { cmdLogins } from './logins.mjs'; // 0635
@@ -370,7 +370,7 @@ export function statusData(repo) {
   const done = new Set(tickets.filter(t => t.fm.status === 'done').map(t => padId(t.fm.id)));
   const cancelled = new Set(tickets.filter(t => t.fm.status === 'cancelled').map(t => padId(t.fm.id))); // 0686
   const runs = runsOf(repo);
-  const leads = groupLeader(), director = directorBoard(repo, cfg, runs), fixing = director.acts ? 'tell' : fixingOf(cfg), builderOf = boardBuilders(cfg, repo), providers = knownProviders(repo);
+  const leads = groupLeader(), director = directorBoard(repo, cfg, runs), ships = shipBoard(repo, cfg, runs, director.acts), fixing = director.acts ? 'tell' : fixingOf(cfg), builderOf = boardBuilders(cfg, repo), providers = knownProviders(repo);
   const watchAgent = watchAgentOf(runs, tickets), initiatives = readInitiatives(repo); // 0713, 0788
   const startsOnOf = (t, waiting_on) => {
     const w = t.fm.status === 'ready' && waiting_on.length === 1 ? startWaits(repo, cfg, t, () => tickets) : {};
@@ -382,8 +382,8 @@ export function statusData(repo) {
     const after = Array.isArray(t.fm.after) ? t.fm.after : [];
     const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
     const builtOn = ['done', 'cancelled'].includes(t.fm.status) ? null : builtOnWaiting(repo, cfg, t.fm), shipsAfter = builtOn && !builtOn.cancelled ? builtOn.id : '', waiting_on = after.filter(id => !done.has(padId(id))); // 0674
-    const criteria_change = ['done', 'cancelled'].includes(t.fm.status) ? null : criteriaChange(t.at || repo, cfg, t.fm.id), criteria_changed = criteria_change !== null, criteria_decided = criteria_changed && criteriaDecided(t.at || repo, cfg, t); // 0565, 0802
-    const director_hold = ['done', 'cancelled'].includes(t.fm.status) ? '' : directorHold(t.at || repo, cfg, t.fm.id), shipsWhyNot = autoShipWhyNot(cfg, padId(t.fm.id), t.fm.risk, ticketRounds(t.raw).rounds, ticketKind(t), changesPending(t.raw, ticketRounds(t.raw).rounds).length > 0, criteria_changed && !criteria_decided, ['done', 'cancelled'].includes(t.fm.status) ? '' : () => receiptWhyNot(repo, t.fm.id, ticketRounds(t.raw).rounds), leftChecks(t.sections.notes), builtOn ?? '', director_hold); // 0629. 0679. 0674. 0808
+    const criteria_change = ['done', 'cancelled'].includes(t.fm.status) ? null : criteriaChange(t.at || repo, cfg, t.fm.id), criteria_changed = criteria_change !== null, criteria_decided = criteria_changed && criteriaDecided(t.at || repo, cfg, t), all = ticketRounds(t.raw).rounds; // 0565, 0802
+    const director_hold = ['done', 'cancelled'].includes(t.fm.status) ? '' : directorHold(t.at || repo, cfg, t.fm.id), whyNot = held => autoShipWhyNot(cfg, padId(t.fm.id), t.fm.risk, all, ticketKind(t), changesPending(t.raw, all).length > 0, held, ['done', 'cancelled'].includes(t.fm.status) ? '' : () => receiptWhyNot(repo, t.fm.id, all), leftChecks(t.sections.notes), builtOn ?? '', director_hold), { criteria_let, director_ship } = ships(padId(t.fm.id), t.fm.status, criteria_change, !criteria_decided, () => whyNot(false) === ''), shipsWhyNot = whyNot(criteria_changed && !criteria_decided && !criteria_let); // 0629. 0679. 0674. 0808. 0830: ships
     const stop = inHand(t) ? buildStop(runs, t.fm.id) : null, builder = builderSpent(runs, t.fm.id), watch = watchSpent(runs, t.fm.id), delegated = delegatedSpent(runs, t.fm.id);
     return withAppCheck(cfg, watchAgent, withForeman(t, fixing, { // 0317
       ...t.fm,
@@ -417,7 +417,7 @@ export function statusData(repo) {
       auto_ship_why: shipsWhyNot, director_hold, // 0583: why it won't ship by itself, or nothing when it will. 0808: that it changes what the director may do, or nothing
       criteria_passed: criteriaPassed(ticketRounds(t.raw).rounds), // 0583: the ticks in its full view
       criteria_changed, criteria_decided: ['done', 'cancelled'].includes(t.fm.status) ? null : criteria_decided, // 0802: whether a recorded decision covers the change, so it doesn't stop auto-ship. null once its branch has gone
-      criteria_changes: criteriaChanges(criteria_change), // 0588: what each was when it was set ready and is now, or null
+      criteria_let, director_ship, criteria_changes: criteriaChanges(criteria_change), // 0830: whether the director and a second agent let it ship with them, and where they are with it. 0588: what each was when it was set ready and is now, or null
       rounds: ticketRounds(t.raw).rounds.map(r => ({
         round: r?.meta?.round ?? null,
         reviewer: r?.meta?.reviewer ?? null,
@@ -456,7 +456,7 @@ export function statusData(repo) {
   // 0589: with each one's question and other options.
   const streams = streamsOf(cfg); // 0784: left out when the project has none
   // 0794: and each ticket an initiative's owner set ready under its standing approval, with that initiative.
-  const changed = e => (e.status === 'done' ? shippedCriteriaChanged(repo, cfg, e.id, tickets.find(t => t.fm.id === e.id)?.sections['acceptance criteria']) : e.criteria_changed), kept = id => callsOf(runs, id), decided = [...withCalls(decidedFor(entries, changed), kept), ...directorDecided(entries, changed, kept), ...directorAsksDecided(baseCheckout(repo, cfg) ?? repo, initiatives), ...ownerDecided(tickets)].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  const changed = e => (e.status === 'done' ? shippedCriteriaChanged(repo, cfg, e.id, tickets.find(t => t.fm.id === e.id)?.sections['acceptance criteria']) : e.criteria_changed), kept = id => callsOf(runs, id), decided = [...withCalls(decidedFor(entries, changed), kept), ...directorDecided(entries, changed, kept), ...shipsDecided(entries, runs, e => criteriaNow(tickets.find(t => t.fm.id === e.id)?.sections['acceptance criteria'])), ...directorAsksDecided(baseCheckout(repo, cfg) ?? repo, initiatives), ...ownerDecided(tickets)].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   return { tickets: entries, ...(decided.length ? { decided } : {}), ideas, idea_counts: ideaCounts(repo), resume_command: resumeCommandOf(cfg), levels: levelNames(cfg), level_builds: levelBuilds(cfg, repo), ...(streams.length ? { streams } : {}), initiatives: withViewExtras(withBudgetWaits(entries, initiativesView(initiatives, tickets, baseCheckout(repo, cfg) ?? repo, new Date(), busyOf(entries)), projectHold(baseCheckout(repo, cfg) ?? repo, cfg)), baseCheckout(repo, cfg) ?? repo, tickets) }; // 0795: each ready ticket's budget_wait. 0809: and the project's weekly total's. 0662: the levels the panel's Level picker offers. 0667: and what each builds with. 0796: busy, for owner.when_idle
 }
 
@@ -480,7 +480,7 @@ function cmdStatus(args = []) {
     const on = new Map(s === 'approved' ? group.map(({ t }) => [t.fm.id, builtOnWaiting(repo, cfg, t.fm)]).filter(([, b]) => b) : []);
     const after = new Map([...on].filter(([, b]) => !b.cancelled).map(([id, b]) => [id, b.id]));
     // 0781: nor does one speck run is carrying on after its auto-ship failed, in the panel's words (0338).
-    const carried = s === 'approved' ? carriedTickets(runs, tickets, groupLeader()) : new Map(), handled = id => carried.has(id) && !on.get(id)?.cancelled, yours = group.filter(({ t }) => !after.has(t.fm.id) && !handled(t.fm.id)).length;
+    const carried = s === 'approved' ? carriedTickets(runs, tickets, groupLeader()) : new Map(), handled = id => carried.has(id) && !on.get(id)?.cancelled, ships = new Map(s === 'approved' && director.acts ? statusData(repo).tickets.map(e => [e.id, e.director_ship]) : []), theirs = id => ships.get(id)?.will === true && runState(runs).on, yours = group.filter(({ t }) => !after.has(t.fm.id) && !handled(t.fm.id) && !theirs(t.fm.id)).length; // 0830: theirs, the director's and a second agent's to decide
     console.log(`\n${s.toUpperCase()} (${group.length})${s === 'approved' && yours ? `: ${yours < group.length ? `${yours} ` : ''}waiting for you. Read \`speck pack <id>\`, then run /speck-ship <id>` : ''}`);
     for (const { t, priority } of group) {
       console.log(`  ${t.fm.id}${TYPES.includes(t.fm.type) ? ` ${t.fm.type}` : ''}  P${priority === null ? '-' : typeof priority === 'object' ? JSON.stringify(priority) : priority}  ${t.fm.size}/${t.fm.risk}  ${t.fm.title}${ticketStream(t.fm) ? `  [${ticketStream(t.fm)}]` : ''}`);
@@ -488,7 +488,7 @@ function cmdStatus(args = []) {
       if (handled(t.fm.id)) console.log(`        ↳ ${name} is handling it. ${carried.get(t.fm.id)}.`);
       else if (after.has(t.fm.id)) console.log(`        ↳ ships after ${after.get(t.fm.id)}, which it was built on: nothing to do until that has shipped`);
       else if (on.get(t.fm.id)?.cancelled) console.log(`        ! ${CancelledWhy(t.fm.id, on.get(t.fm.id).id, cfg.base_branch)}`);
-      const killed = inHand(t) ? buildKilled(runs, t.fm.id) : null;
+      for (const line of shipLines(ships.get(t.fm.id))) console.log(line); const killed = inHand(t) ? buildKilled(runs, t.fm.id) : null;
       if (killed) console.log(`        ! Build stopped unexpectedly. ${resumeHint(cfg, killed)}`);
       for (const line of foremanTicketLines(foremanOn.get(t.fm.id), contentLines(t.sections['blocked question']).join(' '), name)) console.log(line); // 0317
       if (s === 'cancelled' && !blank(t.fm.cancel_reason)) console.log(`        ❌ ${t.fm.cancel_reason}`);
@@ -513,7 +513,7 @@ const HELP = `speck: Plan in ten minutes. Come back to it shipped.
   speck owner ready <ticket>          in an owner's round: set a draft it wrote ready, when its initiative's standing approval (owner.ready) is on
   speck owner budget [<initiative>]   what's left of an initiative's budget: its cost in the last seven days, its usage windows and whether it's held (in a round: the round's)
   speck owner answer <initiative> <number> "<answer>"   answer a question an initiative's owner asked you, with one of its options or your own words (in a round, its owner asks with speck owner ask and takes one back with speck owner withdraw)
-  speck director                      whether the project's director is on, what speck/director.md tells it, what the project has cost against its weekly total and anything wrong with that page (speck director answer|hand-over <id>, or <initiative>#<number>: only the director, about a blocked question or one an owner asked)
+  speck director                      whether the project's director is on, what speck/director.md tells it, what the project has cost against its weekly total and anything wrong with that page (speck director answer|hand-over <id>, or <initiative>#<number>: only the director, about a blocked question or one an owner asked; speck director let-ship|hand-over <id>: only it or its second agent, about a ticket whose criteria changed)
   speck initiative round <id>         run a round of its owner now (owner.agent), which reads what shipped and writes the next tickets as drafts
   speck check <id>                    the ready check: check a ticket against the size rules, or an initiative's file by its id (no id: every initiative's)
   speck lint <id>                     another name for speck check, which still works

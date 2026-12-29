@@ -66,6 +66,8 @@ const checkingInApp = name => `Blocked · ${name} is checking it in the app`;
 const waitsForSpeck = t => t.foreman_will === true || t.app_checking === true || t.director_will === true;
 // 0709: the ticket an approved one was built on and waits to ship after (speck status --json's ships_after), or null.
 const waitsToShipAfter = t => (t.status === 'approved' && typeof t.ships_after === 'string' && t.ships_after ? t.ships_after : null);
+// 0830: an approved one whose changed criteria the project's director and a second agent are to decide on (director_ship).
+const directorShips = t => t.status === 'approved' && !!t.director_ship && t.director_ship.will === true;
 function doingNow(t, shipping, called) {
   if (shipping) return { sentence: 'Shipping', tone: '', moving: true };
   if (t.ship_waiting) return { sentence: 'Approved · waiting to ship', tone: '', moving: true };
@@ -79,7 +81,7 @@ function doingNow(t, shipping, called) {
   if (t.run_waiting) return at('Approved · turn on Auto-build to ship it');
   // 0709: one built on a ticket that hasn't shipped waits for it, not for you, in the normal text colour.
   if (waitsToShipAfter(t) && !t.red && !t.to_ship) return { sentence: `Approved · ships after ${waitsToShipAfter(t)}`, tone: '', moving: false, after: true };
-  if (t.status === 'approved' && t.criteria_changed === true && t.criteria_decided !== true) return at('Approved · waiting for you because a criterion changed'); // 0565, 0802
+  if (t.status === 'approved' && t.criteria_changed === true && t.criteria_decided !== true && t.criteria_let !== true) return directorShips(t) && !t.to_ship && !t.red ? { sentence: 'Approved · the director will decide whether it ships', tone: '', moving: false } : at('Approved · waiting for you because a criterion changed'); // 0565, 0802
   if (t.doc_finished) return at('Finished · read the result'); // 0361, 0492
   if (approved) return at(autoShips ? 'Approved · waiting to ship' : 'Approved · waiting for you to ship it');
   const steps = Array.isArray(t.steps) ? t.steps : [], now = steps.findIndex(s => s.state === 'now');
@@ -415,11 +417,12 @@ function panelModel(state) {
         : others ? 'It will be shipped again when main or its branch has a new commit' : null;
       // 0709: one built on a ticket that hasn't shipped waits for that one, so its build ending at approved isn't news.
       const after = waitsToShipAfter(t) !== null && !auto_failed;
-      const exit_label = shipping || after || ship_waiting || run_waiting ? null : auto_failed || blocked_failed ? "Auto-ship didn't finish" : stopped ? 'Build stopped unexpectedly' : !exited ? null : t.status === 'approved' ? 'Build finished without shipping'
+      const theirs = directorShips(t) && runOn && !auto_failed; // 0830: nor is one the director is to decide on
+      const exit_label = shipping || after || theirs || ship_waiting || run_waiting ? null : auto_failed || blocked_failed ? "Auto-ship didn't finish" : stopped ? 'Build stopped unexpectedly' : !exited ? null : t.status === 'approved' ? 'Build finished without shipping'
         : t.status === 'building' || t.status === 'reviewing' ? 'Build stopped before finishing' : null;
       // An approved ticket whose build has exited is waiting for you to ship it, so it's green (purple until 0440) rather than red (0138),
       // unless its auto-ship failed. 0167: so is one auto-ship doesn't cover, whatever its build is doing, unless it's shipping.
-      const to_ship = t.status === 'approved' && !auto_failed && !after && (exit_label !== null || run_waiting || (t.auto_ship === false && !shipping));
+      const to_ship = t.status === 'approved' && !auto_failed && !after && !theirs && (exit_label !== null || run_waiting || (t.auto_ship === false && !shipping));
       // 0361: a task whose build has finished is done, and its result waits in its review pack: its row
       // says so, with no exit line or log box.
       const doc_finished = t.kind === 'task' && exit_label === 'Build finished without shipping';

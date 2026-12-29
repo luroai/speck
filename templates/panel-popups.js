@@ -685,6 +685,15 @@ function criteriaSaid(items) {
 const calloutHead = items => `I ${criteriaSaid(items)} while building`;
 const wasNow = (label, text) => el('div', 'was-now', null, el('span', 'label', label),
   typeof text === 'string' && text !== '' ? el('div', 'md', null, ...mdBlocks(markdown(text))) : el('div', 'md', '(none)'));
+// 0830: what the project's director and a second agent made of an approved ticket's changed criteria, or null.
+const asSentence = why => (/[.!?]$/.test(why) ? why : `${why}.`);
+const whoShips = left => (left.by === 'second' ? `second agent${left.called ? ` (${left.called})` : ''}` : 'director');
+function criteriaShips(t) {
+  const d = t.director_ship && typeof t.director_ship === 'object' ? t.director_ship : null;
+  if (t.criteria_let === true && d?.let) return `The director and a second agent let it ship with them${t.auto_ship === true ? ', so it still ships by itself.' : '.'} The second agent: ${asSentence(d.let.second.why)} The director: ${asSentence(d.let.director.why)}`;
+  if (d?.will === true) return 'The director and a second agent will decide whether it ships with them.';
+  return d?.left ? `It waits for you to ship it. The ${whoShips(d.left)} ${d.left.handed ? 'left that to you' : "didn't say whether it ships"}: ${d.left.why}` : null;
+}
 // 0588: above its facts, on a ticket whose criteria changed: speck's face, sheepish, what changed and that it won't ship by itself.
 // 0802: or, when a recorded decision covers the change, that it still does, if nothing else stops it.
 function criteriaCallout(t) {
@@ -693,7 +702,7 @@ function criteriaCallout(t) {
   const face = globalThis.SpeckFace ? SpeckFace.draw({ mood: SpeckMood.beside(t, 'watching'), size: 40, label: `${speckCalled()}, sheepish` }) : null;
   return el('div', 'criteria-callout', null, face, el('div', 'callout-body', null, el('div', 'callout-head', calloutHead(items)),
     ...items.map(c => el('div', 'callout-change', null, Number.isInteger(c.n) ? el('div', 'callout-n', `Criterion ${c.n}${c.change === 'changed' ? '' : ` · ${c.change}`}`) : null, wasNow('Was', c.before), wasNow('Now', c.now))),
-    el('div', 'callout-line', t.criteria_decided !== true ? "It won't ship by itself: it waits for you to ship it because a criterion changed since it was set ready."
+    el('div', 'callout-line', t.criteria_decided !== true ? criteriaShips(t) ?? "It won't ship by itself: it waits for you to ship it because a criterion changed since it was set ready."
       : `It changed after a recorded decision to go with a recommendation${t.auto_ship === true ? ", so it still ships by itself once it's approved." : '.'}`)));
 }
 // 0465, 0583: the track and facts, by the list the ticket is in, and (0467) its dependency box. 0588: the callout between them.
@@ -853,9 +862,11 @@ const decidedBy = d => `Decided by ${decidedWho(d)}${d.by === 'director' && d.in
 function decidedChanged(d) {
   if (d.criteria_changed !== true) return null;
   const t = list(state.tickets).find(x => x && String(x.id) === String(d.id));
+  if (d.let_ship === true) return 'Its criteria changed while it was built.'; // 0830
   const who = decidedOwn(d) ? 'I' : decidedWho(d).replace(/^./, c => c.toUpperCase()); // 0817
   // 0802: a decided change doesn't make it wait, and a shipped one's status (null) can't say whether it did.
   if (t?.criteria_decided === true) return `${who} ${criteriaSaid(changesOf(t))} after a recorded decision${t.auto_ship === true ? ', so this one still ships by itself.' : '.'}`;
+  if (t?.criteria_let === true) return `${who} ${criteriaSaid(changesOf(t))}, and the director and a second agent let it ship with that.`; // 0830
   if (t?.criteria_decided === null) return `${who} ${criteriaSaid(changesOf(t))}.`;
   const end = t?.status === 'done' ? ', so this one waited for you at Ship.' : t?.status === 'cancelled' ? '.' : ', so this one waits for you at Ship.';
   return `${who} ${criteriaSaid(changesOf(t || {}))}${end}`;
@@ -872,6 +883,7 @@ function decidedRow(d, can) {
     typeof d.question === 'string' && d.question ? el('div', 'decided-question', d.question) : null,
     fact(d.by === 'owner' ? 'Decision' : 'Went with', String(d.option ?? '')), others.length ? fact('Not chosen', others.join(' · ')) : null, // 0817: an owner chose between no options
     why ? fact('Why', why) : null,
+    d.let_ship === true && d.second && typeof d.second.why === 'string' ? fact('2nd agent', `${d.second.called ? `${d.second.called}: ` : ''}${d.second.why}`) : null, // 0830
     d.sets && typeof d.sets === 'object' ? (setsCloses(d.sets) ? fact('Closing', `${d.sets.made === true ? 'Marked' : "Didn't mark"} the initiative done`) : setsReady(d.sets) ? fact(d.sets.made === true ? 'Set ready' : 'Not set ready', `Ticket ${d.sets.ticket}`) : fact(d.sets.made === true ? 'Raised' : 'Not raised', setsSaid(d.sets))) : null,
     el('div', 'decided-when', tookAt(d.at)),
     said ? el('div', 'decided-changed', null, decidedOwn(d) ? decidedFace('sheepish', 28) : null, el('span', 'decided-says', said)) : null);
