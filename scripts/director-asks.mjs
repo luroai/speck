@@ -35,13 +35,13 @@ const ticketOf = (at, id) => { try { return findTicket(at, id); } catch { return
 export const roundGoing = (at, q) => typeof q.round === 'string' && runningRound(at)?.token === q.round;
 
 // Why question `q` can't go to the director though its round has ended, or null: the ticket it names, or one its round
-// made, was never committed, as when that round couldn't commit. Once they are, it can.
+// made, has something not committed, as when that round couldn't commit. Once it's all committed, it can.
 export function notCommitted(at, id, q) {
   const asked = Date.parse(q.asked_at), round = readRounds(at, id).find(r => Date.parse(r.started) <= asked && asked <= Date.parse(r.finished));
   const made = (Array.isArray(round?.tickets) ? round.tickets : []).map(String).filter(x => ownerTickets(at, id).includes(x));
   const loose = [...new Set([q.sets.ticket, ...made])].filter(x => {
-    const t = ticketOf(at, x), s = t ? gitSays(at, t.file) : '';
-    return x === q.sets.ticket ? !!s : /^\?\?/.test(s);
+    const t = ticketOf(at, x);
+    return !!t && !!gitSays(at, t.file);
   });
   return loose.length ? `ticket${loose.length === 1 ? '' : 's'} ${loose.join(', ')} ${loose.length === 1 ? 'isn\'t' : 'aren\'t'} committed as ${loose.length === 1 ? 'it is' : 'they are'} now, so the director can't be asked to set ${q.sets.ticket} ready` : null;
 }

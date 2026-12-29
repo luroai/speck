@@ -1,7 +1,7 @@
 ---
 id: "0821"
 title: "Let the director set an owner's draft ready"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -26,7 +26,7 @@ blocked_at: ""
 ---
 # 0821 · Let the director set an owner's draft ready
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 When an initiative has no standing approval, every draft its owner writes waits for you to set it ready, even with the director on. The work stops until you look.
@@ -80,3 +80,97 @@ Clear winner: yes
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · changes_requested</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "dabb1c9df3a836fcd24a4ea53ecebba466a97950",
+    "session": "fresh",
+    "thread_id": "01a2c331-2eaa-7993-b68f-acdbfe90df5f",
+    "builder_response": "- Tests run: test/director-ready-0821.test.mjs test/director-ready-refuse-0821.test.mjs test/cancel.test.mjs test/core.test.mjs test/full-fix-0658.test.mjs test/lint-0096.test.mjs test/panel-0167.test.mjs test/split-0270.test.mjs test/owner-ready-0794.test.mjs test/build-0116.test.mjs test/ready-gate-0252.test.mjs, plus the files in commands.checks. All pass.\n- Before this, every test file that names a changed file was run, in parts: `speck test --related` chose 691 files and met the shell's 10-minute limit partway, so the files it hadn't reached were run with `speck test --files`. Its failures were mine and are fixed: eleven older tests used `speck set <id> status ready` with the session mark of the build they ran in (test/support/tmp.mjs now clears those marks), and scripts/speck.mjs was one line over 600.\n- Criterion 4 has one exception the user decided on 2026-12-29 (see the ticket's Notes and Blocked question, \"Keep it for fix tickets only\"): a build may still set a `type: fix` ticket ready, as 0116 and 0252 have it do when the base branch's tests fail. Every other ticket is refused.\n",
+    "seconds": 35,
+    "usage": {
+      "input_tokens": 252504,
+      "cached_input_tokens": 182922,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1199,
+      "reasoning_output_tokens": 202
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 69582,
+      "cached": 182922,
+      "write": 0,
+      "output": 1199
+    },
+    "cost_usd": 0.1694462,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-29T19:05:44.609Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "changes_requested",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "readyArg in scripts/director-ready.mjs validates ownership, draft status and the ready check. Passing AC1 tests cover rejection without saving and option wording across displays."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "setReady and actOnAsk commit the ticket alone with the director's reason. Passing AC2 tests cover other answers, hand-over, commit failure and rollback when saving the answer fails."
+      },
+      {
+        "id": 3,
+        "status": "fail",
+        "evidence": "The refusal tests cover changed drafts and all named limits. However, notCommitted in scripts/director-asks.mjs ignores a sibling ticket staged with git add but never committed, allowing the director's run to start prematurely."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "checkUserReady in scripts/owner-ready.mjs is called by cmdSet. Passing AC4 tests cover all agent contexts, user access and the user-approved exception for build-created fix tickets."
+      },
+      {
+        "id": 5,
+        "status": "fail",
+        "evidence": "Passing AC5 tests cover director attribution, panel display and draft text in the brief; the supplied run reports no failures. The added documentation test nevertheless imposes wording and paragraph-layout requirements prohibited by the review rules."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "scripts/director-asks.mjs",
+        "issue": "notCommitted checks sibling tickets only for a porcelain status beginning with '??'. If a round creates two drafts, commits the requested draft and stages the second without committing it, the second has status 'A' and is ignored. The director can start before all the round's tickets are committed, contrary to criterion 3.",
+        "suggested_fix": "Treat staged, modified and other uncommitted sibling-ticket states as holds. Add a test where the second draft is staged but uncommitted and verify no director run starts until it is committed.",
+        "state": "open"
+      },
+      {
+        "id": "F2",
+        "severity": "blocking",
+        "file": "test/director-ready-0821.test.mjs",
+        "issue": "The final AC5 test finds a single line containing both 'exception' and '`owner.ready`', then requires the exact phrase \"project's director\" on that line. This enforces prose wording and paragraph layout: splitting the same accurate rule across paragraphs would fail the suite.",
+        "suggested_fix": "Check stable facts such as command and setting names without requiring particular prose or same-line placement. Review the explanatory wording directly.",
+        "state": "open"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The main flow works and the reported tests pass, including the agreed fix-ticket exception. Two changes are needed: prevent the director starting while another draft from the round is staged but uncommitted, and remove a documentation test that would fail on harmless wording or layout edits."
+  }
+}
+```
+
+</details>

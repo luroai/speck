@@ -108,6 +108,14 @@ test('0821 AC3: another ticket its round made that isn\'t committed holds the ru
   d.check();
   assert.equal(d.starts.length, 0);
   assert.match(d.questions()[0].director_left.why, new RegExp(second));
+  const { file } = d.ticketOf(second), held = why => { d.check(); assert.equal(d.starts.length, 0, why); };
+  d.r.g('add', '--', file); held('staged, not committed');
+  d.r.g('commit', '-qm', 'two', '--', file);
+  const { raw } = d.ticketOf(second);
+  fs.writeFileSync(file, `${raw}\nMore.\n`); held('changed since');
+  fs.writeFileSync(file, raw);
+  d.check();
+  assert.equal(d.starts.length, 1, 'all of them are committed');
 });
 
 test('0821 AC4: speck set <id> status ready is refused from the director, the watch agent, a build and a round, and lets the user', () => {
@@ -166,12 +174,8 @@ test('0821 AC5: the director\'s brief gives the draft\'s text, and says choosing
   assert.ok(Buffer.byteLength(long.starts[0].brief) < 128 * 1024, 'it fits in one argument of a command');
 });
 
-test('0821 AC5: every place that gives the rule on who sets a ticket ready names the director', () => {
-  const rule = { 'AGENTS.md': null, 'docs/brief.md': null, 'skills/speck-ticket/SKILL.md': null, 'skills/speck-setup/SKILL.md': null, 'what speck init writes': syncAgentsSection('').text };
-  for (const [file, text] of Object.entries(rule)) {
-    const line = (text ?? fs.readFileSync(path.join(ROOT, file), 'utf8')).split('\n').find(l => /exception/.test(l) && l.includes('`owner.ready`'));
-    assert.ok(line, file);
-    assert.match(line, /project's director/, file);
-  }
+test('0821 AC5: every place that gives the rule on who sets a ticket ready names both settings that make an exception', () => {
+  const texts = Object.fromEntries(['AGENTS.md', 'docs/brief.md', 'skills/speck-ticket/SKILL.md', 'skills/speck-setup/SKILL.md'].map(f => [f, fs.readFileSync(path.join(ROOT, f), 'utf8')]));
+  for (const [file, text] of Object.entries({ ...texts, 'what speck init writes': syncAgentsSection('').text })) for (const setting of ['`owner.ready`', '`director`']) assert.ok(text.includes(setting), `${file}: ${setting}`);
   for (const file of ['docs/brief.md', 'skills/speck-owner/SKILL.md', 'skills/speck-director/SKILL.md']) assert.ok(fs.readFileSync(path.join(ROOT, file), 'utf8').includes('--sets="ready=<ticket>"'), file);
 });
