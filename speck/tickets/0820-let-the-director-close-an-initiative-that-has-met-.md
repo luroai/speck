@@ -56,6 +56,7 @@ When an owner asks to close its finished initiative and the director agrees, the
 - Examples in tests and the skills are made up: this repository is public.
 - Made by the owner of initiative "director" in its round of 2026-12-29 12:58 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 13:44 UTC).
+- Failing before this build: none
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
