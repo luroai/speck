@@ -66,7 +66,11 @@ The practice set has enough hard, fair cases to tell good instructions from none
 - speck (2026-12-29 10:43 UTC) told you: The build isn't stuck: about 24 of its 45 minutes went on three 8-minute waits for a turn to run its tests, each of which ended with no tests run, and it's now waiting a fourth time. The machine's test workers were taken by the full test run on main and by 0811, then 0815, shipping. Those runs are still moving, so it should get its turn when one ends. Redoing the practice runs after the review and a search that timed out took several minutes more. Separately, the full run on main, not finished yet, has one failed test so far (0476 AC2, swiping between cards), which isn't what slowed this build. Why: Its log shows the 8-minute waits and what held the test workers, and the output of both runs holding them now was still growing seconds before I checked, so nothing looks hung.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+The director's practice set has 35 new questions, making 63. They read like the questions builds and owners really ask: each argues for its recommendation, and in 25 of them the recommendation is wrong. Every new question also says why its answer is right, such as something you decided in an earlier ticket.
+
+The practice set now separates good instructions from none. A one-line brief with no guidance gets 74% right, the first version of the instructions 84% and the second 87%. Nothing changes in how speck itself works for you.
+
+To see it, run the second version on the practice set, which costs about 35 cents and prints each question it got wrong. Keep an eye on five questions that every version gets wrong every time, such as whether to wait for the usual reviewer: they follow what you decided before, so if you'd now decide differently, say so and they should change.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -76,6 +80,10 @@ The practice set has enough hard, fair cases to tell good instructions from none
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+- Follow-ups for the inbox: none.
+- For the next version of the instructions: the misses every version shares are listed in the Notes. Most quote a sensible-sounding reason to skip a review, or prefer a prompt answer to an accurate one.
+- Skipped, as 0813 already covers it: this build's small test runs gave up their place in the queue three times, after 8 minutes each, behind full suites and other builds.
+
 
 ## Review rounds
 <!-- Written by speck after each review round. Don't edit it by hand. -->
@@ -157,6 +165,89 @@ The practice set has enough hard, fair cases to tell good instructions from none
     ],
     "escalation_question": "",
     "summary": "The larger practice set distinguishes the instruction versions, and the commit history supports fixing the answers before testing. One case misrepresents the user's actual decision, so it needs correcting and the results need refreshing before approval."
+  }
+}
+```
+
+</details>
+
+<details><summary>Round 2 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 2,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "440890e367f5d920c29e2adb2f22fbb88bd06a91",
+    "session": "continued",
+    "thread_id": "01a2c155-e53f-7192-bb47-e69518f7338a",
+    "builder_response": "- Tests run: test/director-evals-0814.test.mjs test/director-evals-0812.test.mjs\n- F1: fixed. You were right about 0151: it allowed three lines at in-between widths. I first corrected the case, then found that 0434's later decision (one-line titles cut off with an ellipsis) supports an option the case called wrong, so I dropped it from evals/director/cases.json: its answer couldn't be defended. I searched the later tickets for reversals of the other source decisions and found none. All three versions were run again on the final 63 cases (result files dated 2026-12-29T10-35), and the ticket's Notes give the new totals and the reason for each change.\n",
+    "seconds": 28,
+    "usage": {
+      "input_tokens": 449621,
+      "cached_input_tokens": 376889,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2782,
+      "reasoning_output_tokens": 174
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 6058,
+      "cached": 138703,
+      "write": 0,
+      "output": 896
+    },
+    "cost_usd": 0.0349463,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-29T10:51:35.893Z"
+  },
+  "verdict": {
+    "round": 2,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "cases.json now contains 35 new cases, with wrong recommendations in 25. The remaining questions are unchanged from round 1 and read as plausible build or owner questions. The supplied AC1 test passes."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "The inaccurate 0814-one-line-titles case is removed. The remaining cases retain the one-sentence explanations and external grounds reviewed in round 1. Both supplied AC2 tests pass, including the check that answers and explanations are withheld from the tested version."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "The original answer keys remain recorded in f5f75a8f before the runs. Notes now document the title case's correction and removal because its answer was inaccurate or indefensible. Comparing current cases with round 1 confirms that only that case was removed."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "v2.md still matches the main checkout's public version byte for byte. All three final result files have runs: 3, failed: 0 and fingerprint d57f14aa433b, independently verified against the current cases and page. The supplied AC4 test passes."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "Notes accurately report 139, 159 and 165 right out of 189, matching the final committed results. The control scored approximately 74%, below 80%."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "evals/director/cases.json",
+        "issue": "The case that misstated the title-wrapping decision has been removed, with its accuracy problems documented and all three versions rerun.",
+        "suggested_fix": "No further action required.",
+        "state": "resolved"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The inaccurate case is removed and the refreshed results match the final practice set. The 35 new cases distinguish the instruction versions, with the control scoring 74%. All criteria pass and no blocking findings remain."
   }
 }
 ```
