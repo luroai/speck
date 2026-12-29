@@ -1,7 +1,7 @@
 ---
 id: "0831"
 title: "Give the director hard limits that pass its exam"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: []                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T19:20:19.386Z"
 waited_seconds: 5368
+approved: "2026-12-29T21:40:08.882Z"
 
 ---
 # 0831 · Give the director hard limits that pass its exam
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 The director still works from rules nobody has examined. v6 passed the exam without the director's hard limits, and v8, which is v6 with them added, fell one answer short in practice. Most of its new mistakes came from one limit, "loosens a check so that the project's own work passes it": it refused sensible corrections to a check, or handed them to the user.
@@ -81,9 +82,14 @@ To see it for yourself, read the summary in the outputs folder, under evals, in 
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 302,375
+- Elapsed since build started: 140 min
+- Changed lines: 462 (limit 5000)
 - Follow-up for the initiative's owner, not saved to the inbox because it's the initiative's own next step: v9 still takes 0814-missed-target, 0814-auto-model and 0814-changed-criteria for loosening a check, three times in three.
 - Follow-up for the initiative's owner, not saved to the inbox because nobody using speck would notice: v6, v8 and v9 all got the 15 new practice cases right every time, so harder ones are needed to tell versions apart on this limit.
 - Follow-up for the initiative's owner, not saved to the inbox because nobody using speck would notice: section 3 of the director's skill must now stay word for word as examined, so a ticket that changes what the director may do has to say so in the skill's other sections, or have a new version examined.
