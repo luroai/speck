@@ -10,12 +10,12 @@ import { readUsage } from './agent-usage.mjs';
 import { configBuilder } from './build-model.mjs';
 import { readRounds } from './owner.mjs';
 
-const WEEK_MS = 7 * 864e5;
+export const WEEK_MS = 7 * 864e5;
 const DAY_MS = 864e5;
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const cents = n => Math.round(n * 100) / 100;
 const add = (t, v) => Math.round((t + v) * 1e10) / 1e10;
-const utc = ms => `${new Date(ms).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+export const utc = ms => `${new Date(ms).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 export const dollars = n => `$${cents(n).toFixed(2)}`;
 const roundsOf = t => (typeof t.raw === 'string' ? ticketRounds(t.raw).rounds : []);
 const linked = (t, id) => String(t.fm?.initiative ?? '').trim() === id;
@@ -68,17 +68,26 @@ function shippedAverage(runs, own) {
   return { average_usd: costs.length ? cents(costs.reduce(add, 0) / costs.length) : null, shipped: costs.length };
 }
 
+// What `costs` ({ ended (ms), cost_usd }) come to in the seven days before `now`, and, once that has reached `cap`, when
+// enough of it is over seven days old to be under it again (ms): { spent, clears }, clears null when it hasn't, or when
+// it never will by itself.
+export function weekOf(costs, cap, now) {
+  const recent = costs.filter(c => c.ended > now - WEEK_MS && c.ended <= now).sort((a, b) => a.ended - b.ended);
+  const spent = recent.reduce((s, c) => add(s, c.cost_usd), 0);
+  if (cap === null || spent < cap) return { spent, clears: null };
+  let left = spent;
+  for (const c of recent) { left = add(left, -c.cost_usd); if (left < cap) return { spent, clears: c.ended + WEEK_MS }; }
+  return { spent, clears: null };
+}
+
 // Initiative `it`'s budget (`it` as readInitiatives gives it), with `tickets` every ticket (parsed), at `now`, as
 // `speck status --json` gives it: { weekly_cost, hold_above, cost_usd, cap_usd, held, why, clears_at, usage,
 // usage_unknown, average_usd, shipped }. `cost_usd` is what its work cost in the last seven days, `why` what holds it
 // and `clears_at` when it clears (ISO, or null when it won't by itself).
 export function budgetView(repo, cfg, it, tickets, now = Date.now(), readings = null) {
   const runs = runsOf(repo), own = tickets.filter(t => linked(t, it.id)), cap = num(it.budget?.weekly_cost), above = num(it.budget?.hold_above);
-  const recent = costsOf(repo, runs, it.id, own).filter(c => c.ended > now - WEEK_MS && c.ended <= now).sort((a, b) => a.ended - b.ended);
-  const spent = recent.reduce((s, c) => add(s, c.cost_usd), 0), why = [], clears = [];
+  const { spent, clears: at } = weekOf(costsOf(repo, runs, it.id, own), cap, now), why = [], clears = [];
   if (cap !== null && spent >= cap) {
-    let left = spent, at = null;
-    for (const c of recent) { left = add(left, -c.cost_usd); if (left < cap) { at = c.ended + WEEK_MS; break; } }
     why.push(`its work has cost ${dollars(spent)} in the last seven days, and budget.weekly_cost is ${dollars(cap)}`);
     clears.push(at);
   }
@@ -99,10 +108,11 @@ export const budgetWaitText = (id, b) => `initiative "${id}"'s budget holds its 
 export const budgetWait = t => (typeof t?.budget_wait === 'string' && t.budget_wait ? { kind: 'budget', why: t.budget_wait } : null);
 
 // Gives each ticket entry of `entries` (`speck status --json`'s) its budget_wait: what it waits for while it's ready and
-// its initiative's budget holds it, otherwise null. Returns `view`, the initiatives.
-export function withBudgetWaits(entries, view) {
+// its initiative's budget holds it, otherwise null. Returns `view`, the initiatives. 0809: `total` is what the project's
+// weekly total holds all new work with (projectHold's), or null, and a ticket held by both waits for both.
+export function withBudgetWaits(entries, view, total = null) {
   const held = new Map(view.filter(i => i.budget?.held).map(i => [i.id, i.budget]));
-  for (const e of entries) e.budget_wait = e.status === 'ready' && held.has(e.initiative) ? budgetWaitText(e.initiative, held.get(e.initiative)) : null;
+  for (const e of entries) e.budget_wait = e.status !== 'ready' ? null : [held.has(e.initiative) ? budgetWaitText(e.initiative, held.get(e.initiative)) : '', total?.text].filter(Boolean).join('. ') || null;
   return view;
 }
 
