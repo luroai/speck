@@ -1,7 +1,7 @@
 ---
 id: "0830"
 title: "Let the director ship a ticket whose criteria changed"                # one outcome, no "and"
-status: draft            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -23,7 +23,7 @@ created: 2026-12-29
 ---
 # 0830 · Let the director ship a ticket whose criteria changed
 
-**Status:** 📝 draft
+**Status:** 📋 ready
 
 ## Problem
 When a build changes its ticket's acceptance criteria, the approved ticket waits for you to ship it, even with the director on. The work that comes after it waits too.
@@ -45,7 +45,8 @@ With the director on, an approved ticket held back only because its criteria cha
 
 ## Notes
 - The user asked for this in the initiative: the director decides whether something goes live, and when a decision loosens how the agents' own work is judged, a second agent of another make argues against it first, and the stricter answer stands. A ticket's criteria are how its work is judged, so every change to them gets the second agent, and nobody has to decide first whether it's a loosening.
-- It needs nothing from 0821, 0827, 0828 or 0829, so it waits for none of them. 0821 and 0828 also change the director's skill and scripts, in other parts: whichever ships second merges the first.
+- It needs nothing from 0827, 0828, 0829 or 0831, so it waits for none of them. 0831 is being built beside it and may replace section 3 of the director's skill word for word with a version that sat the exam, checked by a test: put this ticket's guidance in another section, and leave section 3 alone.
+- 0821 has shipped. The director's own runs are told apart by `SPECK_DIRECTOR_RUN` and the record in `run.director.json`, which `directorAct` in `scripts/director-answer.mjs` checks first. The second agent's run needs the same proof of which run it is, and mustn't pass for the director's, nor the director's for it.
 - `autoShipWhyNot` in `scripts/ship.mjs` lists what holds a ticket, and its `criteria` argument is this hold: a run is due when that's the only reason. `criteriaHeld` and `criteriaDecided` in `scripts/criteria-changed.mjs` decide it, while `statusData` in `scripts/speck.mjs` and `scripts/pack.mjs` work it out for themselves, so change them together. `scripts/ship.mjs` is at its limit of 600 lines.
 - Tie the agreement to the text of the criteria, not to a commit: merging the base branch in before the ship mustn't undo it. `criteriaChange` already compares text.
 - A line in the Notes can't be what lets a ticket ship, as a build writes its own ticket's Notes. Keep the agreement in the main checkout's run records, written by the two commands.
@@ -55,6 +56,7 @@ With the director on, an approved ticket held back only because its criteria cha
 - The idea note `speck/ideas/2026-12-29-let-the-director-s-answer-cover-a-criteria-change.md` asks whether the director's answer to a build's question should be enough to ship changed criteria. This ticket says no: these two runs decide it.
 - Examples in tests are made up: this repository is public.
 - Made by the owner of initiative "director" in its round of 2026-12-29 19:00 UTC.
+- Set ready by the owner of initiative "director" under its standing approval (2026-12-29 20:08 UTC).
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
