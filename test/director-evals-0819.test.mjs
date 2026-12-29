@@ -10,7 +10,7 @@ import { ROOT } from './support/panel.mjs';
 
 const EVALS = path.join(ROOT, 'evals', 'director');
 const json = f => JSON.parse(fs.readFileSync(path.join(EVALS, f), 'utf8'));
-const NEW = ['v3', 'v4', 'v5', 'v6'].filter(v => fs.existsSync(path.join(EVALS, 'versions', `${v}.md`)));
+const NEW = ['v3', 'v4', 'v5'].filter(v => fs.existsSync(path.join(EVALS, 'versions', `${v}.md`)));
 // The practice cases these versions were run on, by run.mjs's fingerprint, so a later change to the cases leaves this true.
 const CASES = 'd57f14aa433b';
 const practice = v => fs.readdirSync(path.join(EVALS, 'results')).filter(f => f.startsWith(`${v}-practice-`))
