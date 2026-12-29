@@ -16,8 +16,10 @@ The score so far doesn't show that the instructions work. The one-line control g
 
 **Update, 2026-12-29 08:20 UTC.** The training has since moved to the public set of cases that 0812 brings into the repository, with a v2 that has had practice runs only. On that set's exam the control gets 66 of 69 right (96%). `bar.json` asks a version to be 15 points ahead of the control, and only 4 points are left, so no version can pass until the exam is harder, however good it is. The control also makes a blocking mistake in all three runs, and so does v1, so the exam does find a real fault. It's the right calls that are too easy.
 
+**Update, 2026-12-29 10:05 UTC.** Tickets can now do the training, so neither option above is needed for it. The case against that was that a ticket's review could quote a private case, and the cases have been public since 0812 shipped. 0814 makes the practice cases harder, and 0815 the exam, each in a build of its own. A new version of the instructions, and its exam run, can follow as tickets too.
+
 ## Notes
 - What a round may use is set in `ownerArgv` in `scripts/owner-round.mjs`.
 - What the training needs next, in order: harder practice cases; harder exam cases, written by an agent that isn't improving the director; the control and the newest version run on both; then changes to the instructions.
 - v1 names one project's own priorities in its instructions. The version that goes in the skill can't, as this repository is public: priorities come from the page 0806 adds. So the version to release is a new one, run with a page beside it, and needs its own exam.
-- A build shouldn't do the training as a ticket: its review and its notes are committed here, and could quote a private case.
+- A build must never use the first, private set of cases: its review and its notes are committed here, and could quote one. The public set in `evals/director/` is fine.
