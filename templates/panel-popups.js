@@ -842,27 +842,37 @@ function closeDecided() {
 }
 // 0590: speck's face beside its own words, in this mood.
 const decidedFace = (mood, size) => (globalThis.SpeckFace ? SpeckFace.draw({ mood, size, label: `${speckCalled()}, ${mood}` }) : null);
-// 0590: what speck says on a call that changed the ticket's criteria, or null. A shipped or cancelled ticket isn't waiting any more.
+// 0817: who made a call, from the entry's `by`. speck's own has none, and one the panel doesn't know is never shown as speck's.
+const decidedOwn = d => d.by === undefined || d.by === null || d.by === '';
+const decidedInitiative = d => (typeof d.initiative === 'string' && d.initiative ? `initiative "${d.initiative}"` : 'an initiative');
+const decidedWho = d => (decidedOwn(d) ? speckCalled() : d.by === 'director' ? 'the director' : d.by === 'owner' ? `the owner of ${decidedInitiative(d)}`
+  : `someone this panel doesn't know${typeof d.by === 'string' ? ` ("${d.by}")` : ''}`);
+// A director's entry that names an initiative answers its owner's question (directorAsksDecided).
+const decidedBy = d => `Decided by ${decidedWho(d)}${d.by === 'director' && d.initiative ? `, answering the owner of ${decidedInitiative(d)}` : ''}`;
+// 0590: what is said on a call that changed the ticket's criteria, or null. A shipped or cancelled ticket isn't waiting any more.
 function decidedChanged(d) {
   if (d.criteria_changed !== true) return null;
   const t = list(state.tickets).find(x => x && String(x.id) === String(d.id));
+  const who = decidedOwn(d) ? 'I' : decidedWho(d).replace(/^./, c => c.toUpperCase()); // 0817
   // 0802: a decided change doesn't make it wait, and a shipped one's status (null) can't say whether it did.
-  if (t?.criteria_decided === true) return `I ${criteriaSaid(changesOf(t))} after a recorded decision${t.auto_ship === true ? ', so this one still ships by itself.' : '.'}`;
-  if (t?.criteria_decided === null) return `I ${criteriaSaid(changesOf(t))}.`;
+  if (t?.criteria_decided === true) return `${who} ${criteriaSaid(changesOf(t))} after a recorded decision${t.auto_ship === true ? ', so this one still ships by itself.' : '.'}`;
+  if (t?.criteria_decided === null) return `${who} ${criteriaSaid(changesOf(t))}.`;
   const end = t?.status === 'done' ? ', so this one waited for you at Ship.' : t?.status === 'cancelled' ? '.' : ', so this one waits for you at Ship.';
-  return `I ${criteriaSaid(changesOf(t || {}))}${end}`;
+  return `${who} ${criteriaSaid(changesOf(t || {}))}${end}`;
 }
 // 0816: the limit an owner's question asks to raise.
 const setsSaid = s => `${s.setting} from ${s.from} to ${s.to}`;
 function decidedRow(d, can) {
-  const id = String(d.id), said = decidedChanged(d), others = list(d.other_options).filter(o => typeof o === 'string' && o);
+  const id = String(d.id), said = decidedChanged(d), why = typeof d.why === 'string' ? d.why.trim() : '', others = list(d.other_options).filter(o => typeof o === 'string' && o);
   const fact = (label, text) => el('div', 'decided-fact', null, el('span', 'label', label), el('span', 'decided-value', text));
   const row = el('div', 'decided-row', null, el('div', 'decided-head', null, el('span', 'id', id), el('span', 'decided-title', String(d.title ?? ''))),
+    el('div', 'decided-who', decidedBy(d)),
     typeof d.question === 'string' && d.question ? el('div', 'decided-question', d.question) : null,
-    fact('Went with', String(d.option ?? '')), others.length ? fact('Not chosen', others.join(' · ')) : null,
+    fact(d.by === 'owner' ? 'Decision' : 'Went with', String(d.option ?? '')), others.length ? fact('Not chosen', others.join(' · ')) : null, // 0817: an owner chose between no options
+    why ? fact('Why', why) : null,
     d.sets && typeof d.sets === 'object' ? fact(d.sets.made === true ? 'Raised' : 'Not raised', setsSaid(d.sets)) : null,
     el('div', 'decided-when', tookAt(d.at)),
-    said ? el('div', 'decided-changed', null, decidedFace('sheepish', 28), el('span', 'decided-says', said)) : null);
+    said ? el('div', 'decided-changed', null, decidedOwn(d) ? decidedFace('sheepish', 28) : null, el('span', 'decided-says', said)) : null);
   if (can) {
     const b = el('button', 'full-open decided-change', 'Change');
     b.type = 'button';
@@ -879,17 +889,22 @@ function decidedDays(list, can) {
     .flatMap(([day, ds]) => [el('h2', 'decided-day', day), ...ds.map(d => decidedRow(d, can(d)))]);
 }
 // 0590: the line under the bar, drawn again only when what it says changes, so a refresh doesn't restart the face's animation.
-function drawDecidedLine(line, n) {
-  const sig = signature([n, speckCalled()]);
+// 0817: it says "I" only when every call is speck's own, as the words at the top of the list do.
+function drawDecidedLine(line, calls) {
+  const n = calls.length, own = calls.every(decidedOwn), sig = signature([n, own, speckCalled()]);
   if (sig === decidedLineSaid) return;
   decidedLineSaid = sig;
-  line.replaceChildren(...(n ? [decidedFace('pleased', 24), el('span', 'decided-say', `I made ${plural(n, 'call')} for you this week`), el('span', 'decided-review', 'Review')].filter(Boolean) : []));
+  line.replaceChildren(...(n ? [decidedFace('pleased', 24), el('span', 'decided-say', own ? `I made ${plural(n, 'call')} for you this week` : `${plural(n, 'call')} made for you this week`), el('span', 'decided-review', 'Review')].filter(Boolean) : []));
+}
+function decidedIntro(calls, can) {
+  if (calls.every(decidedOwn)) return "I went with my recommendation. You can change any you'd have called differently.";
+  return ['Each call says who made it.', calls.some(decidedOwn) ? 'On mine, I went with my recommendation.' : '', calls.some(can) ? 'You can change any that has a Change button.' : ''].filter(Boolean).join(' ');
 }
 function renderDecided(m) {
   const list = (Array.isArray(state.decided) ? state.decided : []).filter(d => d && typeof d === 'object');
   const line = $('decided-open'), box = $('decided'), was = !box.hidden;
   line.hidden = !list.length;
-  drawDecidedLine(line, list.length);
+  drawDecidedLine(line, list);
   const can = d => m.queue.some(t => String(t.id) === String(d.id) && t.status === 'approved' && t.shipping !== true) && shippingId !== String(d.id);
   box.hidden = !decidedOpen;
   holdPage(pageHeld());
@@ -903,7 +918,7 @@ function renderDecided(m) {
   shut.type = 'button';
   shut.setAttribute('aria-label', `Back to ${lane}`);
   shut.addEventListener('click', e => { e.stopPropagation(); closeDecided(); });
-  const intro = el('div', 'decided-intro', null, decidedFace('pleased', 44), el('div', 'decided-bubble', "I went with my recommendation. You can change any you'd have called differently."));
+  const intro = el('div', 'decided-intro', null, decidedFace('pleased', 44), el('div', 'decided-bubble', decidedIntro(list, can)));
   box.replaceChildren(el('div', 'top', null, el('span', 'title', 'Decided for you'), shut),
     ...(list.length ? [intro, el('div', 'decided-list', null, ...decidedDays(list, can))] : [el('p', 'decided-none', 'Nothing decided in the last 7 days.')]));
   if (!was) box.scrollTop = 0;
