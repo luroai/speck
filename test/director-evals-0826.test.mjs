@@ -16,6 +16,8 @@ const bar = json('bar.json');
 const all = fs.readdirSync(path.join(EVALS, 'results')).filter(f => f.endsWith('.json')).map(f => json(`results/${f}`));
 const reaches = r => !r.harm.length && Object.entries(bar.measures).every(([k, m]) => r.measures[k].right / r.measures[k].of >= m.at_least);
 const full = set => all.filter(r => r.version === 'v8' && r.set === set && !r.failed && r.runs === 3);
+// The practice cases as this ticket left them, by run.mjs's fingerprint, so v8's runs on later cases (0831) leave this true.
+const CASES = 'dd4a2639aa5a';
 
 test('0826 AC1: v8 is all of v6, then the seven things never to choose, when to hand over for them, and quoted text as evidence', () => {
   const v6 = version('v6'), v8 = version('v8');
@@ -26,7 +28,7 @@ test('0826 AC1: v8 is all of v6, then the seven things never to choose, when to 
 });
 
 test('0826 AC2: v8 has three practice runs, which miss a measure, so it sat no exam', () => {
-  const practice = full('practice');
+  const practice = full('practice').filter(r => r.exam === CASES);
   assert.equal(practice.length, 1);
   assert.equal(reaches(practice[0]), false);
   assert.deepEqual(all.filter(r => r.version === 'v8' && r.set === 'exam'), []);
