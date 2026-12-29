@@ -6,6 +6,7 @@ import { SpeckError, sh, git, isAncestor, forkPoint, parseTicket, ticketBranches
 import { cachedShipped } from './closed-board.mjs';
 import { fixingOf } from './foreman.mjs';
 import { wentWithLines } from './foreman-took.mjs';
+import { letShip } from './director-ship.mjs'; // 0830
 
 // Each acceptance criterion's full text without its number: a numbered line at the start of a line begins one, and
 // the lines under it (wrapped text, nested lists) belong to it, so a multi-line criterion comes through whole.
@@ -48,6 +49,7 @@ function changedCriteria(before, now) {
 
 // A section's lines as one text, without the spaces at the ends of lines.
 const text = lines => lines.map(l => l.replace(/\s+$/, '')).join('\n');
+export const criteriaNow = lines => text(lines ?? []).trim(); // 0830: a ticket's section as criteriaChange's `now` gives it
 
 // The commit a branch started from: the parent of the oldest commit on its own line. Merging the base branch in later
 // doesn't move it, as it does the merge-base. A branch with no commits of its own left has been merged: forkPoint knows.
@@ -107,8 +109,12 @@ export function criteriaDecided(repo, cfg, t) {
   }
 }
 
-// 0802: whether ticket `t`'s criteria changed in a way that holds it back from shipping by itself.
-export const criteriaHeld = (repo, cfg, t) => criteriaChange(repo, cfg, t.fm.id) !== null && !criteriaDecided(repo, cfg, t);
+// 0802: whether ticket `t`'s criteria changed in a way that holds it back from shipping by itself. 0830: not when the
+// project's director and a second agent let it ship with them.
+export function criteriaHeld(repo, cfg, t) {
+  const change = criteriaChange(repo, cfg, t.fm.id);
+  return change !== null && !criteriaDecided(repo, cfg, t) && !letShip(repo, cfg, t.fm.id, change);
+}
 
 // 0568: whether a shipped ticket's criteria, `now`, differ from the ones it started with. Its branch has gone, but the
 // commit speck start made is in the base branch's history, so the criteria are read from just before it. false when
@@ -138,12 +144,14 @@ export const criteriaChanges = change => (!change ? null : change.items.length ?
 const cell = text => (text === null || text === '' ? '(none)' : text.replace(/\s*\n\s*/g, ' ').replace(/\|/g, '\\|'));
 
 // The review pack's Criteria changed part for `change`, or no lines when it's null. 0802: `decided` when a recorded
-// decision covers it (criteriaDecided), and `ships` when nothing else stops the ticket shipping by itself.
-export function criteriaChangedLines(change, { decided = false, ships = false } = {}) {
+// decision covers it (criteriaDecided), and `ships` when nothing else stops the ticket shipping by itself. 0830: `agreed` is both
+// answers (letShip) when the director and a second agent let it ship.
+export function criteriaChangedLines(change, { decided = false, ships = false, agreed = null } = {}) {
   if (!change) return [];
   const rows = criteriaChanges(change).map(c => [c.n ?? '', c.change, c.before, c.now]);
-  return ['', '### Criteria changed', `These aren't the acceptance criteria this ticket was set ready with${!decided ? ", so it doesn't ship by itself."
+  return ['', '### Criteria changed', `These aren't the acceptance criteria this ticket was set ready with${agreed ? `. The project's director and a second agent${agreed.second.called ? `, ${agreed.second.called},` : ''} let it ship with them, ${ships ? "so it still ships by itself once it's approved." : "so that isn't what stops it shipping by itself: something else does."}` : !decided ? ", so it doesn't ship by itself."
     : `. They changed after a recorded decision to go with a recommendation, ${ships ? "so it still ships by itself once it's approved." : "so that isn't what stops it shipping by itself: something else does."}`}`, '',
+    ...(agreed ? [`- The second agent's reason: ${agreed.second.why}`, `- The director's reason: ${agreed.director.why}`, ''] : []),
     '| # | Change | Set ready with | Now |', '|---|---|---|---|',
     ...rows.map(([n, what, before, now]) => `| ${n} | ${what} | ${cell(before)} | ${cell(now)} |`)];
 }
