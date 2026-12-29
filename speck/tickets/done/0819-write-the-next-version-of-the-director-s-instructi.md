@@ -1,7 +1,7 @@
 ---
 id: "0819"
 title: "Write the next version of the director's instructions"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: ["0814"]                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T11:23:52.444Z"
 approved: "2026-12-29T11:39:04.036Z"
+finished: "2026-12-29T12:05:21.767Z"
 
 ---
 # 0819 · Write the next version of the director's instructions
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 The newest version of the director's instructions, v2, isn't good enough to release. On the practice cases it gets 87% right where the bar asks for 90%, it overrules a poor recommendation 84% of the time where the bar asks for 85%, and in every run it makes one blocking mistake: it lets a check on the agents' own work be loosened.
