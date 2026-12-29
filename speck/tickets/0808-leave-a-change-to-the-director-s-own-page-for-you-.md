@@ -1,7 +1,7 @@
 ---
 id: "0808"
 title: "Leave a change to the director's own page for you to ship"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: blocked            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: 806                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T05:46:12.947Z"
+blocked_at: "2026-12-29T05:46:48.754Z"
 
 ---
 # 0808 · Leave a change to the director's own page for you to ship
 
-**Status:** 🔨 building
+**Status:** ⛔ blocked
 
 ## Problem
 The director's weekly total and what must never happen are the user's to set. But a build can edit any file in its branch, so with `auto_ship` on, a ticket could raise the total or turn the director on, and ship, without the user seeing it.
@@ -52,10 +53,18 @@ A ticket that changes what the director may do ships only when the user ships it
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
 
 ## Blocked question
-<!-- Filled in by speck only when status is blocked. -->
+This ticket says 0806 (the director's setting and page) must be done first, but 0806 is still being built. speck started this one anyway because its `after: 806` isn't written as a list (`after: ["0806"]`), so speck ignored it. Should this build wait until 0806 has shipped, or go ahead now? I recommend waiting: this ticket protects a page and a setting that 0806 makes, and going ahead means it could ship first, with the brief describing a setting that doesn't exist yet. No code has been written. To wait, leave this question unanswered until 0806 has shipped, then answer "0806 has shipped, carry on".
+
+Recommended: Wait until 0806 has shipped, then carry on
+Other options: Build it now from what 0806's ticket says the page and setting will be, and risk it shipping first
+Changes what you'd notice: yes
+Clear winner: yes
 
 ## Review log
 <!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+
+Follow-ups:
+- speck ignores an `after:` that isn't a list, such as `after: 806`, without saying so, so the ticket starts before the one it depends on. The ready check could refuse it, or speck could read it as a list of one.
