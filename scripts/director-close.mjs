@@ -1,12 +1,14 @@
 // 0820: marking an initiative done, which the project's director may do only by choosing the recommended option of a
 // question whose owner named it (`speck owner ask --sets="status=done"`), within what's checked here, whatever the
-// director was told. Also the way in to both changes a question can name: this one and a raised limit (director-raise.mjs).
+// director was told. Also the way in to every change a question can name: this one, a raised limit (director-raise.mjs) and
+// 0821: a draft set ready (director-ready.mjs).
 import { SpeckError, listTickets, padId, parseTicket, sectionText } from './core.mjs';
 import { budgetTickets } from './budget.mjs';
 import { ticketInitiative } from './initiatives.mjs';
 import { SETTINGS, typeOf } from './initiative-settings.mjs';
 import { againstTarget, measureOf, measureView } from './measures.mjs';
-import { closes } from './owner-questions.mjs';
+import { closes, readies } from './owner-questions.mjs';
+import { cantReady, readyArg, setReady } from './director-ready.mjs'; // 0821
 import { CHANGES, applyChange, baseCommit, cantRaise, commitsSince, committed, fileOf, raiseArg, raiseLimit } from './director-raise.mjs';
 
 const STATUS = SETTINGS.find(s => s.key === 'status');
@@ -21,10 +23,11 @@ function judgedBy(text) {
 }
 
 // `--sets="<setting>=<value>"` for initiative `id`, as { sets: { setting, from, to }, commit }, `commit` being the base
-// branch's when `from` was read. Throws when it's no change a question can name.
+// branch's when `from` was read, or { sets, text } for a ticket (readyArg). Throws when it's no change a question can name.
 export function setsArg(at, cfg, id, given) {
   const no = why => new SpeckError(`${why} Nothing was saved.`), m = String(given).match(/^\s*([^=\s]+)\s*=\s*(.*?)\s*$/);
   if (!m) throw no(`--sets must be --sets="<setting>=<value>", with ${CHANGES}, such as --sets="owner.max_open=5".`);
+  if (m[1] === 'ready') return readyArg(at, cfg, id, m[2], no); // 0821
   if (m[1] !== 'status') return raiseArg(at, cfg, id, m[1], m[2], no);
   if (m[2] !== 'done') throw no(`status can't be set to "${m[2]}" with --sets: it takes only status=done, which marks the initiative done.`);
   const commit = baseCommit(at, cfg), was = commit ? judgedBy(committed(at, commit, id)) : null;
@@ -53,11 +56,12 @@ function cantClose(at, cfg, id, q) {
 }
 
 // Why the change question `q` of initiative `id` names can't be made now, or null when it can.
-export const cantChange = (at, cfg, id, q, now = Date.now()) => (closes(q) ? cantClose(at, cfg, id, q) : cantRaise(at, cfg, id, q, now));
+export const cantChange = (at, cfg, id, q, now = Date.now()) => (readies(q) ? cantReady(at, cfg, id, q, now) : closes(q) ? cantClose(at, cfg, id, q) : cantRaise(at, cfg, id, q, now));
 
 // Makes that change in the checkout `at`, committed alone, and returns a function that undoes it: it returns '' or why it
-// couldn't. Throws, with nothing changed, when it can't be made.
-export function makeChange(at, cfg, id, q, now = Date.now()) {
+// couldn't. Throws, with nothing changed, when it can't be made. `why` is the director's reason, which a ticket's Notes keep.
+export function makeChange(at, cfg, id, q, now = Date.now(), why = '') {
+  if (readies(q)) return setReady(at, cfg, id, q, why, now);
   if (!closes(q)) return raiseLimit(at, cfg, id, q, now);
   return applyChange(at, id, q, { cant: cantClose(at, cfg, id, q), setting: STATUS, value: 'done', what: 'marked done', cannot: 'it can\'t be marked done now' });
 }

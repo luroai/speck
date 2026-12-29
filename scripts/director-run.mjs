@@ -16,9 +16,10 @@ import { keepUsageOfLog } from './usage-limit.mjs';
 import { stripRounds } from './review.mjs';
 import { DIRECTOR_PAGE, committedPage, directorView, money } from './director-page.mjs';
 import { FOLDER, baseCheckout, readInitiatives } from './initiatives.mjs'; // 0811
-import { allQuestions, closes, setsSays, waitingQuestions } from './owner-questions.mjs';
+import { allQuestions, closes, readies, setsSays, waitingQuestions } from './owner-questions.mjs';
 import { cantChange } from './director-close.mjs'; // 0816, 0820
-import { askKeyOf, askName, askOptions, askRef, refOf, withDirector } from './director-asks.mjs';
+import { draftOf } from './director-ready.mjs'; // 0821
+import { askKeyOf, askName, askOptions, askRef, refOf, roundGoing, withDirector } from './director-asks.mjs';
 import { budgetText, budgetTickets, budgetView } from './budget.mjs';
 import { projectHold, projectWeek, weekCost } from './weekly-total.mjs';
 import { addDirectorRun } from './owner.mjs';
@@ -29,7 +30,7 @@ const LOG = 'run.director.log'; // its output, from its latest run
 const TICKET_BYTES = 60000; // one argument of a command can't be much over 128 kB, and the brief is one
 export const directorSkill = agent => `${agent === 'codex' ? '.agents' : '.claude'}/skills/speck-director/SKILL.md`;
 
-const cut = (text, file) => (Buffer.byteLength(text) <= TICKET_BYTES ? text : `${Buffer.from(text).subarray(0, TICKET_BYTES).toString('utf8').replace(/\uFFFD$/, '')}\n(cut here: read the rest in ${file})`);
+const cut = (text, file, most = TICKET_BYTES) => (Buffer.byteLength(text) <= most ? text : `${Buffer.from(text).subarray(0, most).toString('utf8').replace(/\uFFFD$/, '')}\n(cut here: read the rest in ${file})`);
 
 // What a run starts with: the question with its options and facts, the ticket and the page as committed on the base
 // branch. `cant` is why no answer would be taken, or null.
@@ -60,12 +61,13 @@ export function stopRun(r) {
 }
 
 // 0811: what a run for question `q` of initiative `it`'s owner starts with, from the checkout `at`: the question, the
-// initiative's file, its budget and limits, and the page as committed on the base branch. `cant` as directorBrief's.
+// initiative's file, its budget and limits, and the page as committed on the base branch. 0821: and the draft it asks to have set ready. `cant` as directorBrief's.
 export function askBrief(at, cfg, it, q, { agent = 'claude', cant = null, now = Date.now() } = {}) {
   const cli = 'node .speck/scripts/speck.mjs director', ref = askRef(q), file = `${FOLDER}/${it.id}.md`, page = committedPage(at, cfg) ?? '', total = directorView(at, cfg).weekly_total;
   let text = '';
   try { text = fs.readFileSync(path.join(at, file), 'utf8').trim(); } catch { /* said below */ }
   const refusesIt = q.sets ? cantChange(at, cfg, it.id, allQuestions(at, it.id).find(x => x.number === q.number) ?? q, now) : null; // 0816
+  const draft = readies(q) ? draftOf(at, q) : null, room = readies(q) ? TICKET_BYTES / 2 : TICKET_BYTES; // 0821: the two share the room one has
   const says = o => `- ${o}${q.sets && o === q.recommendation ? `   (${setsSays(q)}${refusesIt ? `; speck refuses this one now: ${refusesIt}` : ''})` : ''}`;
   const limit = (key, v) => `${key} is ${v ?? 'blank, so there is no limit'}`;
   return [
@@ -77,12 +79,13 @@ export function askBrief(at, cfg, it, q, { agent = 'claude', cant = null, now = 
     budgetText(it.id, budgetView(at, cfg, it, budgetTickets(at, cfg), now), now),
     `Its limits: ${limit('owner.max_open', it.owner.max_open)}; ${limit('owner.max_per_week', it.owner.max_per_week)}; its standing approval, owner.ready, is ${it.owner.ready ? 'on' : 'off'}.`,
     ...(total === null ? [] : [`The whole project has cost ${weekCost(projectWeek(at, cfg, now))} in the last seven days, of its weekly total of ${money(total)}.`]), '',
-    `The initiative's file, ${file}:\n${cut(text, file) || '(it can\'t be read)'}`, '',
+    `The initiative's file, ${file}:\n${cut(text, file, room) || '(it can\'t be read)'}`, '',
+    ...(readies(q) ? [`The draft the recommended option sets ready${draft ? `, ${draft.rel}` : ''}:\n${draft ? cut(draft.raw.trim(), draft.rel, room) : '(it can\'t be read)'}`, ''] : []), // 0821
     cant ? `speck would refuse any answer, because ${cant}. So hand it over, with --why saying what the user needs to do or decide:` : 'Then do exactly one of these, once, with --why saying why in a sentence the user can read:',
     ...(cant ? [] : [`- ${cli} answer ${ref} "<the option, as it's written>" --why="..."   choose any one of the options above: the owner's next round starts with it and your reason${closes(q) ? ', apart from the recommended one, after which it has no more rounds' : ''}`]),
     `- ${cli} hand-over ${ref} --why="..."   leave it with the user${cant ? '' : ', only when nobody but them can do what it needs'}`,
-    `An answer only tells the owner what to go by${q.sets ? `, apart from the recommended one here, which also ${closes(q) ? 'marks the initiative done' : `raises ${q.sets.setting} to ${q.sets.to}`}` : ''}: it changes no ${q.sets ? 'other ' : ''}setting, limit, ticket or initiative. Put nothing private in your reason.`,
-    'Do nothing else: never set a ticket ready, approve, ship, merge, push, or change any setting, code or file.',
+    `An answer only tells the owner what to go by${q.sets ? `, apart from the recommended one here, which also ${closes(q) ? 'marks the initiative done' : readies(q) ? `sets ticket ${q.sets.ticket} ready` : `raises ${q.sets.setting} to ${q.sets.to}`}` : ''}: it changes no ${q.sets ? 'other ' : ''}setting, limit, ticket or initiative. Put nothing private in your reason.`,
+    `Do nothing else: never set a ticket ready${readies(q) ? ' any other way' : ''}, approve, ship, merge, push, or change any setting, code or file.`,
   ].join('\n');
 }
 
@@ -125,7 +128,7 @@ export function directorQueue({ repo, runs, readConfig, running = new Set(), say
     try { keepUsageOfLog(repo, r.agent, log()); } catch { /* counted on the next one */ }
     s.running = null;
     let line;
-    if (act?.done && act.action === 'answer') line = `${lead}: The director answered ${it}: ${act.option} (${act.why})${act.raised ? `, raising ${act.raised}` : act.closed === true ? ', which marked the initiative done' : ''}`;
+    if (act?.done && act.action === 'answer') line = `${lead}: The director answered ${it}: ${act.option} (${act.why})${act.raised ? `, raising ${act.raised}` : act.closed === true ? ', which marked the initiative done' : act.readied ? `, which set ticket ${act.readied} ready` : ''}`;
     else if (ask && (!asked || asked.state !== 'waiting' || askKeyOf(asked) !== r.key)) line = `${lead}: It was ${asked?.state === 'answered' ? 'answered' : 'withdrawn'} before the director had settled it.`; // 0811
     else if (act?.done) { s.left[r.id] = { key: r.key, why: act.why, at: act.at, handed: true }; line = `${lead}: The director left ${it} to you: ${act.why}`; }
     else line = leave(s, r.id, r.key, late ? `it was still running at the time limit of ${ASK_LIMIT_MS / 60000} minutes, so it was stopped` : limited ? 'the usage limit stopped it' : `its run ended without an answer. Its log: ${path.relative(repo, log())}`);
@@ -170,7 +173,7 @@ export function directorQueue({ repo, runs, readConfig, running = new Set(), say
   // 0811: the longest waiting question of an active initiative's owner that's the director's and hasn't had a run, or null.
   const nextAsk = (c, s) => {
     const at = baseCheckout(repo, c) ?? repo;
-    const mine = readInitiatives(at).filter(i => i.status === 'active').flatMap(it => withDirector(at, c, runs(), it, waitingQuestions(at, it)).filter(q => q.director_will === true && s.tried[askRef(q)] !== askKeyOf(q)).map(q => ({ it, q })));
+    const mine = readInitiatives(at).filter(i => i.status === 'active').flatMap(it => withDirector(at, c, runs(), it, waitingQuestions(at, it)).filter(q => q.director_will === true && s.tried[askRef(q)] !== askKeyOf(q) && !(readies(q) && roundGoing(at, allQuestions(at, it.id).find(x => x.number === q.number) ?? q))).map(q => ({ it, q }))); // 0821: nor while the round that asked about a draft is running
     const { it, q } = mine.sort((a, b) => Date.parse(a.q.asked_at) - Date.parse(b.q.asked_at))[0] ?? {};
     if (!q || projectHold(at, c, now())) return null;
     return { id: askRef(q), key: askKeyOf(q), briefOf: agent => askBrief(at, c, it, q, { agent, cant: cantAnswerAsk(at, c, it, allQuestions(at, it.id), q) }) };

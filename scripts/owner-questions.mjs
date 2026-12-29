@@ -18,6 +18,8 @@ const fileOf = (repo, id) => path.join(sharedCacheDir(repo, 'owners'), `${id}.qu
 // project's director answered has answered_by 'director' and answer_why, its reason. 0816: one whose recommended option
 // raises a limit has sets, { setting, from, to }, sets_commit, the base branch's commit when it was asked, and raised: true once the director's answer has raised it.
 // 0820: one whose recommended option marks the initiative done has sets from active to done, and closed: true once it has.
+// 0821: one whose recommended option sets a draft ready has sets, { setting: 'ready', ticket, from, to }, sets_text, the
+// draft's fingerprint when it was asked, in place of sets_commit, and readied: true once the director's answer has.
 function readAll(repo, id) {
   const file = fileOf(repo, id);
   let text;
@@ -66,10 +68,11 @@ const byDirector = q => q.answered_by === 'director'; // 0811
 // 0816: the change a question names, in words, and what's said of it beside the recommended option, or ''.
 export const setsText = s => `${s.setting} from ${s.from} to ${s.to}`;
 export const closes = q => q.sets?.setting === 'status'; // 0820: marks the initiative done, rather than raising a limit
-export const setsSays = q => (q.sets ? `${closes(q) ? 'marks the initiative done' : `raises ${setsText(q.sets)}`} when the director chooses it` : '');
+export const readies = q => q.sets?.setting === 'ready'; // 0821: sets a draft ready
+export const setsSays = q => (q.sets ? `${closes(q) ? 'marks the initiative done' : readies(q) ? `sets ticket ${q.sets.ticket} ready` : `raises ${setsText(q.sets)}`} when the director chooses it` : '');
 const recommended = q => `${q.recommendation}${q.sets ? ` (${setsSays(q)})` : ''}`;
 // 0820: only an active initiative has rounds, so one told of a closing has been made active again.
-const raisedSays = q => (q.closed === true ? ' That marked the initiative done, and it has been made active again since, so it isn\'t finished.' : q.raised === true && q.sets ? ` ${q.sets.setting} is now ${q.sets.to}, raised from ${q.sets.from}.` : '');
+const raisedSays = q => (q.closed === true ? ' That marked the initiative done, and it has been made active again since, so it isn\'t finished.' : q.readied === true && q.sets ? ` That set ticket ${q.sets.ticket} ready.` : q.raised === true && q.sets ? ` ${q.sets.setting} is now ${q.sets.to}, raised from ${q.sets.from}.` : '');
 
 // Initiative `it`'s ({ id, title }) waiting questions, as `speck status --json` gives them, oldest first.
 export const waitingQuestions = (repo, it) => readShown(repo, it.id).filter(q => q.state === 'waiting').map(q => ({
