@@ -1,7 +1,7 @@
 ---
 id: "0809"
 title: "Start no new work past the project's weekly total"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T06:04:49.403Z"
+approved: "2026-12-29T06:21:30.418Z"
 
 ---
 # 0809 · Start no new work past the project's weekly total
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 The director's page says the most the whole project may cost in any seven days, but nothing holds the project to it. Each initiative has a cap of its own, and those can add up to more than the total. Work outside any initiative has no cap at all.
@@ -69,9 +70,15 @@ Worth keeping an eye on: work already under way still adds to the cost, so a wee
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): changes requested: F1 The added brief test checks an exact prose phrase, 'Nothing enforces the weekly total'.; F2 Unknown builds are missed when their run record has a builder object but no known cost and no positive token count.
+Round 2 (codex): approve.
 
 ## Delivery log
+- Review rounds: 2
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 564,837
+- Elapsed since build started: 17 min
+- Changed lines: 286 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 Follow-ups (none saved to the inbox):
 - Known limit: when a ticket is built again, its run record keeps only the earlier builds that reported any spend, so an earlier build that left no usage at all isn't shown as an unknown cost.
