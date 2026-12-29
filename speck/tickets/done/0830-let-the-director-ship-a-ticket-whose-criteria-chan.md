@@ -1,7 +1,7 @@
 ---
 id: "0830"
 title: "Let the director ship a ticket whose criteria changed"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -22,11 +22,12 @@ created: 2026-12-29
 started: "2026-12-29T20:09:40.078Z"
 waited_seconds: 2407
 approved: "2026-12-29T21:41:53.443Z"
+finished: "2026-12-29T22:06:00.579Z"
 
 ---
 # 0830 · Let the director ship a ticket whose criteria changed
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 When a build changes its ticket's acceptance criteria, the approved ticket waits for you to ship it, even with the director on. The work that comes after it waits too.
