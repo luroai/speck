@@ -103,7 +103,7 @@ test('0811 AC5: each answer is in decided, by the director, with its initiative,
   d.answer('PDF');
   const [got, ...rest] = JSON.parse(d.r.run('status', '--json').stdout).decided;
   assert.equal(rest.length, 0);
-  assert.deepEqual({ ...got, at: '' }, { id: 'alpha#1', title: 'Alpha goal', option: 'PDF', at: '', criteria_changed: false, by: 'director', initiative: 'alpha', number: 1, question: QUESTION, why: WHY, other_options: ['CSV', 'Excel'] });
+  assert.deepEqual({ ...got, at: '' }, { id: 'alpha#1', title: 'Alpha goal', option: 'PDF', at: '', criteria_changed: false, by: 'director', initiative: 'alpha', number: 1, question: QUESTION, why: WHY, other_options: ['CSV', 'Excel'], command: 'speck owner answer alpha 1 "<your answer>"' }); // 0827: command
   d.ask('Which colour?');
   d.user(2, 'CSV');
   assert.equal(d.board().decided.length, 1, 'the user\'s own answer isn\'t one');

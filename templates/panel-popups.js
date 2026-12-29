@@ -875,6 +875,13 @@ function decidedChanged(d) {
 const setsCloses = s => s.setting === 'status';
 const setsReady = s => s.setting === 'ready'; // 0821: an owner's draft set ready
 const setsSaid = s => `${s.setting} from ${s.from} to ${s.to}`;
+// 0827: the command that overrules a director's answer to an owner, or, once you have, your answer and what became of its change.
+function overruleFacts(d) {
+  const o = d.overruled, said = v => typeof v === 'string' && v;
+  if (d.by !== 'director' || !d.initiative) return [];
+  if (o && typeof o === 'object') return [['You said', String(o.answer ?? '')], said(o.put_back) ? ['Put back', o.put_back] : said(o.left) ? ['Not put back', o.left] : null].filter(Boolean);
+  return said(d.command) ? [['To overrule', d.command]] : [];
+}
 function decidedRow(d, can) {
   const id = String(d.id), said = decidedChanged(d), why = typeof d.why === 'string' ? d.why.trim() : '', others = list(d.other_options).filter(o => typeof o === 'string' && o);
   const fact = (label, text) => el('div', 'decided-fact', null, el('span', 'label', label), el('span', 'decided-value', text));
@@ -885,6 +892,7 @@ function decidedRow(d, can) {
     why ? fact('Why', why) : null,
     d.let_ship === true && d.second && typeof d.second.why === 'string' ? fact('2nd agent', `${d.second.called ? `${d.second.called}: ` : ''}${d.second.why}`) : null, // 0830
     d.sets && typeof d.sets === 'object' ? (setsCloses(d.sets) ? fact('Closing', `${d.sets.made === true ? 'Marked' : "Didn't mark"} the initiative done`) : setsReady(d.sets) ? fact(d.sets.made === true ? 'Set ready' : 'Not set ready', `Ticket ${d.sets.ticket}`) : fact(d.sets.made === true ? 'Raised' : 'Not raised', setsSaid(d.sets))) : null,
+    ...overruleFacts(d).map(([label, text]) => fact(label, text)), // 0827
     el('div', 'decided-when', tookAt(d.at)),
     said ? el('div', 'decided-changed', null, decidedOwn(d) ? decidedFace('sheepish', 28) : null, el('span', 'decided-says', said)) : null);
   if (can) {

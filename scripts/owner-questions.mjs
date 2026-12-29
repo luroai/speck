@@ -20,6 +20,8 @@ const fileOf = (repo, id) => path.join(sharedCacheDir(repo, 'owners'), `${id}.qu
 // 0820: one whose recommended option marks the initiative done has sets from active to done, and closed: true once it has.
 // 0821: one whose recommended option sets a draft ready has sets, { setting: 'ready', ticket, from, to }, sets_text, the
 // draft's fingerprint when it was asked, in place of sets_commit, and readied: true once the director's answer has.
+// 0827: one whose answer from the director the user overruled has the user's answer and answered_at, no answered_by, and
+// overruled, { answer, why, at }, the director's, with put_back, the change put back, or left, why it wasn't.
 function readAll(repo, id) {
   const file = fileOf(repo, id);
   let text;
@@ -65,6 +67,11 @@ export function changeWaiting(all, id, number, to) {
 // ---------- what shows them ----------
 
 const byDirector = q => q.answered_by === 'director'; // 0811
+// 0827: the answer the director gave question `q`, { answer, why, at }, overruled since or not, or null.
+export const directorsAnswer = q => (q.state !== 'answered' ? null : byDirector(q) ? { answer: q.answer, why: q.answer_why, at: q.answered_at } : q.overruled ?? null);
+export const answerCommand = (id, number) => `speck owner answer ${id} ${number} "<your answer>"`;
+// What the round is told of an answer the user overruled: the director's, and what became of the change it made.
+const overruledSays = ({ overruled: o, readied, sets }) => ` The director had answered: ${o.answer} (its reason: ${o.why}). ${o.put_back ? `Put back: ${o.put_back}.` : o.left ? `Not put back: ${o.left}.` : 'That had changed nothing, so nothing was put back.'}${readied === true && sets ? ` Only the user can set ticket ${sets.ticket} ready now.` : ''}`;
 // 0816: the change a question names, in words, and what's said of it beside the recommended option, or ''.
 export const setsText = s => `${s.setting} from ${s.from} to ${s.to}`;
 export const closes = q => q.sets?.setting === 'status'; // 0820: marks the initiative done, rather than raising a limit
@@ -77,7 +84,7 @@ const raisedSays = q => (q.closed === true ? ' That marked the initiative done, 
 // Initiative `it`'s ({ id, title }) waiting questions, as `speck status --json` gives them, oldest first.
 export const waitingQuestions = (repo, it) => readShown(repo, it.id).filter(q => q.state === 'waiting').map(q => ({
   initiative: it.id, initiative_title: it.title, number: q.number, question: q.question, recommendation: q.recommendation, other_options: q.other_options, why: q.why,
-  needs_person: q.needs_person === true, ...(q.sets ? { sets: q.sets } : {}), asked_at: q.asked_at, command: `speck owner answer ${it.id} ${q.number} "<your answer>"` }));
+  needs_person: q.needs_person === true, ...(q.sets ? { sets: q.sets } : {}), asked_at: q.asked_at, command: answerCommand(it.id, q.number) }));
 
 // Those that need the user, from `speck status --json`'s `initiatives`: the active ones' only. 0811: not one the
 // project's director is to answer, or is answering (withDirector).
@@ -107,7 +114,7 @@ export function forRound(repo, id) {
 export function briefQuestions({ waiting, answers }) {
   const options = q => `Recommended: ${recommended(q)}. Other options: ${q.other_options.join('; ')}.`;
   return [
-    ...(answers.length ? ['The answers to your questions, new since your last finished round:', ...answers.map(q => `- Question ${q.number}: ${q.question} ${options(q)} ${byDirector(q) ? `The director answered: ${q.answer} (its reason: ${q.answer_why})${raisedSays(q)}` : `The user answered: ${q.answer}`}`)] : []), // 0811
+    ...(answers.length ? ['The answers to your questions, new since your last finished round:', ...answers.map(q => `- Question ${q.number}: ${q.question} ${options(q)} ${byDirector(q) ? `The director answered: ${q.answer} (its reason: ${q.answer_why})${raisedSays(q)}` : q.overruled ? `The user overruled the director, and answered: ${q.answer}.${overruledSays(q)}` : `The user answered: ${q.answer}`}`)] : []), // 0811, 0827
     ...(waiting.length ? ['Your questions still waiting for an answer:', ...waiting.map(q => `- Question ${q.number}: ${q.question} ${options(q)}`)] : []),
   ].join('\n');
 }
@@ -118,12 +125,13 @@ export function entryQuestions(repo, id, token, given) {
   const all = readShown(repo, id);
   return [...all.filter(q => q.round === token).map(q => `- Asked (${q.number}): ${q.question} Recommended: ${recommended(q)}. Other options: ${q.other_options.join('; ')}.`),
     ...all.filter(q => q.withdrawn_round === token).map(q => `- Withdrew (${q.number}): ${q.question}`),
-    ...given.map(q => `- Given ${byDirector(q) ? 'the director\'s' : 'your'} answer to (${q.number}): ${q.question} Answer: ${q.answer}${raisedSays(q) && `.${raisedSays(q)}`}`)];
+    ...given.map(q => `- Given ${byDirector(q) ? 'the director\'s' : 'your'} answer to (${q.number})${q.overruled ? ', overruling the director\'s' : ''}: ${q.question} Answer: ${q.answer}${q.overruled ? `.${overruledSays(q)}` : byDirector(q) && raisedSays(q) ? `.${raisedSays(q)}` : ''}`)];
 }
 
-// Marks `given`, the answers a finished round started with, so no later round is given them again.
+// Marks `given`, the answers a finished round started with, so no later round is given them again. 0827: not one
+// the user has overruled meanwhile, which that round never saw.
 export function markGiven(repo, id, given, now = new Date()) {
   if (!given.length) return;
-  const numbers = given.map(q => q.number);
-  update(repo, id, all => ({ all: all.map(q => (numbers.includes(q.number) && undelivered(q) ? { ...q, given_at: now.toISOString() } : q)) }));
+  const same = q => given.some(g => g.number === q.number && g.answered_at === q.answered_at && g.answer === q.answer);
+  update(repo, id, all => ({ all: all.map(q => (same(q) && undelivered(q) ? { ...q, given_at: now.toISOString() } : q)) }));
 }

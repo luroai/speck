@@ -135,7 +135,7 @@ function cmdSet(args) {
   checkSetValue(key, value);
   const repo = findRepoRoot();
   const cfg = loadConfig(repo);
-  const t = findTicket(repo, id); checkRoundSet(repo, t, key); if (key === 'status' && value === 'ready') checkUserReady(t); // 0793: in a round, only a draft its owner made. 0821: ready is the user's
+  const t = findTicket(repo, id); checkRoundSet(repo, t, key); if (key === 'status' && value === 'ready') checkUserReady(repo, t); // 0793: in a round, only a draft its owner made. 0821: ready is the user's
   checkNotBeingBuilt(repo, cfg, t);
   checkSetTicket(t, cfg, key, value);
   // Setting ready commits the ticket, as the panel does, since `speck start` and `speck run` need it committed on the
@@ -512,7 +512,7 @@ const HELP = `speck: Plan in ten minutes. Come back to it shipped.
   speck initiative set <id> <key> <value>   change one of its settings, such as status or measure.target, and commit its file (an unknown key lists them all)
   speck owner ready <ticket>          in an owner's round: set a draft it wrote ready, when its initiative's standing approval (owner.ready) is on
   speck owner budget [<initiative>]   what's left of an initiative's budget: its cost in the last seven days, its usage windows and whether it's held (in a round: the round's)
-  speck owner answer <initiative> <number> "<answer>"   answer a question an initiative's owner asked you, with one of its options or your own words (in a round, its owner asks with speck owner ask and takes one back with speck owner withdraw)
+  speck owner answer <initiative> <number> "<answer>"   answer a question an initiative's owner asked you, with one of its options or your own words, or overrule the director's answer to it (in a round, its owner asks with speck owner ask and takes one back with speck owner withdraw)
   speck director                      whether the project's director is on, what speck/director.md tells it, what the project has cost against its weekly total and anything wrong with that page (speck director answer|hand-over <id>, or <initiative>#<number>: only the director, about a blocked question or one an owner asked; speck director let-ship|hand-over <id>: only it or its second agent, about a ticket whose criteria changed)
   speck initiative round <id>         run a round of its owner now (owner.agent), which reads what shipped and writes the next tickets as drafts
   speck check <id>                    the ready check: check a ticket against the size rules, or an initiative's file by its id (no id: every initiative's)
