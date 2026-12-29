@@ -1,0 +1,42 @@
+---
+id: "director"
+title: "A director that decides across the whole project"                # the goal, in a few words
+status: active           # active | done | dropped
+type: goal               # goal: it has an end | standing: work that goes on with no end
+created: 2026-12-29
+
+---
+
+## Goal
+speck has a director: one agent above every build and every initiative's owner, which makes the decisions they would otherwise ask the user. The user sets priorities, a weekly total and what must never happen, and talks about the future.
+
+## Why
+Owners decide only within their own initiative, so anything wider goes to the user: another review round, a slightly higher limit, a finished goal to close. The user almost always says yes, and the work waits until they do.
+
+## Done when
+A version of the director clears the bar on the held-out cases, three runs of each with no blocking mistake, and a speck release that includes it has shipped.
+
+## How to work towards it
+You own this from start to finish: the user asked for it to be trained, released and shipped without coming back to them (29 December 2026).
+
+**The training material is private.** It is in `outputs/director-evals/` in the main checkout, which git ignores, because this repository is public. Never copy a case, an answer or anything about another project into a ticket, a commit, a test, the skill or a release note. Tests in the repository use made-up cases.
+
+- `cases.json` is the practice set: read it, learn from it, add to it. `held-out/` is the exam: never open it. `run.mjs` prints only its totals.
+- `bar.json` holds the bar and the blocking mistakes. Changing it, or making a case easier, is the user's decision. Making cases harder is yours.
+- `versions/` holds each version of the director's instructions. `node outputs/director-evals/run.mjs v2` runs the practice set, and `--held-out --runs 3` the exam. A full run costs under $1.
+
+**Train it**
+1. **Check the cases are hard enough first.** Run `v0-control`, a one-line brief with no guidance, beside the newest version. If the control does nearly as well, the cases give their answers away: make harder ones from the real history before trusting any score. Real questions are longer, argue for their recommendation and leave out what matters. A new exam case is written by an agent that isn't improving the director.
+2. Improve one thing at a time, from the practice misses. Run the exam only for a version you would release, and never tune against it.
+3. After each comparison, write `outputs/evals/<date>-director-<version>/summary.md` for someone who has never seen the evals: open with one bold sentence saying whether it passes, then what it got right, what it got wrong and what happens next. Put figures and ids under a last `## Details` heading.
+
+**Build it**, off by default, in small tickets:
+1. A `director` setting, its agent-only skill and a page the user writes: priorities, the weekly total and what must never happen.
+2. It answers blocked questions, the review limit included, and the questions owners leave for the user.
+3. It moves limits between initiatives within the weekly total, closes finished initiatives and sets tickets ready.
+4. It decides whether something goes live, against the bar the project set. When a decision loosens how the agents' own work is judged, a second agent of another make argues against it first, and the stricter answer stands if they disagree.
+5. Every decision is recorded with its reason in one list, and the user can overrule it. A question that comes up twice becomes a rule or a ticket.
+
+It never raises the weekly total, widens its own powers, contacts or publishes to anyone outside, loses what can't be made again, or treats something only a person can do, such as paying or signing in, as done. The code enforces what it can: instructions alone aren't enough.
+
+**Release it.** When the instructions in the skill are a version that cleared the bar and the tickets above have shipped, write the release ticket as earlier ones were written, and set it ready. It ships by itself. Then tell the user it's done and how to turn it on in a project.
