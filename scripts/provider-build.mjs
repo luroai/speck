@@ -56,7 +56,7 @@ export function providerBuildEnv(repo, p, key, model, from = process.env) {
 export const FOREMAN_MODE = '--foreman';
 // 0392: what a provider's Foreman keeps from speck's own environment besides KEEP: its home and git's name for you, so
 // `speck foreman` can commit its note, and its run's token. No other sign-in, token or key.
-const FOREMAN_KEEP = ['HOME', 'XDG_CONFIG_HOME', 'GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL', 'SPECK_FOREMAN_RUN'];
+const FOREMAN_KEEP = ['HOME', 'XDG_CONFIG_HOME', 'GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL', 'SPECK_FOREMAN_RUN', 'SPECK_DIRECTOR_RUN'];
 
 // 0392: the environment provider `p`'s Foreman runs Claude Code with, on `model`, from speck's own `from`: only what it
 // needs to run, and the provider's address and key.

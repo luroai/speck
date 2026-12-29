@@ -1,0 +1,94 @@
+// 0807: speck director answer and hand-over, the two things the project's director may do about a build's blocked
+// question. Only the run speck run started for that ticket may use either, once, while the question is still the one it was
+// started for. An answer takes one of the options the question records, notes it in the ticket's Notes and sets the
+// ticket building, for speck run to resume its build with. What it may never do is refused here, whatever it was told.
+import fs from 'node:fs';
+import path from 'node:path';
+import { SpeckError, findRepoRoot, loadConfig, padId, setField, sh, syncHeader, waitFields, worktreeList } from './core.mjs';
+import { buildTicket, saveRecord } from './build-records.mjs';
+import { callOf, cantResume, callsOf, limitLine, withCall } from './go-with.mjs';
+import { noteInTicket } from './foreman-agent.mjs';
+import { recommendsSplit } from './foreman.mjs';
+import { pidAlive } from './run-switch.mjs';
+import { spaced } from './resume-at.mjs';
+import { MAX_ANSWERS, answeredLine, claimAct, directorActs, directorAnswers, dropAct, finishAct, questionOf, readAct, readDirectorState } from './director-board.mjs';
+
+const USAGE = 'Usage: speck director answer <id> "<option>" --why="<why>", or speck director hand-over <id> --why="<why>". Only the director speck run starts for a blocked question may run these.';
+const oneLine = v => String(v ?? '').replace(/\s+/g, ' ').trim();
+const plain = v => oneLine(v).replace(/\.$/, '').toLowerCase();
+
+// The options a question records: the recommended one first, then the others.
+export const optionsOf = facts => [...new Set([...(facts.recommendation ? [facts.recommendation] : []), ...(facts.otherOptions ?? [])])];
+
+// Whether an option of a question at the review limit goes with more rounds, by its words, as the speck-build skill has a
+// build write it: "allow 2 more review rounds". One that says there should be none doesn't.
+export const goesWithMoreRounds = option => /\b(?:more|another|further|extra|additional)\b[^,;:.]*\brounds?\b/i.test(option)
+  && !/\b(?:no|not|never|without|don['’]t|rather than|instead of)\b[^,;:.]*\brounds?\b/i.test(option);
+
+// Whether an option raises the size limit. On a block by the size guard only a split is sure not to, as for `watch`. On any
+// other question it's one that names the limit, or answers a question that does, and says to raise it.
+const LIMIT = /max_changed_lines|\b(?:size|lines?|changed[- ]lines?)[- ]limit\b|\blimit on (?:size|lines|changed lines)\b/i;
+const RAISES = /\b(?:rais|increas|lift|bump|extend|exceed|higher|bigger|larger)\w*|\bmax_changed_lines\b.*\d/i;
+export const raisesSizeLimit = (facts, option) => (facts.sizeGuard === true ? !recommendsSplit(option)
+  : RAISES.test(option) && (LIMIT.test(option) || LIMIT.test(facts.question ?? '')));
+
+// Why the director can't answer question `q` of ticket `t`, whatever option it takes, or null when it can.
+export function cantAnswer(repo, cfg, t, q, runs) {
+  const id = t.fm.id, given = Math.max(directorAnswers(t.sections.notes).length, callsOf(runs, id).filter(c => c.by === 'director').length);
+  if (!directorActs(repo, cfg)) return 'the director isn\'t on with a page that has no problem now';
+  if (q.facts.needsPerson === true) return `ticket ${id}'s question needs a person`;
+  if (given >= MAX_ANSWERS) return `the director has already answered ${MAX_ANSWERS} of ticket ${id}'s questions`;
+  return optionsOf(q.facts).length ? null : `ticket ${id}'s question records no options to choose from`;
+}
+
+// Runs `speck director <args>` for the run `token`, and returns what it says. Every refusal comes before the first write.
+export function directorAct(repo, args, { token = process.env.SPECK_DIRECTOR_RUN, now = new Date() } = {}) {
+  const all = spaced(args), [action, rawId, ...rest] = all.filter(a => !a.startsWith('--'));
+  const why = oneLine((all.find(a => a.startsWith('--why=')) || '').slice('--why='.length)), said = oneLine(rest.join(' '));
+  if (!['answer', 'hand-over'].includes(action) || !rawId) throw new SpeckError(USAGE);
+  const cfg = loadConfig(repo);
+  let main = repo;
+  try { main = worktreeList(repo)[0]?.path || repo; } catch { /* not a git checkout: this one */ }
+  const runs = path.join(main, 'speck', '.cache', 'runs'), run = readDirectorState(runs).running;
+  if (!token || !run || run.token !== token) throw new SpeckError(`Only the director speck run starts for a blocked question may answer it or hand it over, and none is running as this one, so nothing changed. ${USAGE}`);
+  if (padId(rawId) !== run.id) throw new SpeckError(`This run is for ticket ${run.id}, not ${padId(rawId)}, so nothing changed.`);
+  const already = () => new SpeckError(`This run has already dealt with ${run.id}'s question, so nothing changed. Stop here.`);
+  if (readAct(runs, token)) throw already();
+  const { at, t } = buildTicket(repo, cfg, run.id), id = run.id, q = questionOf(t);
+  if (!q) throw new SpeckError(`Ticket ${id} is ${t.fm.status} now, no longer blocked on the question you were started for, so nothing changed. Stop here.`);
+  if (q.key !== run.key) throw new SpeckError(`Ticket ${id}'s question has changed since you were started for it, so nothing changed. Stop here: speck run starts a new run for a new question.`);
+  if (!why) throw new SpeckError(`Say why with --why="<why, in a sentence>", so nothing changed. ${USAGE}`);
+  const claim = act => { try { claimAct(runs, token, act); } catch (e) { throw e.code === 'EEXIST' ? already() : new SpeckError(`Couldn't write in ${path.relative(main, runs)} (${e.message}), so nothing changed.`); } };
+  const note = (act, line, then) => { claim(act); try { noteInTicket(at, t, line, `speck(${id}): director: ${action}`, then); } catch (e) { dropAct(runs, token); throw e; } };
+  if (action === 'hand-over') {
+    if (said) throw new SpeckError(`speck director hand-over takes only the ticket and --why, so nothing changed. ${USAGE}`);
+    const act = { action, why, at: now.toISOString(), done: false };
+    note(act, `- The director left this question to you (${now.toISOString().slice(0, 16).replace('T', ' ')} UTC): ${why}`);
+    finishAct(runs, token, act);
+    return `Left with the user: ${id} stays blocked, and speck status shows your reason with its question. Stop here.`;
+  }
+  const over = 'Hand it over with speck director hand-over instead.', options = optionsOf(q.facts), cant = cantAnswer(repo, cfg, t, q, runs);
+  if (cant) throw new SpeckError(`${cant[0].toUpperCase()}${cant.slice(1)}, so nothing changed. ${over}`);
+  if (!said) throw new SpeckError(`Say which option you choose, so nothing changed. ${USAGE}`);
+  const option = options.find(o => oneLine(o) === said) ?? options.find(o => plain(o) === plain(said));
+  if (!option) throw new SpeckError(`"${said}" isn't one of the options ${id}'s question records, so nothing changed. Choose one as it's written: ${options.map(o => `"${o}"`).join(', ')}.`);
+  if (raisesSizeLimit(q.facts, option)) throw new SpeckError(`"${option}" would let ${id} past the size limit, which only the user may do, so nothing changed. Choose another option, or hand it over with speck director hand-over.`);
+  const file = path.join(runs, `${id}.json`);
+  let rec = null;
+  try { rec = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* none, or it can't be read: said below */ }
+  const stuck = cantResume(cfg, id, rec) ?? (!Object.hasOwn(rec, 'exited') && Number.isInteger(rec.pid) && rec.pid > 0 && pidAlive(rec.pid) ? 'its build is still running' : null)
+    ?? (sh('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: at }).stdout.trim().startsWith(`${cfg.branch_prefix}${id}-`) ? null : 'its branch isn\'t checked out where its build left it');
+  if (stuck) throw new SpeckError(`Ticket ${id}'s build can't be resumed by speck run: ${stuck}, so nothing changed. ${over}`);
+
+  const when = `${now.toISOString().slice(0, 16).replace('T', ' ')} UTC`, split = q.facts.sizeGuard === true; // only a split gets this far
+  const act = { action, option, why, at: now.toISOString(), done: false };
+  note(act, `${answeredLine(option, why, now)}${goesWithMoreRounds(option) ? limitLine(t, 'speck', when) : ''}`,
+    raw => syncHeader(waitFields(setField(raw, 'status', 'building'), 'blocked', 'building', now.getTime())));
+  finishAct(runs, token, act);
+  const head = sh('git', ['rev-parse', 'HEAD'], { cwd: at }).stdout.trim();
+  try { saveRecord(file, { ...withCall(runs, id, rec, { ...callOf(q.facts, option, now), by: 'director', why }), go_with: { option, at: now.toISOString(), head, by: 'director', why, ...(split ? { split } : {}) } }); }
+  catch (e) { throw new SpeckError(`Your answer is in ${id}'s Notes and it's set building, but its run record couldn't be saved (${e.message}), so speck run won't resume it. The user can carry on with /speck-build ${id}.`); }
+  return `Noted in ${id}'s Notes. speck run resumes its build with "${option}". Stop here.`;
+}
+
+export function cmdDirectorAct(args) { console.log(directorAct(findRepoRoot(), args)); }

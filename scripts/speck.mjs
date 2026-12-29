@@ -40,7 +40,7 @@ import { changesPending } from './changes-asked.mjs'; import { cmdChanges } from
 import { cmdApp } from './app.mjs'; import { checkStream, streamArg, streamsOf, ticketStream } from './streams.mjs'; /* 0784 */ import { SET_USAGE, BLANKABLE, setSeveralReady } from './set-ready.mjs'; // 0634, 0681
 import { startWaits, startedOn, mergeBuiltOn, markBuiltOn, builtOnWaiting, CancelledWhy } from './built-on.mjs'; // 0674
 import { baseCheckout, checkTicketInitiative, cmdLintInitiatives, initiativeArg, initiativesView, printActive, readInitiatives, ticketInitiative } from './initiatives.mjs'; import { cmdInitiative } from './initiative-measure.mjs'; import { checkRoundCancel, checkRoundNew, checkRoundSet, noteRoundTicket, roundTicketText } from './owner.mjs'; /* 0793 */ import { busyOf } from './owner-hours.mjs'; /* 0796 */ import { withBudgetWaits } from './budget.mjs'; /* 0795 */ import { NOT_READINGS } from './measures.mjs'; /* 0788, 0789 */ import { withViewExtras } from './initiative-view.mjs'; // 0797: each initiative's rounds, approval and agents, for its view on the board
-import { cmdOwner, ownerDecided } from './owner-ready.mjs'; import { cmdBuiltOn } from './built-on-cancelled.mjs'; import { cmdDirector, directorLines } from './director.mjs'; import { projectHold } from './weekly-total.mjs'; // 0794, 0710, 0806, 0809
+import { cmdOwner, ownerDecided } from './owner-ready.mjs'; import { cmdBuiltOn } from './built-on-cancelled.mjs'; import { cmdDirector, directorLines } from './director.mjs'; import { directorBoard, directorDecided } from './director-board.mjs'; /* 0807 */ import { projectHold } from './weekly-total.mjs'; // 0794, 0710, 0806, 0809
 import { beginBoardCheck } from './closed-board.mjs'; import { carriedTickets } from './carried-status.mjs'; // 0721. 0781
 
 // Every name speck.mjs exported before it was split into modules (0018, 0078) can still be imported from it.
@@ -370,7 +370,7 @@ export function statusData(repo) {
   const done = new Set(tickets.filter(t => t.fm.status === 'done').map(t => padId(t.fm.id)));
   const cancelled = new Set(tickets.filter(t => t.fm.status === 'cancelled').map(t => padId(t.fm.id))); // 0686
   const runs = runsOf(repo);
-  const leads = groupLeader(), fixing = fixingOf(cfg), builderOf = boardBuilders(cfg, repo), providers = knownProviders(repo);
+  const leads = groupLeader(), director = directorBoard(repo, cfg, runs), fixing = director.acts ? 'tell' : fixingOf(cfg), builderOf = boardBuilders(cfg, repo), providers = knownProviders(repo);
   const watchAgent = watchAgentOf(runs, tickets), initiatives = readInitiatives(repo); // 0713, 0788
   const startsOnOf = (t, waiting_on) => {
     const w = t.fm.status === 'ready' && waiting_on.length === 1 ? startWaits(repo, cfg, t, () => tickets) : {};
@@ -400,7 +400,7 @@ export function statusData(repo) {
       // 0283: the option the build recommends, whether any option changes what you'd notice, and whether it's a clear winner; null when unknown
       blocked_recommendation: facts.recommendation,
       blocked_other_options: facts.otherOptions ?? null, // 0589
-      blocked_noticeable: facts.noticeable,
+      blocked_noticeable: facts.noticeable, ...director.facts(t), // 0807
       blocked_clear: facts.clear, blocked_size_guard: facts.sizeGuard, blocked_check_in_app: facts.checkInApp ?? null, blocked_review_limit: facts.reviewLimit === true, // 0563: true on a block by the size guard. 0636: what to check in the running app. 0680: true at the review limit
       // 0284: whether speck run can resume its build, so the panel can offer to go with the recommendation
       blocked_resumable: t.fm.status === 'blocked' && goWithResumable(runs, t.fm.id, cfg),
@@ -456,7 +456,7 @@ export function statusData(repo) {
   // 0589: with each one's question and other options.
   const streams = streamsOf(cfg); // 0784: left out when the project has none
   // 0794: and each ticket an initiative's owner set ready under its standing approval, with that initiative.
-  const decided = [...withCalls(decidedFor(entries, e => (e.status === 'done' ? shippedCriteriaChanged(repo, cfg, e.id, tickets.find(t => t.fm.id === e.id)?.sections['acceptance criteria']) : e.criteria_changed)), id => callsOf(runs, id)), ...ownerDecided(tickets)].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  const changed = e => (e.status === 'done' ? shippedCriteriaChanged(repo, cfg, e.id, tickets.find(t => t.fm.id === e.id)?.sections['acceptance criteria']) : e.criteria_changed), kept = id => callsOf(runs, id), decided = [...withCalls(decidedFor(entries, changed), kept), ...directorDecided(entries, changed, kept), ...ownerDecided(tickets)].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   return { tickets: entries, ...(decided.length ? { decided } : {}), ideas, idea_counts: ideaCounts(repo), resume_command: resumeCommandOf(cfg), levels: levelNames(cfg), level_builds: levelBuilds(cfg, repo), ...(streams.length ? { streams } : {}), initiatives: withViewExtras(withBudgetWaits(entries, initiativesView(initiatives, tickets, baseCheckout(repo, cfg) ?? repo, new Date(), busyOf(entries)), projectHold(baseCheckout(repo, cfg) ?? repo, cfg)), baseCheckout(repo, cfg) ?? repo, tickets) }; // 0795: each ready ticket's budget_wait. 0809: and the project's weekly total's. 0662: the levels the panel's Level picker offers. 0667: and what each builds with. 0796: busy, for owner.when_idle
 }
 
@@ -468,8 +468,8 @@ function cmdStatus(args = []) {
   const bare = bareMain(repo); for (const l of directorLines(repo, cfg)) console.log(l); // 0749, 0806: said even with no tickets yet
   if (!tickets.length && !bare) { console.log('No tickets yet. Capture an idea, then run /speck-ticket.'); return printActive(repo, cfg, tickets, busyTickets(repo, tickets)); }
   // 0285: the Foreman, as the panel's header shows it, from speck run's own record. Blocked tickets are listed below.
-  const board = foremanBoard(tickets, cfg, runs, watchAgentOf(runs, tickets)), foremanOn = new Map(board.map(b => [b.id, b])); // 0317
-  for (const line of foremanLines(foremanView({ run: runState(runs), record: readForeman(runs), tickets: board, fixing: fixingOf(cfg), agent: agentView(runs, board, name), name, bare }))) console.log(line);
+  const director = directorBoard(repo, cfg, runs), board = foremanBoard(tickets, cfg, runs, watchAgentOf(runs, tickets), director), foremanOn = new Map(board.map(b => [b.id, b])); // 0317
+  for (const line of foremanLines(foremanView({ run: runState(runs), record: readForeman(runs), tickets: board, fixing: fixingOf(cfg), agent: agentView(runs, board, name), name, bare, director: director.acts }))) console.log(line);
   if (!tickets.length) { console.log('No tickets yet. Capture an idea, then run /speck-ticket.'); return printActive(repo, cfg, tickets, busyTickets(repo, tickets)); }
   const order = ['approved', 'blocked', 'reviewing', 'building', 'ready', 'draft', 'done', 'cancelled'];
   for (const s of order) {
@@ -512,7 +512,7 @@ const HELP = `speck: Plan in ten minutes. Come back to it shipped.
   speck initiative set <id> <key> <value>   change one of its settings, such as status or measure.target, and commit its file (an unknown key lists them all)
   speck owner ready <ticket>          in an owner's round: set a draft it wrote ready, when its initiative's standing approval (owner.ready) is on
   speck owner budget [<initiative>]   what's left of an initiative's budget: its cost in the last seven days, its usage windows and whether it's held (in a round: the round's)
-  speck director                      whether the project's director is on, what speck/director.md tells it, what the project has cost against its weekly total and anything wrong with that page
+  speck director                      whether the project's director is on, what speck/director.md tells it, what the project has cost against its weekly total and anything wrong with that page (speck director answer|hand-over <id>: only the director, about a blocked question)
   speck initiative round <id>         run a round of its owner now (owner.agent), which reads what shipped and writes the next tickets as drafts
   speck check <id>                    the ready check: check a ticket against the size rules, or an initiative's file by its id (no id: every initiative's)
   speck lint <id>                     another name for speck check, which still works

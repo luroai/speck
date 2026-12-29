@@ -58,6 +58,9 @@ With the director on, an agent that knows what the user wants answers a blocked 
 - Made by the owner of initiative "director" in its round of 2026-12-29 05:44 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 06:49 UTC).
 - Failing before this build: none
+- At the review limit, whether an option goes with more rounds is read from its words ("allow 2 more review rounds"). The `speck-build` skill now has a build word it that way, and the director's brief marks each option that does.
+- A question whose build speck run can't resume is left with the user without starting a run, as no answer could be carried out. A usage limit on the agent is waited out before a run starts. What `speck stop` leaves in a ticket isn't a question, so it gets no run.
+- Self-check: a run that dies partway through a command no longer counts as having acted, a refused commit leaves the run free to act, the panel's summary and header count Needs you by one rule, and the resume message ends the reason with a full stop.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
