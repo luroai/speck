@@ -9,6 +9,8 @@ measure:
   direction: up
   target: 90
   unit: '%'
+budget:
+  weekly_cost: 150
 
 ---
 
