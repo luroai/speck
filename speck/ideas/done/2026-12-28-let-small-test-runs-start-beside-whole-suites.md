@@ -1,6 +1,6 @@
 # Let small test runs start beside whole suites
 
-Captured: 2026-12-28 22:09 · Status: inbox
+Captured: 2026-12-28 22:09 · Status: ticketed (0813)
 From ticket: 0802
 Raised by: agent
 

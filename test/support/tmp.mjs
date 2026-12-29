@@ -24,6 +24,10 @@ process.env.SPECK_BUILD_PANELS_DIR = path.join(RUN_TMP, 'speck-keep-build-panels
 // 0678: and your own settings for every project on this machine, with its test turns, so the tests never read or write yours.
 process.env.SPECK_HOME_SETTINGS_DIR = path.join(RUN_TMP, 'speck-keep-home-settings');
 
+// 0821: and without the marks of a build speck run started, the watch agent's or the director's run or an owner's round, which
+// speck refuses some changes to, such as setting a ticket ready, so the tests run the same inside a build as outside one.
+for (const k of ['SPECK_BUILD_SESSION', 'SPECK_FOREMAN_RUN', 'SPECK_DIRECTOR_RUN', 'SPECK_OWNER_ROUND']) delete process.env[k];
+
 const remove = p => { try { fs.rmSync(p, { recursive: true, force: true, maxRetries: 3 }); } catch {} };
 export const emptyRunTmp = () => {
   let entries = [];

@@ -3,10 +3,11 @@
 // one initiative, of any kind and risk, within the limits owner.max_open and owner.max_per_week. Each ticket set ready
 // this way says so in its Notes, and is listed in what speck decided for you. Only the user turns it on or widens it,
 // apart from a limit the project's director raises by answering an owner's question (0816, director-raise.mjs). 0820: only the user marks an initiative done or drops it too, apart from
-// the director's answer to an owner that asks to close its own (director-close.mjs).
+// the director's answer to an owner that asks to close its own (director-close.mjs). 0821: the director's answer can also set
+// ready a draft its owner asked about (director-ready.mjs), standing approval or not, within the same checks and limits.
 import fs from 'node:fs';
 import path from 'node:path';
-import { SpeckError, findRepoRoot, findTicket, listTickets, loadConfig, padId, posix, sh, writeField } from './core.mjs';
+import { SpeckError, findRepoRoot, findTicket, listTickets, loadConfig, padId, posix, sh, ticketType, writeField } from './core.mjs';
 import { commitTicketOnly, replaceSection } from './close.mjs';
 import { lintTicket } from './lint.mjs';
 import { readInitiatives, ticketInitiative } from './initiatives.mjs';
@@ -25,21 +26,27 @@ const utc = ms => `${new Date(ms).toISOString().slice(0, 16).replace('T', ' ')} 
 // The line a ticket set ready this way gets in its Notes, and what reads it back.
 export const readyLine = (initiative, now) => `- Set ready by the owner of initiative "${initiative}" under its standing approval (${utc(now)}).`;
 const LINE = /^\s*[-*]\s+Set ready by the owner of initiative "([^"]+)" under its standing approval \((\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC\)\.?\s*$/;
+// 0821: the same for one the project's director set ready, by its answer to the owner's question `number`.
+export const directorReadyLine = (initiative, number, why, now) => `- Set ready by the project's director, as the owner of initiative "${initiative}" asked in question ${number} (${utc(now)}). Why: ${why}`;
+const DIRECTOR_LINE = /^\s*[-*]\s+Set ready by the project's director, as the owner of initiative "([^"]+)" asked in question \d+ \((\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC\)\. Why: /;
 
-// Each time a ticket among `tickets` (parsed) was set ready by an owner: { id, title, initiative, at }, at an ISO time.
+// Each time a ticket among `tickets` (parsed) was set ready by an owner, or by the director for one (0821), as both count
+// towards the owner's limits: { id, title, initiative, at, by }, at an ISO time and by 'owner' or 'director'.
 export function ownerReadies(tickets) {
   return tickets.flatMap(t => (Array.isArray(t.sections?.notes) ? t.sections.notes : []).flatMap(line => {
-    const m = typeof line === 'string' ? line.match(LINE) : null, at = m ? Date.parse(`${m[2]}T${m[3]}:00Z`) : NaN;
-    return Number.isFinite(at) ? [{ id: padId(t.fm.id), title: String(t.fm.title ?? ''), initiative: m[1], at: new Date(at).toISOString() }] : [];
+    const m = typeof line === 'string' ? line.match(LINE) ?? line.match(DIRECTOR_LINE) : null, at = m ? Date.parse(`${m[2]}T${m[3]}:00Z`) : NaN;
+    return Number.isFinite(at) ? [{ id: padId(t.fm.id), title: String(t.fm.title ?? ''), initiative: m[1], at: new Date(at).toISOString(), by: LINE.test(line) ? 'owner' : 'director' }] : [];
   }));
 }
 
-// The entries `decided` in `speck status --json` gets for tickets owners set ready in the 7 days before `now`.
-export const ownerDecided = (tickets, now = Date.now()) => ownerReadies(tickets).filter(r => now - Date.parse(r.at) <= WEEK_MS)
+// The entries `decided` in `speck status --json` gets for tickets owners set ready in the 7 days before `now`. 0821: one the
+// director set ready is there as its answer (directorAsksDecided).
+export const ownerDecided = (tickets, now = Date.now()) => ownerReadies(tickets).filter(r => r.by === 'owner' && now - Date.parse(r.at) <= WEEK_MS)
   .map(r => ({ id: r.id, title: r.title, option: `Set it ready under initiative "${r.initiative}"'s standing approval`, at: r.at, criteria_changed: false, initiative: r.initiative, by: 'owner', question: null, other_options: [] }));
 
+const BUILD = 'a build';
 // Who isn't the user: an owner's round, the director's run (0807), the watch agent's run and a build speck run started. What they may not do.
-export const notTheUser = env => (inAnyRound(env) ? 'an initiative\'s owner in its round' : env.SPECK_DIRECTOR_RUN ? 'the project\'s director' : env.SPECK_FOREMAN_RUN ? 'the watch agent' : env.SPECK_BUILD_SESSION ? 'a build' : null);
+export const notTheUser = env => (inAnyRound(env) ? 'an initiative\'s owner in its round' : env.SPECK_DIRECTOR_RUN ? 'the project\'s director' : env.SPECK_FOREMAN_RUN ? 'the watch agent' : env.SPECK_BUILD_SESSION ? BUILD : null);
 
 // Refuses, from anyone but the user, a change to initiative frontmatter `was` that turns its standing approval on or
 // widens its limits: owner.ready on, a limit raised or cleared, its budget's included (0816), and, while it's on, giving it an owner or making the
@@ -62,6 +69,41 @@ export function checkWidening(was, key, value, env = process.env) {
   if (widens) throw new SpeckError(`Only you can turn an initiative's standing approval on or widen its limits, and this is ${who}, so nothing changed. Narrowing it, or turning it off, is allowed.`);
 }
 
+// 0821: `speck set <id> status ready` is only the user's, for ticket `t`. A round is refused by checkRoundSet (owner.mjs). A
+// build may still set a fix ticket ready, so mending a broken base branch waits for nobody (0116).
+export function checkUserReady(t, env = process.env) {
+  const who = notTheUser(env), id = t.fm.id;
+  if (who && !(who === BUILD && ticketType(t) === 'fix')) throw new SpeckError(`Only you can set a ticket ready with speck set, and this is ${who}, so nothing changed: ${padId(id)} waits for the user.`);
+}
+
+// 0821: whether ticket `t` is a draft the owner of initiative `id` created that passes the ready check: null, or why not.
+export function notItsDraft(repo, cfg, id, t) {
+  const pad = padId(t.fm.id);
+  if (ticketInitiative(t.fm) !== id) return `ticket ${pad} isn't linked to initiative "${id}"`;
+  if (!ownerTickets(repo, id).includes(pad)) return `ticket ${pad} is linked to initiative "${id}", but its owner didn't create it`;
+  if (t.fm.status !== 'draft') return `ticket ${pad} is ${t.fm.status}, and it isn't a draft`;
+  const { errors } = lintTicket(t, cfg);
+  return errors.length ? `ticket ${pad} fails the ready check (\`speck check ${pad}\`): ${errors.join(' ').replace(/\.$/, '')}` : null;
+}
+
+// 0821: what stops one more ticket of initiative `it` being set ready for its owner now, whether the owner does it or the
+// director: its limits, its budget and the project's weekly total. Each as { why, clears }, `clears` when it ends by itself.
+export function readyHolds(repo, cfg, it, now = Date.now()) {
+  const all = listTickets(repo), { max_open, max_per_week } = it.owner, many = n => `${n} ticket${n === 1 ? '' : 's'}`;
+  const open = all.filter(x => ticketInitiative(x.fm) === it.id && OPEN.includes(x.fm.status)).length;
+  if (max_open !== null && open + 1 > max_open) return [{ why: `initiative "${it.id}" already has ${many(open)} ready or being built, and owner.max_open is ${max_open}` }];
+  const week = ownerReadies(all).filter(x => x.initiative === it.id && now - Date.parse(x.at) <= WEEK_MS).length;
+  if (max_per_week !== null && week + 1 > max_per_week) return [{ why: `initiative "${it.id}"'s owner has had ${many(week)} set ready in the last seven days, and owner.max_per_week is ${max_per_week}` }];
+  const b = budgetView(repo, cfg, it, budgetTickets(repo, cfg), now), total = projectHold(repo, cfg, now); // 0795: nor while its budget holds its new work. 0809: nor while the project's weekly total does
+  return [...(b.held ? [{ why: `initiative "${it.id}"'s budget holds its new work: ${b.why}`, clears: clearsText(b) }] : []), ...(total ? [{ why: total.text }] : [])];
+}
+
+// 0821: why nothing can be set ready from the checkout `repo`, or null: a ticket is only ready once the base branch has it so.
+export function notOnBase(repo, cfg) {
+  const branch = sh('git', ['symbolic-ref', '--short', '-q', 'HEAD'], { cwd: repo }).stdout.trim();
+  return branch === cfg.base_branch ? null : `this checkout is ${branch ? `on "${branch}"` : 'not on a branch'}, not ${cfg.base_branch}`;
+}
+
 // speck owner ready <ticket>: in a round of an initiative whose standing approval is on, sets a draft its owner wrote
 // ready, when it passes the ready check and no limit that's set would be passed. Every refusal comes before any write.
 export function ownerReady(repo, id, { env = process.env, now = Date.now() } = {}) {
@@ -73,21 +115,12 @@ export function ownerReady(repo, id, { env = process.env, now = Date.now() } = {
   if (!it || it.status !== 'active') throw new SpeckError(`initiative "${r.initiative}" isn't active, so its owner can't set tickets ready. Nothing changed.`);
   if (!it.owner.ready) throw new SpeckError(`initiative "${r.initiative}"'s standing approval is off (owner.ready), so every ticket its owner writes waits for the user. Nothing changed.`);
   const t = findTicket(repo, id), pad = padId(t.fm.id);
-  if (ticketInitiative(t.fm) !== r.initiative) throw new SpeckError(`Ticket ${pad} isn't linked to initiative "${r.initiative}", so its owner can't set it ready. Nothing changed.`);
-  if (!ownerTickets(repo, r.initiative).includes(pad)) throw new SpeckError(`Ticket ${pad} is linked to initiative "${r.initiative}", but its owner didn't create it, so it waits for the user. Nothing changed.`);
-  if (t.fm.status !== 'draft') throw new SpeckError(`Ticket ${pad} is ${t.fm.status}, and it isn't a draft, so there's nothing to set ready. Nothing changed.`);
-  const { errors } = lintTicket(t, cfg);
-  if (errors.length) throw new SpeckError(`Ticket ${pad} fails the ready check (\`speck check ${pad}\`), so it stays a draft:\n${errors.map(e => `  ✗ ${e}`).join('\n')}`);
-  const all = listTickets(repo), max = it.owner;
-  const open = all.filter(x => ticketInitiative(x.fm) === r.initiative && OPEN.includes(x.fm.status)).length;
-  if (max.max_open !== null && open + 1 > max.max_open) throw new SpeckError(`initiative "${r.initiative}" already has ${open} ticket${open === 1 ? '' : 's'} ready or being built, and owner.max_open is ${max.max_open}, so ${pad} stays a draft. Nothing changed.`);
-  const week = ownerReadies(all).filter(x => x.initiative === r.initiative && now - Date.parse(x.at) <= WEEK_MS).length;
-  if (max.max_per_week !== null && week + 1 > max.max_per_week) throw new SpeckError(`initiative "${r.initiative}"'s owner has set ${week} ticket${week === 1 ? '' : 's'} ready in the last seven days, and owner.max_per_week is ${max.max_per_week}, so ${pad} stays a draft. Nothing changed.`);
-  const b = budgetView(repo, cfg, it, budgetTickets(repo, cfg), now), total = projectHold(repo, cfg, now); // 0795: nor while its budget holds its new work. 0809: nor while the project's weekly total does
-  const holds = [b.held ? `initiative "${r.initiative}"'s budget holds its new work: ${b.why}, so ${pad} stays a draft and ${clearsText(b)}` : '', total ? `${total.text}, and ${pad} stays a draft` : ''].filter(Boolean);
-  if (holds.length) throw new SpeckError(`${holds.join('. ')}. Nothing changed.`);
-  const branch = sh('git', ['symbolic-ref', '--short', '-q', 'HEAD'], { cwd: repo }).stdout.trim();
-  if (branch !== cfg.base_branch) throw new SpeckError(`This checkout is ${branch ? `on "${branch}"` : 'not on a branch'}, not ${cfg.base_branch}, so setting ${pad} ready would commit it to the wrong branch. Nothing changed.`);
+  const Cap = why => `${why[0].toUpperCase()}${why.slice(1)}`, not = notItsDraft(repo, cfg, r.initiative, t);
+  if (not) throw new SpeckError(`${Cap(not)}, so its owner can't set it ready. Nothing changed.`);
+  const holds = readyHolds(repo, cfg, it, now);
+  if (holds.length) throw new SpeckError(`${holds.map(h => `${h.why}, so ${pad} stays a draft${h.clears ? ` and ${h.clears}` : ''}`).join('. ')}. Nothing changed.`);
+  const elsewhere = notOnBase(repo, cfg);
+  if (elsewhere) throw new SpeckError(`${Cap(elsewhere)}, so setting ${pad} ready would commit it to the wrong branch. Nothing changed.`);
 
   const original = t.raw, rel = posix(path.relative(repo, t.file));
   const noted = replaceSection(original, 'Notes', old => (old ? `${old}\n${readyLine(r.initiative, now)}` : readyLine(r.initiative, now)), rel);

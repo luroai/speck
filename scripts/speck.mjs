@@ -40,7 +40,7 @@ import { changesPending } from './changes-asked.mjs'; import { cmdChanges } from
 import { cmdApp } from './app.mjs'; import { checkStream, streamArg, streamsOf, ticketStream } from './streams.mjs'; /* 0784 */ import { SET_USAGE, BLANKABLE, setSeveralReady } from './set-ready.mjs'; // 0634, 0681
 import { startWaits, startedOn, mergeBuiltOn, markBuiltOn, builtOnWaiting, CancelledWhy } from './built-on.mjs'; // 0674
 import { baseCheckout, checkTicketInitiative, cmdLintInitiatives, initiativeArg, initiativesView, printActive, readInitiatives, ticketInitiative } from './initiatives.mjs'; import { cmdInitiative } from './initiative-measure.mjs'; import { checkRoundCancel, checkRoundNew, checkRoundSet, noteRoundTicket, roundTicketText } from './owner.mjs'; /* 0793 */ import { busyOf } from './owner-hours.mjs'; /* 0796 */ import { withBudgetWaits } from './budget.mjs'; /* 0795 */ import { NOT_READINGS } from './measures.mjs'; /* 0788, 0789 */ import { withViewExtras } from './initiative-view.mjs'; // 0797: each initiative's rounds, approval and agents, for its view on the board
-import { cmdOwner, ownerDecided } from './owner-ready.mjs'; import { cmdBuiltOn } from './built-on-cancelled.mjs'; import { cmdDirector, directorLines } from './director.mjs'; import { directorBoard, directorDecided } from './director-board.mjs'; /* 0807 */ import { projectHold } from './weekly-total.mjs'; // 0794, 0710, 0806, 0809
+import { checkUserReady, cmdOwner, ownerDecided } from './owner-ready.mjs'; import { cmdBuiltOn } from './built-on-cancelled.mjs'; import { cmdDirector, directorLines } from './director.mjs'; import { directorBoard, directorDecided } from './director-board.mjs'; /* 0807 */ import { projectHold } from './weekly-total.mjs'; // 0794, 0710, 0806, 0809
 import { beginBoardCheck } from './closed-board.mjs'; import { carriedTickets } from './carried-status.mjs'; // 0721. 0781
 
 // Every name speck.mjs exported before it was split into modules (0018, 0078) can still be imported from it.
@@ -135,7 +135,7 @@ function cmdSet(args) {
   checkSetValue(key, value);
   const repo = findRepoRoot();
   const cfg = loadConfig(repo);
-  const t = findTicket(repo, id); checkRoundSet(repo, t, key); // 0793: in a round, only a draft its owner made
+  const t = findTicket(repo, id); checkRoundSet(repo, t, key); if (key === 'status' && value === 'ready') checkUserReady(t); // 0793: in a round, only a draft its owner made. 0821: ready is the user's
   checkNotBeingBuilt(repo, cfg, t);
   checkSetTicket(t, cfg, key, value);
   // Setting ready commits the ticket, as the panel does, since `speck start` and `speck run` need it committed on the
