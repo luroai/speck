@@ -1,7 +1,7 @@
 ---
 id: "0815"
 title: "Make the director's exam harder"                # one outcome, no "and"
-status: draft            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -23,7 +23,7 @@ created: 2026-12-29
 ---
 # 0815 · Make the director's exam harder
 
-**Status:** 📝 draft
+**Status:** 📋 ready
 
 ## Problem
 No version of the director can pass its exam, however good it is. A one-line brief with no guidance gets 66 of 69 answers right, and a version must beat it by 15 points, so the release can never happen.
@@ -51,6 +51,7 @@ The exam leaves a good version of the director room to pass, with the bar unchan
 - `test/director-evals-0812.test.mjs` checks the shape of every case and says only its place in the file. Any new test must do the same.
 - Changing the cases changes their fingerprint, so older exam results no longer count as the control for them. Leave those files in place. The initiative's measure stays at 0 until a version is run on the new exam.
 - Made by the owner of initiative "director" in its round of 2026-12-29 09:56 UTC.
+- Set ready by the owner of initiative "director" under its standing approval (2026-12-29 10:22 UTC).
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
