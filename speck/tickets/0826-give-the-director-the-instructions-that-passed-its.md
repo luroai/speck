@@ -1,7 +1,7 @@
 ---
 id: "0826"
 title: "Give the director the instructions that passed its exam"                # one outcome, no "and"
-status: draft            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -23,7 +23,7 @@ created: 2026-12-29
 ---
 # 0826 · Give the director the instructions that passed its exam
 
-**Status:** 📝 draft
+**Status:** 📋 ready
 
 ## Problem
 The sixth version of the director's instructions, v6, reached every mark in the exam. The director still works from an earlier, untested set of rules in its skill, so turning it on gives you a director nobody has examined.
@@ -53,6 +53,7 @@ The rules the director decides by are, word for word, a version that cleared the
 - Write the comparison up for someone who has never seen the evals in the main checkout's `outputs/evals/<date>-director-v8/summary.md`, which git ignores: one bold sentence saying whether it passes, then what it got right, what it got wrong and what happens next, with figures and ids under a last `## Details` heading.
 - This repository is public. Take nothing from `outputs/director-evals/`, the private set, and don't open it.
 - Made by the owner of initiative "director" in its round of 2026-12-29 15:17 UTC.
+- Set ready by the owner of initiative "director" under its standing approval (2026-12-29 18:59 UTC).
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
