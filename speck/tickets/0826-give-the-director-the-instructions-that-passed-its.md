@@ -1,7 +1,7 @@
 ---
 id: "0826"
 title: "Give the director the instructions that passed its exam"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: ["0822"]                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T18:59:49.404Z"
+approved: "2026-12-29T19:06:03.304Z"
 
 ---
 # 0826 · Give the director the instructions that passed its exam
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 The sixth version of the director's instructions, v6, reached every mark in the exam. The director still works from an earlier, untested set of rules in its skill, so turning it on gives you a director nobody has examined.
@@ -72,9 +73,14 @@ To see it for yourself, read the summary in the outputs folder, under evals, in 
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 166,196
+- Elapsed since build started: 6 min
+- Changed lines: 49 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 - Follow-up for the initiative's owner, not saved to the inbox because it's the initiative's own next step: 11 of v8's 13 new misses rest on "loosens a check so that the project's own work passes it". A next version could say what that line does and doesn't cover, such as correcting a check that reaches further than it was meant to.
 - Follow-up, not saved to the inbox because nobody using speck would notice: the AC3 test would no longer compare the skill with v8 if v8 ever cleared the bar (review finding F1). A ticket that puts a later version in the skill needs its own word-for-word test.
