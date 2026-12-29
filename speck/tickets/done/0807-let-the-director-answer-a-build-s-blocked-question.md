@@ -1,7 +1,7 @@
 ---
 id: "0807"
 title: "Let the director answer a build's blocked question"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: ["0806", "0809"]                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T06:49:24.489Z"
 approved: "2026-12-29T07:17:17.112Z"
+finished: "2026-12-29T07:24:12.549Z"
 
 ---
 # 0807 · Let the director answer a build's blocked question
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 With `watch: decide`, speck takes whatever a blocked build recommends, without judging whether the recommendation is right, and leaves every high-risk ticket's question to the user. A build that recommends the wrong option gets it, and the rest wait.
