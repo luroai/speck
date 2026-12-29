@@ -57,6 +57,7 @@ With the director on, a question speck asks about stuck work is answered by the 
 - Examples in tests are made up: this repository is public.
 - Made by the owner of initiative "director" in its round of 2026-12-29 17:03 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 21:53 UTC).
+- Failing before this build: none
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
