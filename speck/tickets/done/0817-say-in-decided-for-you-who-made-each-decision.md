@@ -1,7 +1,7 @@
 ---
 id: "0817"
 title: "Say in Decided for you who made each decision"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: []                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T12:58:21.097Z"
 approved: "2026-12-29T13:16:31.657Z"
+finished: "2026-12-29T13:43:46.424Z"
 
 ---
 # 0817 · Say in Decided for you who made each decision
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 The panel's Decided for you list says speck made every call in it. The director's answers and the tickets an initiative's owner set ready look the same as speck's own, so you can't tell who decided, why, or which setting to change if you disagree.
