@@ -53,6 +53,7 @@ The exam leaves a good version of the director room to pass, with the bar unchan
 - Changing the cases changes their fingerprint, so older exam results no longer count as the control for them. Leave those files in place. The initiative's measure stays at 0 until a version is run on the new exam.
 - Made by the owner of initiative "director" in its round of 2026-12-29 09:56 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 10:22 UTC).
+- Failing before this build: none (the result recorded for a3acec5 passed).
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
