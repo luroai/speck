@@ -65,7 +65,11 @@ When an owner asks for one of its drafts to be built and the director agrees, th
 - Went with the recommendation: Keep it for fix tickets only (chosen by the user in the panel, 2026-12-29 18:59 UTC).
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+When an initiative has no standing approval, its owner can now ask for one of the drafts it wrote to be built. If the project's director is on and agrees, that ticket is set ready and its build starts by itself. Before, it waited until you looked. The director can only do this for a draft that owner wrote and hasn't changed since asking, and only within the initiative's limits, its budget and your weekly total.
+
+To see it, look at an owner's question in the panel's Build lane: the recommended option says which ticket it sets ready. Afterwards, Decided for you shows the ticket, that the director decided it, and why. The reason is in the ticket's Notes too.
+
+Worth knowing: you can still answer first, but then you set the ticket ready yourself. Agents can no longer set tickets ready in any other way, with one exception you chose: a build may still do it for a ticket that mends a broken main branch.
 
 ## Blocked question
 Criterion 4 stops a build from setting any ticket ready. But when the main branch's own tests are failing, a build today writes a fix ticket and sets it ready without asking you, so the repair starts by itself. You asked for that in 0116 and 0252, and this ticket doesn't mention it. Should a build still be able to do that? If so, only for a fix ticket, and every other ticket is refused as criterion 4 says. If not, a fix ticket a build writes stays a draft until you set it ready, and tickets that can't ship until the main branch is mended wait with it. The fix tickets speck run writes itself aren't affected. I recommend keeping it, because losing it would leave a broken main branch waiting for you.
@@ -79,7 +83,10 @@ Clear winner: yes
 <!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
 
 ## Delivery log
-<!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+Follow-ups, none saved to the inbox:
+- A paused build's test run at the front of the queue stops every small test run behind it on this machine. Skipped as a duplicate of speck/ideas/2026-12-29-let-test-runs-pass-a-paused-build-in-the-queue.md.
+- `speck test --related` chose 691 test files here, as docs/brief.md, AGENTS.md and scripts/speck.mjs are named by most of them, and couldn't finish within the shell's 10-minute limit. Close to speck/ideas/2026-10-15-let-a-build-s-full-suite-run-past-ten-minutes.md, which was dropped.
+- The exception for fix tickets goes by the ticket's `type`, so it relies on a build giving that type only to a ticket that mends the base branch.
 
 ## Review rounds
 <!-- Written by speck after each review round. Don't edit it by hand. -->
@@ -169,6 +176,97 @@ Clear winner: yes
     ],
     "escalation_question": "",
     "summary": "The main flow works and the reported tests pass, including the agreed fix-ticket exception. Two changes are needed: prevent the director starting while another draft from the round is staged but uncommitted, and remove a documentation test that would fail on harmless wording or layout edits."
+  }
+}
+```
+
+</details>
+
+<details><summary>Round 2 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 2,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "80ac6ac09d6c8a2aa9892d074184fcdfaba02671",
+    "session": "continued",
+    "thread_id": "01a2c331-2eaa-7993-b68f-acdbfe90df5f",
+    "builder_response": "- Tests run: test/director-ready-0821.test.mjs test/director-ready-refuse-0821.test.mjs test/cancel.test.mjs test/core.test.mjs test/full-fix-0658.test.mjs test/lint-0096.test.mjs test/panel-0167.test.mjs test/split-0270.test.mjs test/owner-ready-0794.test.mjs test/build-0116.test.mjs test/ready-gate-0252.test.mjs, plus the files in commands.checks. All pass.\n- F1: fixed. notCommitted in scripts/director-asks.mjs now holds the run back for any uncommitted state of any ticket the round made: untracked, staged or modified. \"0821 AC3: another ticket its round made that isn't committed holds the run back too\" checks each, and that the run starts once all are committed.\n- F2: fixed. The test now checks only that each place names both settings, `owner.ready` and `director`, anywhere in the file, and that the docs name --sets=\"ready=<ticket>\". No wording or layout.\n",
+    "seconds": 22,
+    "usage": {
+      "input_tokens": 399617,
+      "cached_input_tokens": 325383,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1948,
+      "reasoning_output_tokens": 202
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 4652,
+      "cached": 142461,
+      "write": 0,
+      "output": 749
+    },
+    "cost_usd": 0.0310401,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-29T19:28:03.466Z"
+  },
+  "verdict": {
+    "round": 2,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "readyArg in scripts/director-ready.mjs checks ownership, draft status and ready-check validity before saving. Passing AC1 tests exercise refusals and option descriptions across the CLI, briefs and panel."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "setReady and actOnAsk write the director's reason and commit the ticket alone on the base branch. Passing AC2 tests cover alternative answers, hand-over, user answers, commit refusal and rollback."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "cantReady shares ownership, lint and limit checks with ownerReady and checks the draft fingerprint. Passing refusal tests cover all named limits. notCommitted now checks every porcelain change state; the expanded passing AC3 test covers untracked, staged and modified sibling drafts and eventual release."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "cmdSet calls checkUserReady. Passing AC4 tests cover director, watch, build and owner refusals, ordinary user access and other build status changes, including the user-approved fix-ticket exception."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "Passing AC5 tests cover single director attribution in decided, panel display and draft text in the brief. The rule appears in AGENTS.md, install.mjs, the skills and the brief. Document tests now check setting and command facts without constraining prose layout. The reported run has 251 passes, four skips and no failures."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "scripts/director-asks.mjs",
+        "issue": "The previous check ignored staged or modified sibling tickets when deciding whether the director could start.",
+        "suggested_fix": "Implemented: all non-empty git status results hold the run; the expanded regression test covers staged and modified drafts.",
+        "state": "resolved"
+      },
+      {
+        "id": "F2",
+        "severity": "blocking",
+        "file": "test/director-ready-0821.test.mjs",
+        "issue": "The previous documentation test constrained prose wording and same-line placement.",
+        "suggested_fix": "Implemented: assertions now check only setting and command names anywhere in each document.",
+        "state": "resolved"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "Both blocking findings are fixed. The director can set an owner's eligible draft ready within the existing limits, with its reason recorded and the decision shown once. The reported tests pass, and the change is ready for the product owner's merge decision."
   }
 }
 ```
