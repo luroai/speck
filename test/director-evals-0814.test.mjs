@@ -31,7 +31,7 @@ test('0814 AC2: each new case says in one sentence why its answer is right, nami
 
 test('0814 AC2: the version being tested is never sent a case\'s `because`, its source or its right answer', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'speck-0814-')), bin = fs.mkdtempSync(path.join(os.tmpdir(), 'speck-0814-bin-'));
-  for (const f of ['run.mjs', 'bar.json', 'page.md', 'versions/v0-control.md']) {
+  for (const f of ['run.mjs', 'judge.mjs', 'bar.json', 'page.md', 'versions/v0-control.md']) {
     fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true });
     fs.copyFileSync(path.join(EVALS, f), path.join(root, f));
   }
