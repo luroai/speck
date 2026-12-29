@@ -56,6 +56,7 @@ A version of the instructions asks the user whenever only they can act, on pract
 - This repository is public. Every case is about the invented travel guide or a speck ticket. Take nothing from `outputs/director-evals/`, the private set, and don't open it.
 - Made by the owner of initiative "director" in its round of 2026-12-29 14:37 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 14:38 UTC).
+- Failing before this build: none
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->

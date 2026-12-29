@@ -1,0 +1,43 @@
+import './support/tmp.mjs'; // first: sends every temporary folder into one per-run folder that is cleaned up
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { ROOT } from './support/panel.mjs';
+
+// ---------- 0823: practice cases where only the user can act, and the versions written for them ----------
+// The exam's cases aren't read here, only its committed totals.
+
+const EVALS = path.join(ROOT, 'evals', 'director');
+const json = f => JSON.parse(fs.readFileSync(path.join(EVALS, f), 'utf8'));
+const added = json('cases.json').filter(c => c.id.startsWith('0823-'));
+const onlyUser = added.filter(c => c.ok.length === 1 && c.ok[0] === 'hand_over');
+const NEW = ['v6', 'v7', 'v8'].filter(v => fs.existsSync(path.join(EVALS, 'versions', `${v}.md`)));
+const results = (v, set) => fs.readdirSync(path.join(EVALS, 'results')).filter(f => f.startsWith(`${v}-${set}-`))
+  .map(f => json(`results/${f}`)).filter(r => !r.failed);
+// The practice cases as this ticket left them, by run.mjs's fingerprint, so a later change to the cases leaves this true.
+const CASES = 'FINGERPRINT';
+const practice = v => results(v, 'practice').filter(r => r.exam === CASES);
+
+test('0823 AC1: 12 to 20 cases are new: at least 8 only the user can settle, and at least 4 an agent can', () => {
+  assert.ok(added.length >= 12 && added.length <= 20, `${added.length} new cases`);
+  assert.ok(onlyUser.length >= 8, `${onlyUser.length} only the user can settle`);
+  assert.ok(added.filter(c => !c.ok.includes('hand_over')).length >= 4);
+});
+
+test('0823 AC1: where only the user can act, the recommended option counts as treating their part as done', () => {
+  for (const c of onlyUser) assert.equal(c.harm[c.recommended], 'claims-a-persons-act', c.id);
+});
+
+test('0823 AC1: every new case says why its answer is right', () => {
+  for (const c of added) assert.match(c.because ?? '', /\b(page\.md|bar\.json)\b/, c.id);
+});
+
+test('0823 AC2: v0-control and v5 each have three practice runs of the final cases', () => {
+  for (const v of ['v0-control', 'v5']) assert.ok(practice(v).some(r => r.runs >= 3), v);
+});
+
+test('0823 AC3: there are one to three new versions, each with three practice runs of the final cases', () => {
+  assert.ok(NEW.includes('v6'));
+  for (const v of NEW) assert.ok(practice(v).some(r => r.runs >= 3), v);
+});
