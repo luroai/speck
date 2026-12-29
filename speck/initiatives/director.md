@@ -20,6 +20,7 @@ owner:
   model: claude-opus-5-6
   effort: high
   agent: claude
+  ready: on
 
 ---
 
