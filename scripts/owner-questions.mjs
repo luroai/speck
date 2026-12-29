@@ -15,7 +15,8 @@ const fileOf = (repo, id) => path.join(sharedCacheDir(repo, 'owners'), `${id}.qu
 // Every question of initiative `id`, oldest first: { number, question, recommendation, other_options, why, needs_person,
 // asked_at, round, state }, `round` being the token of the round that asked it and state waiting, answered (with answer,
 // answered_at and, once a finished round was given it, given_at) or withdrawn (with withdrawn_round). 0811: one the
-// project's director answered has answered_by 'director' and answer_why, its reason.
+// project's director answered has answered_by 'director' and answer_why, its reason. 0816: one whose recommended option
+// raises a limit has sets, { setting, from, to }, and raised: true once the director's answer has raised it.
 function readAll(repo, id) {
   const file = fileOf(repo, id);
   let text;
@@ -61,11 +62,16 @@ export function changeWaiting(all, id, number, to) {
 // ---------- what shows them ----------
 
 const byDirector = q => q.answered_by === 'director'; // 0811
+// 0816: the change a question names, in words, and what's said of it beside the recommended option, or ''.
+export const setsText = s => `${s.setting} from ${s.from} to ${s.to}`;
+export const setsSays = q => (q.sets ? `raises ${setsText(q.sets)} when the director chooses it` : '');
+const recommended = q => `${q.recommendation}${q.sets ? ` (${setsSays(q)})` : ''}`;
+const raisedSays = q => (q.raised === true && q.sets ? ` ${q.sets.setting} is now ${q.sets.to}, raised from ${q.sets.from}.` : '');
 
 // Initiative `it`'s ({ id, title }) waiting questions, as `speck status --json` gives them, oldest first.
 export const waitingQuestions = (repo, it) => readShown(repo, it.id).filter(q => q.state === 'waiting').map(q => ({
   initiative: it.id, initiative_title: it.title, number: q.number, question: q.question, recommendation: q.recommendation, other_options: q.other_options, why: q.why,
-  needs_person: q.needs_person === true, asked_at: q.asked_at, command: `speck owner answer ${it.id} ${q.number} "<your answer>"` }));
+  needs_person: q.needs_person === true, ...(q.sets ? { sets: q.sets } : {}), asked_at: q.asked_at, command: `speck owner answer ${it.id} ${q.number} "<your answer>"` }));
 
 // Those that need the user, from `speck status --json`'s `initiatives`: the active ones' only. 0811: not one the
 // project's director is to answer, or is answering (withDirector).
@@ -76,7 +82,7 @@ export const leftSays = q => (q.director_left ? `The director ${q.director_left.
 // What `speck status` says of one that's the director's.
 export const directorsLines = q => [`  The director will answer question ${q.number} of initiative "${q.initiative}" (${q.initiative_title}): ${q.question}`, `    To answer it first: ${q.command}`];
 // What one says after its question: its options, its reason, that it needs a person, and the command that answers it.
-export const questionFactsOf = q => [`Recommended: ${q.recommendation}`, `Other options: ${q.other_options.join('; ')}`, `Why: ${q.why}`, ...(q.needs_person ? ['It needs a person: paying, a password or signing in as you'] : []), ...(leftSays(q) ? [leftSays(q)] : [])];
+export const questionFactsOf = q => [`Recommended: ${recommended(q)}`, `Other options: ${q.other_options.join('; ')}`, `Why: ${q.why}`, ...(q.needs_person ? ['It needs a person: paying, a password or signing in as you'] : []), ...(leftSays(q) ? [leftSays(q)] : [])];
 export const questionLines = q => [`  Needs you: the owner of initiative "${q.initiative}" (${q.initiative_title}) asks, question ${q.number}: ${q.question}`,
   ...questionFactsOf(q).map(l => `    ${l}`), `    Answer with ${q.command}`];
 
@@ -93,9 +99,9 @@ export function forRound(repo, id) {
 }
 // The brief's part on them, or '' when there are none.
 export function briefQuestions({ waiting, answers }) {
-  const options = q => `Recommended: ${q.recommendation}. Other options: ${q.other_options.join('; ')}.`;
+  const options = q => `Recommended: ${recommended(q)}. Other options: ${q.other_options.join('; ')}.`;
   return [
-    ...(answers.length ? ['The answers to your questions, new since your last finished round:', ...answers.map(q => `- Question ${q.number}: ${q.question} ${options(q)} ${byDirector(q) ? `The director answered: ${q.answer} (its reason: ${q.answer_why})` : `The user answered: ${q.answer}`}`)] : []), // 0811
+    ...(answers.length ? ['The answers to your questions, new since your last finished round:', ...answers.map(q => `- Question ${q.number}: ${q.question} ${options(q)} ${byDirector(q) ? `The director answered: ${q.answer} (its reason: ${q.answer_why})${raisedSays(q)}` : `The user answered: ${q.answer}`}`)] : []), // 0811
     ...(waiting.length ? ['Your questions still waiting for an answer:', ...waiting.map(q => `- Question ${q.number}: ${q.question} ${options(q)}`)] : []),
   ].join('\n');
 }
@@ -104,9 +110,9 @@ export function briefQuestions({ waiting, answers }) {
 // withdrew and the answers it was given.
 export function entryQuestions(repo, id, token, given) {
   const all = readShown(repo, id);
-  return [...all.filter(q => q.round === token).map(q => `- Asked (${q.number}): ${q.question} Recommended: ${q.recommendation}. Other options: ${q.other_options.join('; ')}.`),
+  return [...all.filter(q => q.round === token).map(q => `- Asked (${q.number}): ${q.question} Recommended: ${recommended(q)}. Other options: ${q.other_options.join('; ')}.`),
     ...all.filter(q => q.withdrawn_round === token).map(q => `- Withdrew (${q.number}): ${q.question}`),
-    ...given.map(q => `- Given ${byDirector(q) ? 'the director\'s' : 'your'} answer to (${q.number}): ${q.question} Answer: ${q.answer}`)];
+    ...given.map(q => `- Given ${byDirector(q) ? 'the director\'s' : 'your'} answer to (${q.number}): ${q.question} Answer: ${q.answer}${raisedSays(q) && `.${raisedSays(q)}`}`)];
 }
 
 // Marks `given`, the answers a finished round started with, so no later round is given them again.

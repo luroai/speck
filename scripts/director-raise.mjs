@@ -1,0 +1,99 @@
+// 0816: raising an initiative's limit, the one setting the project's director may change. An owner's question can name a
+// limit its recommended option raises (`speck owner ask --sets`). When the director takes that option, the limit is
+// raised in the initiative's file on the base branch, within the bounds checked here, whatever the director was told.
+import fs from 'node:fs';
+import path from 'node:path';
+import { SpeckError, parseTicket, sh } from './core.mjs';
+import { commitTicketOnly } from './close.mjs';
+import { FOLDER } from './initiatives.mjs';
+import { SETTINGS, refusalOf, settingValue } from './initiative-settings.mjs';
+import { writeSetting } from './initiative-set.mjs';
+import { setsText } from './owner-questions.mjs';
+import { DIRECTOR_PAGE, directorView, money } from './director-page.mjs';
+
+const RAISABLE = ['budget.weekly_cost', 'owner.max_open', 'owner.max_per_week'];
+const LIST = `${RAISABLE.slice(0, -1).join(', ')} or ${RAISABLE.at(-1)}`;
+const WEEK_MS = 7 * 864e5;
+const settingOf = key => (RAISABLE.includes(key) ? SETTINGS.find(s => s.key === key) : null);
+const fileOf = id => `${FOLDER}/${id}.md`;
+const shown = (key, n) => (key === 'budget.weekly_cost' ? money(n) : String(n));
+
+// What the text of an initiative's file holds for setting `s`: a number, or null when it has none that can be read.
+function numberIn(text, s) {
+  try { const v = settingValue(parseTicket(text.replace(/\r\n/g, '\n')).fm, s); return typeof v === 'number' ? v : null; } catch { return null; }
+}
+function committed(at, ref, id) {
+  const r = sh('git', ['show', `${ref}:./${fileOf(id)}`], { cwd: at });
+  return r.status === 0 ? r.stdout : null;
+}
+const valueNow = (at, cfg, id, s) => numberIn(committed(at, `refs/heads/${cfg.base_branch}`, id) ?? '', s);
+
+// `--sets="<setting>=<value>"` for initiative `id`, as { setting, from, to }. Throws when it isn't a higher number for
+// one of the three limits, already set to a number on the base branch.
+export function setsArg(at, cfg, id, given) {
+  const no = why => new SpeckError(`${why} Nothing was saved.`), m = String(given).match(/^\s*([^=\s]+)\s*=\s*(.*?)\s*$/);
+  if (!m) throw no(`--sets must be --sets="<setting>=<value>", with ${LIST} and a higher number, such as --sets="owner.max_open=5".`);
+  const [, key, value] = m, s = settingOf(key);
+  if (!s) throw no(`${key} can't be named in --sets: it takes ${LIST}.`);
+  const why = value === '' ? `--sets needs a number for ${key}.` : refusalOf(s, value);
+  if (why) throw no(why);
+  const from = valueNow(at, cfg, id, s), to = Number(value);
+  if (from === null) throw no(`${key} isn't set to a number in ${fileOf(id)} on ${cfg.base_branch}, so there's no limit to raise.`);
+  if (!(to > from)) throw no(`${key} is ${from}, and --sets takes only a higher number (got ${to}).`);
+  return { setting: key, from, to };
+}
+
+// What setting `s` was on the base branch since `since` (ms): { at (ms), value }, newest first, down to the one that was in
+// force then. The base branch's own line of commits, so a merged change counts from its merge.
+function valuesSince(at, cfg, id, s, since) {
+  const log = sh('git', ['log', '--first-parent', '--format=%H %ct', `refs/heads/${cfg.base_branch}`, '--', fileOf(id)], { cwd: at });
+  if (log.status !== 0) return null;
+  const out = [];
+  for (const line of log.stdout.split('\n').filter(Boolean)) {
+    const [hash, seconds] = line.split(' '), when = Number(seconds) * 1000;
+    out.push({ at: when, value: numberIn(committed(at, hash, id) ?? '', s) });
+    if (when <= since) break;
+  }
+  return out;
+}
+
+// `why` to start a sentence with, leaving a setting's name as it's written.
+export const sentence = why => why.replace(/^the /, 'The ');
+
+// Why the change question `q` of initiative `id` names can't be made now, or null when it can.
+export function cantRaise(at, cfg, id, q, now = Date.now()) {
+  const { setting, from, to } = q.sets ?? {}, s = settingOf(setting);
+  if (!s || typeof from !== 'number' || typeof to !== 'number' || refusalOf(s, String(to)) || !(to > from)) return `the change it names can't be made: only a higher number for ${LIST} can`;
+  const asked = Date.parse(q.asked_at), all = valuesSince(at, cfg, id, s, Math.min(asked, now - WEEK_MS)), current = valueNow(at, cfg, id, s);
+  if (!all?.length) return `the history of ${fileOf(id)} on ${cfg.base_branch} can't be read, so the change can't be checked`;
+  if (current !== from || all.some(w => w.at >= asked && w.value !== from)) return `${setting} has changed since the question was asked, when it was ${from}`;
+  if (setting === 'budget.weekly_cost') {
+    const { weekly_total } = directorView(at, cfg);
+    if (weekly_total === null || to > weekly_total) return `${setting} can't go above the project's weekly_total in ${DIRECTOR_PAGE}${weekly_total === null ? ', which can\'t be read' : `, ${money(weekly_total)}`}`;
+  }
+  const before = all.findIndex(w => w.at <= now - WEEK_MS), week = before < 0 ? all : all.slice(0, before + 1); // the one in force as the week began included
+  const low = Math.min(current, ...week.map(w => w.value).filter(v => v !== null));
+  return to > 2 * low ? `${setting} can't go above ${shown(setting, 2 * low)}, twice its lowest value in the last seven days (${shown(setting, low)})` : null;
+}
+
+// Makes that change in the checkout `at`, committed alone, and returns a function that undoes it: it returns '' or why it
+// couldn't. Throws, with nothing changed, when it can't be made.
+export function raiseLimit(at, cfg, id, q, now = Date.now()) {
+  const cant = cantRaise(at, cfg, id, q, now), rel = fileOf(id), file = path.join(at, rel), { setting, to } = q.sets ?? {};
+  if (cant) throw new SpeckError(`${sentence(cant)}, so nothing changed.`);
+  const by = `the project's director (question ${q.number})`;
+  // Someone's edit in progress is theirs to commit, and never goes in as the director's.
+  const check = () => {
+    const s = sh('git', ['status', '--porcelain', '--', rel], { cwd: at });
+    if (s.status !== 0 || s.stdout.trim()) throw new SpeckError(`${rel} has changes nobody has committed, so ${setting} can't be raised now and nothing changed.`);
+  };
+  const { raw, text } = writeSetting(at, id, settingOf(setting), String(to), { check, message: `speck: initiative ${id}: ${setsText(q.sets)}, by ${by}` });
+  return () => {
+    try {
+      if (fs.readFileSync(file, 'utf8') !== text) return `${rel} has changed since`;
+      fs.writeFileSync(file, raw);
+      const c = commitTicketOnly(at, file, text, `speck: initiative ${id}: ${setting} back to ${q.sets.from}, as the answer of ${by} wasn't saved`);
+      return c.status === 0 ? '' : (c.stderr || c.stdout || 'git refused').trim().split('\n').at(-1);
+    } catch (e) { return e.code || e.message; }
+  };
+}

@@ -17,7 +17,7 @@ export function refOf(text) {
 }
 export const askName = ({ initiative, number }) => `question ${number} of initiative "${initiative}"`;
 // A key that's another when the number names another question, as when the initiative's record was started afresh.
-export const askKeyOf = q => crypto.createHash('sha256').update(JSON.stringify([q.asked_at ?? '', q.question])).digest('hex').slice(0, 16);
+export const askKeyOf = q => crypto.createHash('sha256').update(JSON.stringify([q.asked_at ?? '', q.question, ...(q.sets ? [q.sets] : [])])).digest('hex').slice(0, 16);
 export const askOptions = q => [...new Set([q.recommendation, ...q.other_options])];
 
 const byDirector = (all, now) => all.filter(q => q.state === 'answered' && q.answered_by === 'director' && now - Date.parse(q.answered_at) < WEEK_MS);
@@ -41,8 +41,9 @@ export function withDirector(repo, cfg, runs, it, asked) {
 }
 
 // The entries `decided` in `speck status --json` gets for its answers to the questions of `initiatives` in the seven days
-// before `now`.
+// before `now`. 0816: `sets` is the limit its recommended option raises, `made` when the answer raised it.
 export function directorAsksDecided(repo, initiatives, now = Date.now()) {
   return initiatives.flatMap(it => byDirector(allQuestions(repo, it.id), now).map(q => ({ id: askRef({ initiative: it.id, number: q.number }), title: it.title, option: q.answer, at: q.answered_at, criteria_changed: false, by: 'director',
-    initiative: it.id, number: q.number, question: q.question, why: q.answer_why ?? '', other_options: askOptions(q).filter(o => o !== q.answer) })));
+    initiative: it.id, number: q.number, question: q.question, why: q.answer_why ?? '', other_options: askOptions(q).filter(o => o !== q.answer),
+    ...(q.sets ? { sets: { ...q.sets, made: q.raised === true } } : {}) })));
 }

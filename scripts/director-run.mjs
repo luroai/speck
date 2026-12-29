@@ -16,7 +16,8 @@ import { keepUsageOfLog } from './usage-limit.mjs';
 import { stripRounds } from './review.mjs';
 import { DIRECTOR_PAGE, committedPage, directorView, money } from './director-page.mjs';
 import { FOLDER, baseCheckout, readInitiatives } from './initiatives.mjs'; // 0811
-import { allQuestions, waitingQuestions } from './owner-questions.mjs';
+import { allQuestions, setsSays, waitingQuestions } from './owner-questions.mjs';
+import { cantRaise } from './director-raise.mjs'; // 0816
 import { askKeyOf, askName, askOptions, askRef, refOf, withDirector } from './director-asks.mjs';
 import { budgetText, budgetTickets, budgetView } from './budget.mjs';
 import { projectHold, projectWeek, weekCost } from './weekly-total.mjs';
@@ -64,12 +65,14 @@ export function askBrief(at, cfg, it, q, { agent = 'claude', cant = null, now = 
   const cli = 'node .speck/scripts/speck.mjs director', ref = askRef(q), file = `${FOLDER}/${it.id}.md`, page = committedPage(at, cfg) ?? '', total = directorView(at, cfg).weekly_total;
   let text = '';
   try { text = fs.readFileSync(path.join(at, file), 'utf8').trim(); } catch { /* said below */ }
+  const refusesRaise = q.sets ? cantRaise(at, cfg, it.id, q, now) : null; // 0816
+  const says = o => `- ${o}${q.sets && o === q.recommendation ? `   (${setsSays(q)}${refusesRaise ? `; speck refuses this one now: ${refusesRaise}` : ''})` : ''}`;
   const limit = (key, v) => `${key} is ${v ?? 'blank, so there is no limit'}`;
   return [
     `You are the project's director. The owner of initiative "${it.id}" (${it.title}) has asked a question its work waits on, and speck run started you to answer it for the user.`,
     `Follow the speck-director skill (${directorSkill(agent)}).`, '',
     `Question ${q.number}: ${q.question}`, `The owner recommends: ${q.recommendation}`, `Its reason: ${q.why}`, '',
-    `Its options:\n${askOptions(q).map(o => `- ${o}`).join('\n')}`, '',
+    `Its options:\n${askOptions(q).map(says).join('\n')}`, '',
     `What the user wants, from ${DIRECTOR_PAGE} as committed on ${cfg.base_branch}:\n${page.trim()}`, '',
     budgetText(it.id, budgetView(at, cfg, it, budgetTickets(at, cfg), now), now),
     `Its limits: ${limit('owner.max_open', it.owner.max_open)}; ${limit('owner.max_per_week', it.owner.max_per_week)}; its standing approval, owner.ready, is ${it.owner.ready ? 'on' : 'off'}.`,
@@ -78,7 +81,7 @@ export function askBrief(at, cfg, it, q, { agent = 'claude', cant = null, now = 
     cant ? `speck would refuse any answer, because ${cant}. So hand it over, with --why saying what the user needs to do or decide:` : 'Then do exactly one of these, once, with --why saying why in a sentence the user can read:',
     ...(cant ? [] : [`- ${cli} answer ${ref} "<the option, as it's written>" --why="..."   choose any one of the options above: the owner's next round starts with it and your reason`]),
     `- ${cli} hand-over ${ref} --why="..."   leave it with the user${cant ? '' : ', only when nobody but them can do what it needs'}`,
-    'An answer only tells the owner what to go by: it changes no setting, limit, ticket or initiative. Put nothing private in your reason.',
+    `An answer only tells the owner what to go by${q.sets ? `, apart from the recommended one here, which also raises ${q.sets.setting} to ${q.sets.to}` : ''}: it changes no ${q.sets ? 'other ' : ''}setting, limit, ticket or initiative. Put nothing private in your reason.`,
     'Do nothing else: never set a ticket ready, approve, ship, merge, push, or change any setting, code or file.',
   ].join('\n');
 }
@@ -122,7 +125,7 @@ export function directorQueue({ repo, runs, readConfig, running = new Set(), say
     try { keepUsageOfLog(repo, r.agent, log()); } catch { /* counted on the next one */ }
     s.running = null;
     let line;
-    if (act?.done && act.action === 'answer') line = `${lead}: The director answered ${it}: ${act.option} (${act.why})`;
+    if (act?.done && act.action === 'answer') line = `${lead}: The director answered ${it}: ${act.option} (${act.why})${act.raised ? `, raising ${act.raised}` : ''}`;
     else if (ask && (!asked || asked.state !== 'waiting' || askKeyOf(asked) !== r.key)) line = `${lead}: It was ${asked?.state === 'answered' ? 'answered' : 'withdrawn'} before the director had settled it.`; // 0811
     else if (act?.done) { s.left[r.id] = { key: r.key, why: act.why, at: act.at, handed: true }; line = `${lead}: The director left ${it} to you: ${act.why}`; }
     else line = leave(s, r.id, r.key, late ? `it was still running at the time limit of ${ASK_LIMIT_MS / 60000} minutes, so it was stopped` : limited ? 'the usage limit stopped it' : `its run ended without an answer. Its log: ${path.relative(repo, log())}`);
