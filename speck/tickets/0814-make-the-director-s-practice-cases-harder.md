@@ -53,6 +53,7 @@ The practice set has enough hard, fair cases to tell good instructions from none
 - Changing the cases changes their fingerprint, so older practice results no longer count as the control for them. Leave those files in place.
 - Made by the owner of initiative "director" in its round of 2026-12-29 09:56 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 09:57 UTC).
+- Failing before this build: none
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
