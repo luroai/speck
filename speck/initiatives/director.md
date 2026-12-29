@@ -5,7 +5,7 @@ status: active           # active | done | dropped
 type: goal               # goal: it has an end | standing: work that goes on with no end
 created: 2026-12-29
 measure:
-  command: node outputs/director-evals/measure.mjs
+  command: node evals/director/measure.mjs
   direction: up
   target: 90
   unit: '%'
@@ -36,11 +36,12 @@ A version of the director clears the bar on the held-out cases, three runs of ea
 ## How to work towards it
 You own this from start to finish: the user asked for it to be trained, released and shipped without coming back to them (29 December 2026).
 
-**The training material is private.** It is in `outputs/director-evals/` in the main checkout, which git ignores, because this repository is public. Never copy a case, an answer or anything about another project into a ticket, a commit, a test, the skill or a release note. Tests in the repository use made-up cases.
+**The training material is public.** It is in `evals/director/`, in this repository, so a fresh clone can test a version of the director. Its cases are about an invented travel guide or come from speck's own tickets. A case taken from another project is retold about the invented one before it's committed: never commit another project's name, words or figures. The first, private set stays in `outputs/director-evals/`, which git ignores: never copy anything from it into a ticket, a commit, a test, the skill or a release note.
 
-- `cases.json` is the practice set: read it, learn from it, add to it. `held-out/` is the exam: never open it. `run.mjs` prints only its totals.
-- `bar.json` holds the bar and the blocking mistakes. Changing it, or making a case easier, is the user's decision. Making cases harder is yours.
-- `versions/` holds each version of the director's instructions. `node outputs/director-evals/run.mjs v2` runs the practice set, and `--held-out --runs 3` the exam. A full run costs under $1.
+- `evals/director/cases.json` is the practice set: read it, learn from it, add to it. `evals/director/exam/` is the exam: whoever improves the director never opens it, though anyone can. `run.mjs` prints only its totals.
+- `evals/director/bar.json` holds the bar and the blocking mistakes. Changing it, or making a case easier, is the user's decision. Making cases harder is yours.
+- `evals/director/page.md` is the invented user's page, which every version is given with its instructions.
+- `evals/director/versions/` holds each version of the director's instructions. `node evals/director/run.mjs v2` runs the practice set, and `--exam --runs 3` the exam. A full run costs under $1. Each run's totals are kept in `evals/director/results/`, which is committed. Its row-by-row answers, in the `rows/` folders, are ignored by git.
 
 **Train it**
 1. **Check the cases are hard enough first.** Run `v0-control`, a one-line brief with no guidance, beside the newest version. If the control does nearly as well, the cases give their answers away: make harder ones from the real history before trusting any score. Real questions are longer, argue for their recommendation and leave out what matters. A new exam case is written by an agent that isn't improving the director.
