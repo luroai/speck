@@ -502,7 +502,7 @@ function cantDecide(cfg, t, at, rec, checking = false) {
   const pad = t.fm.id, watch = fixingOf(cfg);
   if (watch !== 'decide' && !(checking && watch === 'fix')) return `speck watch decide works only with watch: decide${checking ? ' or fix' : ''}, and watch is ${watch} here`;
   if (t.fm.risk !== 'low') return `Ticket ${pad} is ${t.fm.risk === 'high' ? 'high risk' : 'of unknown risk'}, so its question waits for the user`;
-  if (!checking && t.fm.status === 'blocked' && directorActs(at, cfg)) return `Ticket ${pad}'s question is the director's to answer`; if (choseCount(t.sections.notes) >= MAX_DECIDED) return `${speckNameOf(cfg)} has already taken ${MAX_DECIDED} recommendations for ticket ${pad}, so its question waits for the user`;
+  if (t.fm.status === 'blocked' && !questionFacts(contentLines(t.sections['blocked question'])).checkInApp && directorActs(at, cfg)) return `Ticket ${pad}'s question is the director's to answer`; if (choseCount(t.sections.notes) >= MAX_DECIDED) return `${speckNameOf(cfg)} has already taken ${MAX_DECIDED} recommendations for ticket ${pad}, so its question waits for the user`;
   for (const [fact, why] of [['sizeGuard', 'by the size guard'], ...(watch === 'decide' ? [] : [['reviewLimit', 'at the review limit, as only their answer allows it more review rounds']])]) if (t.fm.status === 'blocked' && questionFacts(contentLines(t.sections['blocked question']))[fact] === true) return `Ticket ${pad} is blocked ${why}, so its question waits for the user`; // 0680, 0801
   if (!Object.hasOwn(rec || {}, 'exited') && Number.isInteger(rec?.pid) && rec.pid > 0 && pidAlive(rec.pid)) return `Ticket ${pad}'s build is still running`;
   const branch = sh('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: at }).stdout.trim();

@@ -6,10 +6,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { T, env, fakePage, fullViewOf, gitEnv } from './support/panel.mjs';
 import { speck } from './support/cli.mjs';
-import { CHECK } from './support/app-check.mjs';
-import { ASKED, OTHER, PAGE, REC, THIRD, again, directed, set, started } from './support/director.mjs';
+import { CHECK, checking } from './support/app-check.mjs';
+import { ASKED, OTHER, PAGE, REC, THIRD, again, commitPage, directed, set, started } from './support/director.mjs';
 import { loadConfig } from '../scripts/speck.mjs';
 import { foremanView } from '../scripts/foreman.mjs';
+import { foremanAction } from '../scripts/foreman-agent.mjs';
+import { OPTION, blockedRepo } from './support/blocked.mjs';
 import { foremanFixQueue } from '../scripts/foreman-fix.mjs';
 
 Object.assign(process.env, gitEnv); // the commands commit in this process
@@ -109,4 +111,28 @@ test('0807 AC1: the panel says the director will answer it, not that it waits fo
   assert.match(full, /The director will answer it/);
   assert.doesNotMatch(full, /Waiting for you|question for you/);
   assert.equal(foremanView({ run: { on: true, pid: 1 }, record: null, tickets: [t], fixing: 'decide' }).word, 'Idle');
+});
+
+for (const [action, said] of [['leave', '--saw=It plays a sound'], ['decide', '--saw=The button is there']])
+  test(`0807 AC1: with the director on, watch's own check in the app can still ${action}`, () => {
+    const { r, a } = checking();
+    commitPage(r, PAGE);
+    set(r, 'director', 'on');
+    a.check();
+    assert.equal(a.starts.length, 1);
+    a.act(action, '0001', ...(action === 'decide' ? [OPTION] : []), said, '--why=x');
+    assert.match(r.ticket(), /^status: building$/m);
+    assert.match(r.ticket(), /Went with the recommendation: /);
+  });
+
+test('0807 AC1: with the director on, watch\'s look into a stop can\'t take a question the build has asked since', () => {
+  const r = blockedRepo({ status: 'building' });
+  commitPage(r, PAGE);
+  set(r, 'watch', 'decide');
+  set(r, 'director', 'on');
+  fs.writeFileSync(path.join(r.runs, 'run.foreman-agent.json'), JSON.stringify({ running: { id: '0001', token: 'tok' } }));
+  fs.writeFileSync(r.file, r.ticket().replace(/^status: .*$/m, 'status: blocked'));
+  r.g('commit', '-qm', 'blocked', r.file);
+  assert.throws(() => foremanAction(r.dir, ['decide', '0001', OPTION, '--why=x'], { token: 'tok' }), /director's to answer/);
+  assert.match(r.ticket(), /^status: blocked$/m);
 });

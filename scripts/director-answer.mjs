@@ -25,12 +25,14 @@ export const optionsOf = facts => [...new Set([...(facts.recommendation ? [facts
 export const goesWithMoreRounds = option => /\b(?:more|another|further|extra|additional)\b[^,;:.]*\brounds?\b/i.test(option)
   && !/\b(?:no|not|never|without|don['’]t|rather than|instead of)\b[^,;:.]*\brounds?\b/i.test(option);
 
-// Whether an option raises the size limit. On a block by the size guard only a split is sure not to, as for `watch`. On any
-// other question it's one that names the limit, or answers a question that does, and says to raise it.
-const LIMIT = /max_changed_lines|\b(?:size|lines?|changed[- ]lines?)[- ]limit\b|\blimit on (?:size|lines|changed lines)\b/i;
-const RAISES = /\b(?:rais|increas|lift|bump|extend|exceed|higher|bigger|larger)\w*|\bmax_changed_lines\b.*\d/i;
-export const raisesSizeLimit = (facts, option) => (facts.sizeGuard === true ? !recommendsSplit(option)
-  : RAISES.test(option) && (LIMIT.test(option) || LIMIT.test(facts.question ?? '')));
+// Whether an option may let a ticket past the size limit. It errs towards yes, as a refusal only leaves the question with
+// the user. On a block by the size guard, only a split that says nothing of the limit or of going past it is sure not to.
+// On any other question, one that names the limit may, whatever it says of it, and so may one that sounds like allowing
+// more when the question names it.
+const LIMIT = /max[_ ]changed[_ ]lines|\b(?:size|lines?|diff|ticket)[- ](?:limit|cap|guard|allowance)|\b(?:limit|cap|maximum|max|allowance)\b[^.;]*\b(?:size|lines)\b|\bchanged lines\b|\b\d[\d,. ]{3,}(?:changed )?lines\b/i;
+const PAST = /\b(?:rais|increas|lift|bump|extend|expand|exceed|doubl|tripl|relax|loosen|remov|disabl|waiv|ignor|overrid|adjust|chang|allow|permit|accept|continu)\w*|\b(?:set|up|higher|bigger|larger|more|over|past|beyond|carry on|keep going|go on|as it is|as is|anyway|in one)\b|\d{4}/i;
+export const raisesSizeLimit = (facts, option) => (facts.sizeGuard === true ? !recommendsSplit(option) || LIMIT.test(option) || /\blimits?\b|\bcap\b/i.test(option) || PAST.test(option)
+  : LIMIT.test(option) || (LIMIT.test(facts.question ?? '') && PAST.test(option)));
 
 // Why the director can't answer question `q` of ticket `t`, whatever option it takes, or null when it can.
 export function cantAnswer(repo, cfg, t, q, runs) {

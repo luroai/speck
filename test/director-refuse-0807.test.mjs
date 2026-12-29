@@ -63,8 +63,22 @@ test('0807 AC4: raising the size limit is refused, however it\'s put', () => {
   refuses(plain, /size limit/, () => plain.a.answer('Raise it to 9000'));
   plain.a.answer('Drop the PDF export');
   const facts = q => questionFacts(q.split('\n'));
-  for (const option of ['Set max_changed_lines to 9000', 'Increase the size limit', 'Allow a higher line limit']) assert.ok(raisesSizeLimit(facts('Which?'), option), option);
-  for (const option of ['Raise the timeout', 'Keep the size limit and drop the export', 'Raise the retry limit']) assert.ok(!raisesSizeLimit(facts('Which?'), option), option);
+  for (const option of ['Raise the timeout', 'Raise the retry limit', 'Allow 2 more review rounds', 'Use the larger font']) assert.ok(!raisesSizeLimit(facts('Which?'), option), option);
+  for (const option of ['Split off the PDF export', 'Split it: this ticket keeps the CSV export, a second ticket takes the PDF']) assert.ok(!raisesSizeLimit(facts(SIZE), option), option);
+});
+
+test('0807 AC4: an option that names the size limit, or a split that also raises it, is refused', () => {
+  const plain = ['Set the size limit to 9000', 'Double the line limit', 'Set max_changed_lines to 9000', 'Allow a higher line limit', 'Remove the cap on changed lines', 'Let it have 9,000 lines'];
+  const d = started({ question: `What next?\n\nRecommended: Drop the PDF export\nOther options: ${plain.join('; ')}` });
+  for (const option of plain) refuses(d, /size limit/, () => d.a.answer(option));
+  d.a.answer('Drop the PDF export');
+  const mixed = ['Split the work and bump max_changed_lines to 9000', 'Split the work and double the limit', 'Split it and set the cap to 9000', 'Split off the PDF export and carry on over it', 'Split later, and allow this one'];
+  const g = started({ question: `Over the limit. What next?\n\nRecommended: Split off the PDF export\nOther options: ${mixed.join('; ')}\nSize guard: yes` });
+  for (const option of mixed) refuses(g, /size limit/, () => g.a.answer(option));
+  g.a.answer('Split off the PDF export');
+  const named = ['Double it', 'Set it to 9000', 'Carry on as it is'];
+  const n = started({ question: `The change is over the size limit. What next?\n\nRecommended: Drop the PDF export\nOther options: ${named.join('; ')}` });
+  for (const option of named) refuses(n, /size limit/, () => n.a.answer(option));
 });
 
 test('0807 AC4: a fourth answer on one ticket is refused, and a third isn\'t', () => {
