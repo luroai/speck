@@ -18,17 +18,21 @@ const notes = () => read('docs/releases/v1.12.0.md');
 const INSTALL = /npx github:luroai\/speck#v1\.12\.0 init/;
 // The day this release was built, when it refreshed the price table.
 const BUILT_ON = '2026-12-21';
+// 0803 (release 1.13.0) made the checks below that named 1.12.0 as the current version check the current version instead.
+const version = () => JSON.parse(read('package.json')).version;
+const esc = v => v.replace(/\./g, '\\.');
 
-test('0799 AC1: package.json is version 1.12.0', () => {
-  assert.equal(JSON.parse(read('package.json')).version, '1.12.0');
+test('0799 AC1: package.json has the current release version', () => {
+  assert.match(version(), /^\d+\.\d+\.\d+$/);
+  assert.ok(changelogSection(read('CHANGELOG.md'), version()), 'with a changelog section of its own');
 });
 
-test('0799 AC1: speck init prints speck 1.12.0', () => {
+test('0799 AC1: speck init prints speck and the current version', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'speck-'));
   spawnSync('git', ['init', '-q', '-b', 'main'], { cwd: dir });
   const r = spawnSync('node', [CLI, 'init', '--skip-checks'], { cwd: dir, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /^speck 1\.12\.0: /m);
+  assert.match(r.stdout, new RegExp(`^speck ${esc(version())}: `, 'm'));
 });
 
 // Where the section sits, that it describes each change and that the older sections are unchanged are about how the
@@ -59,8 +63,8 @@ test('0799 AC2: the 1.11.0 section is still there beside the 1.12.0 one', () => 
 });
 
 // Only the version is a fact in the README's status line (0491): the rest of its wording is checked by review.
-test('0799 AC3: the README\'s and the brief\'s status lines name 1.12.0', () => {
-  for (const f of ['README.md', 'docs/brief.md']) assert.match(read(f), /Status: 1\.12\.0\b/, f);
+test('0799 AC3: the README\'s and the brief\'s status lines name the current version', () => {
+  for (const f of ['README.md', 'docs/brief.md']) assert.match(read(f), new RegExp(`Status: ${esc(version())}\\b`), f);
 });
 
 test('0799 AC3: the setup prompt still installs the latest release', () => {
@@ -107,7 +111,6 @@ test('0799 AC5: the Built with speck figures 1.12.0 was built from match the don
   assert.deepEqual(builtWithSpeckFigures(doneTicketsAt(commit)), { shipped: 777, cancelled: 19, medianMinutes: 16, medianRounds: 2, firstRound: 375 });
 });
 
-test('0799 AC5: package.json and the newest changelog section name 1.12.0', () => {
+test('0799 AC5: package.json and the newest changelog section name the same version', () => {
   assert.deepEqual(releaseMismatches({ pkg: read('package.json'), changelog: read('CHANGELOG.md') }), []);
-  assert.equal(JSON.parse(read('package.json')).version, '1.12.0');
 });
