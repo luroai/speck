@@ -52,6 +52,7 @@ A version passes on what it gets right and on making no blocking mistake, not on
 - Self-check: a run with no answers at all now says so instead of asking for a control run that already exists, and the message about a missing control gives the command that makes a full one.
 - "The same cases" keeps its meaning from before this change: the same exam and page, sat by the same model. A control run on another model isn't counted.
 - v6 sat today's exam after this ticket was written: 147 of 150 calls right, every measure reached and no blocking mistake. By the new rule it clears the bar, so `measure.mjs` goes from 0 to 98 when this ships.
+- 0814's test copies the evals' scripts by name, so `judge.mjs` was added to its list. Nothing it checks changed.
 - Tests in this build ran with `node --test` directly, not `speck test --files`: a paused build in another project was first in the machine's line for small test runs, so every other small run waited behind it and gave up. The files were the ones `speck test --related` chose, with every file in `commands.checks`.
 
 ## In plain words
