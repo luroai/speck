@@ -1,5 +1,5 @@
-// 0816: raising an initiative's limit, one of the two changes the project's director may make in one: the other is marking
-// it done (0820, director-close.mjs). An owner's question can name a limit its recommended option raises (`speck owner ask
+// 0816: raising an initiative's limit, one of the changes the project's director may make for one: the others are marking
+// it done (0820, director-close.mjs) and setting its owner's draft ready (0821, director-ready.mjs). An owner's question can name a limit its recommended option raises (`speck owner ask
 // --sets`). When the director takes that option, the limit is raised in the initiative's file on the base branch, within
 // the bounds checked here, whatever the director was told.
 import fs from 'node:fs';
@@ -16,7 +16,7 @@ const RAISABLE = ['budget.weekly_cost', 'owner.max_open', 'owner.max_per_week'];
 const LIST = `${RAISABLE.slice(0, -1).join(', ')} or ${RAISABLE.at(-1)}`;
 const WEEK_MS = 7 * 864e5;
 // What `speck owner ask --sets` takes.
-export const CHANGES = `${LIST} and a higher number, or status=done`;
+export const CHANGES = `${LIST} and a higher number, status=done or ready=<ticket>`;
 const settingOf = key => (RAISABLE.includes(key) ? SETTINGS.find(s => s.key === key) : null);
 export const fileOf = id => `${FOLDER}/${id}.md`;
 const shown = (key, n) => (key === 'budget.weekly_cost' ? money(n) : String(n));
