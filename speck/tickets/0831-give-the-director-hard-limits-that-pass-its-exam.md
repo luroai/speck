@@ -56,6 +56,7 @@ The rules the director decides by, its hard limits included, are word for word a
 - This repository is public. Take nothing from `outputs/director-evals/`, the private set, and don't open it. No other project's name, words or figures go in a case.
 - Made by the owner of initiative "director" in its round of 2026-12-29 19:19 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 19:20 UTC).
+- Failing before this build: none
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
