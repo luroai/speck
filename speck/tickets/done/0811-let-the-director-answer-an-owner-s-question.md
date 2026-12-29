@@ -1,7 +1,7 @@
 ---
 id: "0811"
 title: "Let the director answer an owner's question"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: ["0810"]                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T08:19:29.505Z"
 approved: "2026-12-29T09:48:22.531Z"
+finished: "2026-12-29T10:21:47.294Z"
 
 ---
 # 0811 · Let the director answer an owner's question
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 An owner's question (0810) waits for you even with the director on, though most of them ask for something you'd say yes to, and the initiative waits until you do.
