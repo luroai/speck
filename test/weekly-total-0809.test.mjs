@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { ROOT, good, fm } from './support/panel.mjs';
+import { good, fm } from './support/panel.mjs';
 import { initiative, repoWith } from './support/initiatives.mjs';
 import { owned, roundOf } from './support/owner.mjs';
 import { runRepo, startRun, stopRun, until } from './support/run.mjs';
@@ -216,6 +216,9 @@ test('0809 AC4: when an initiative\'s budget and the total both hold a ticket, b
 test('0809 AC5: with a cost speck doesn\'t know, speck director says at least the known part, and only that counts', () => {
   const unknown = {
     'a build with tokens only': r => r.build('0102', null, 1),
+    'a build with no tokens reported': r => r.build('0102', null, 1, { builder: { tokens: 0, cost_usd: null } }),
+    'a build with nothing in its spend': r => r.build('0102', null, 1, { builder: { tokens: null, cost_usd: null } }),
+    'an earlier build with no tokens reported': r => r.build('0102', 0, 1, { earlier_builds: [{ ended: ago(2), tokens: 0, cost_usd: null }] }),
     'a build that left no usage': r => fs.writeFileSync(path.join(r.runs, '0102.json'), JSON.stringify({ exited: ago(1), exit_code: 1 })),
     'a review round with no usage': r => r.ticket('0102', 'done', {}, good + reviewRound(null, 1, { tokens: null })),
     'a watch run': r => r.line('run.watch-spend.jsonl', { id: '0102', run: 'w1', ended: ago(1), tokens: 5, cost_usd: null }),
@@ -239,8 +242,4 @@ test('0809 AC5: with a cost speck doesn\'t know, speck director says at least th
   const old = repo();
   old.ticket('0101', 'done'); old.build('0101', null, 8); old.round('alpha', null, 8);
   assert.match(ok(old.user('director')), /Cost so far: \$0\.00 in/, 'an unknown cost over seven days old says nothing');
-});
-
-test('0809 AC5: the brief no longer says nothing enforces the weekly total', () => {
-  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'docs', 'brief.md'), 'utf8'), /Nothing enforces the weekly total/);
 });

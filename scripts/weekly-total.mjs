@@ -31,9 +31,9 @@ function ticketsOnce(repo, cfg) {
 function costsOf(repo, cfg) {
   const runs = runsOf(repo), found = new Set(jsonLines(runs, BACKFILL_BUILDS).map(b => b.session));
   const own = ticketsOnce(repo, cfg).flatMap(({ id, rounds }) => {
-    const parts = spendParts(runs, id, rounds).filter(p => known(p.cost_usd) || p.tokens > 0), rec = runRecord(runs, id);
+    const parts = spendParts(runs, id, rounds), rec = runRecord(runs, id);
     const silent = costedRounds(runs, id, rounds).filter(r => !known(r?.meta?.cost_usd)).map(r => ({ ended: r?.meta?.saved_at, cost_usd: null }));
-    return [...parts, ...silent, ...(rec && !rec.builder && !found.has(rec.session) ? [{ ended: rec.exited, cost_usd: null }] : [])];
+    return [...parts, ...silent, ...(rec && !known(rec.builder?.cost_usd) && !known(rec.builder?.tokens) && !found.has(rec.session) ? [{ ended: rec.exited, cost_usd: null }] : [])];
   });
   const owners = fs.readdirSync(ownersDir(repo)).filter(f => f.endsWith('.rounds.json')).flatMap(f => readRounds(repo, f.slice(0, -'.rounds.json'.length)))
     .map(r => ({ ended: r.finished ?? r.started, cost_usd: r.cost_usd }));
