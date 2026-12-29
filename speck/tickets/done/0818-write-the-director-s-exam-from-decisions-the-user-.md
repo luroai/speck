@@ -1,7 +1,7 @@
 ---
 id: "0818"
 title: "Write the director's exam from decisions the user made"                # one outcome, no "and"
-status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: cancelled            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -19,11 +19,13 @@ reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low 
 source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-29
+cancel_reason: "The user cancelled it on 29 December: too few of their past decisions fit to make an exam. That was recorded only on the ticket's own branch until now."
+cancelled: 2026-12-29
 
 ---
 # 0818 · Write the director's exam from decisions the user made
 
-**Status:** 📋 ready
+**Status:** ❌ cancelled
 
 ## Problem
 No version of the director can pass its exam, so it can't be released. 0815 made the exam longer, but a one-line brief with no guidance still gets 96% of it right, and a version must beat that by 15 points. The practice set, where most new cases retell decisions the user really made, holds the same brief to 74%.
