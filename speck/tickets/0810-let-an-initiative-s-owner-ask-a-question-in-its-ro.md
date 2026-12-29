@@ -1,7 +1,7 @@
 ---
 id: "0810"
 title: "Let an initiative's owner ask a question in its round"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -24,7 +24,7 @@ started: "2026-12-29T07:26:03.810Z"
 ---
 # 0810 · Let an initiative's owner ask a question in its round
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 An owner that needs a decision from you can only mention it in its round's note, as in "two things need the user". Nothing counts it, there's nothing to answer, and the owner never hears back, so its work waits until you happen to read the note.
@@ -58,7 +58,11 @@ An owner can ask you a question, and its next round starts with your answer.
 - Self-check: a question record with parts missing no longer stops `speck status`, and an open panel now hears of a question asked or answered without waiting for its next check.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+An initiative's owner can now ask you a question when its work waits on a decision that's yours. The question counts under Needs you in `speck status`, the panel and All projects, with the options, the one the owner recommends, why, and the command that answers it. You answer with one of the options or in your own words, and the owner's next round starts with your answer.
+
+To see it, wait for an owner to ask something, then look at the top of `speck status` or at Needs you under Build in the panel. Copy the command shown there, put your answer in it and run it. The question goes from the list, and the owner's next round becomes due, within the hours and budget you've set.
+
+Worth knowing: a question and its answer are both written into the initiative's page, which is committed, so put nothing private in an answer to a public project. Your answer tells the owner what you decided, but doesn't carry it out: if it means changing a setting, you still do that. An owner can have at most three questions waiting at once.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -68,3 +72,81 @@ An owner can ask you a question, and its next round starts with your answer.
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+- Follow-ups: none for the inbox. A round that starts with an answer, fails, and has neither `owner.after_ship` nor `owner.every` set waits for you to start the next one, which `speck status` says.
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "19eb48d25cf925ada8b02a10dde9b4410a760db1",
+    "session": "fresh",
+    "thread_id": "01a2c0c7-31bb-7723-b1aa-0c959c93a38e",
+    "builder_response": "- Tests run: `speck test --related test/owner-questions-0810.test.mjs` once (613 files, 5,770 tests): one failed because of this change, test/initiatives-0788.test.mjs, as `questions` was always in the JSON. It is now left out when none wait, and that test is unchanged. Then, for the output given here: test/owner-questions-0810.test.mjs test/initiatives-0788.test.mjs, with the files in `commands.checks`.\n- The store and what shows a question are in `scripts/owner-questions.mjs`; the three commands are in `scripts/owner-ask.mjs`. They're two modules because `foreman.mjs` and `owner.mjs` import the first, and importing the commands there made an import cycle.\n- A waiting question counts whether or not `speck run` is on, as criterion 2 says each one counts wherever Needs you does, and a round can be started by hand with it off.\n- A round that fails with an answer isn't started again at once: the answer waits for the next round otherwise due, so a round that keeps failing doesn't loop.\n- The panel's row was checked in a real browser in both looks; the pictures are with the review pack.\n",
+    "seconds": 27,
+    "usage": {
+      "input_tokens": 214755,
+      "cached_input_tokens": 153899,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1021,
+      "reasoning_output_tokens": 184
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 60856,
+      "cached": 153899,
+      "write": 0,
+      "output": 1021
+    },
+    "cost_usd": 0.1473119,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-29T07:50:36.410Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "scripts/owner-ask.mjs validates round access, required parts and the three-question limit before saving. Numbering retains answered and withdrawn records. The five AC1 tests passed and exercise these refusals, numbering and withdrawal."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "foremanView and foremanLines count and describe active initiatives' waiting questions; projectSummary supplies bridge facts, and ownerQuestionRows renders the panel list. Passing AC2 tests cover counts, status JSON, inactive initiatives, panel rendering and cache-change notifications."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "owner-ask.mjs answer uses notTheUser before updating and changeWaiting rejects questions already answered or withdrawn. Both AC3 tests passed, covering options, free text, all four forbidden agent contexts and unchanged records on refusal."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "ownerDue and ownerQueue schedule new answers through existing hours, budget and weekly-total gates. forRound supplies waiting questions and undelivered answers; runRound marks answers given only after an ok result and records question activity in roundEntry. Four passing AC4 tests exercise scheduling, budget holds, failed/limited/timed-out rounds, delivery once and answers arriving during a round."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "skills/speck-owner/SKILL.md section 2 restricts questions to decisions outside the owner's authority that hold up its work, prohibits private details and states that answers lift no refusals. docs/brief.md names all three commands, covered by the passing AC5 command-fact test. Reported verification: 177 passed, zero failed, four skipped."
+      }
+    ],
+    "findings": [],
+    "escalation_question": "",
+    "summary": "Owners can ask questions, users can answer them, and subsequent rounds receive those answers. Waiting questions appear consistently under Needs you. The tests exercise the main behaviour and refusal paths; I found no blocking issue."
+  }
+}
+```
+
+</details>
