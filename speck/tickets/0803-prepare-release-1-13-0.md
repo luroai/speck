@@ -1,7 +1,7 @@
 ---
 id: "0803"
 title: "Prepare release 1.13.0"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: ["0781", "0782", "0800", "0801", "0802"]                # ticket ids that
 created: 2026-12-28
 built_on: "0802"
 started: "2026-12-28T23:22:10.732Z"
+approved: "2026-12-29T00:14:40.216Z"
 
 ---
 # 0803 · Prepare release 1.13.0
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 Since 1.12.0, five tickets change what people see and set in speck: the full suite can keep to set hours, private words can apply to only some projects, `watch: decide` settles more low-risk questions itself, and `speck status` stops asking for ships speck is already handling. Until there's a release, anyone updating speck still gets 1.12.0.
@@ -67,9 +68,14 @@ Worth keeping an eye on: a project where you already let speck decide for itself
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 382,602
+- Elapsed since build started: 52 min
+- Changed lines: 521 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 - Follow-ups: none.
 
