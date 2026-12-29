@@ -1,6 +1,6 @@
 # Say in Decided for you which calls an initiative's owner made
 
-Captured: 2026-12-20 22:30 · Status: inbox
+Captured: 2026-12-20 22:30 · Status: ticketed (0817)
 From ticket: 0794
 Raised by: agent
 
