@@ -56,7 +56,13 @@ When the director agrees to a higher limit for an initiative, the limit is raise
 - Self-check: a question asked over a week ago now counts every change to the limit since it was asked. `speck initiative set` also refuses the director, a build and the watch agent raising or clearing an initiative's budget, which only its standing approval's limits did before.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+When an initiative's owner asks for a higher limit, the question can now carry the change itself: a bigger weekly budget, more tickets open at once or more tickets set ready in a week. If your director agrees, speck raises that limit straight away and records it as the director's doing. Before, the initiative waited until you changed the setting.
+
+speck holds the director to three rules, whatever it was told: never above your weekly total, never more than double the lowest that limit has been in the last seven days, and never if the limit has changed since the question was asked. If you answer the question yourself, you still change the limit yourself.
+
+To see it, look at a question from an owner in the panel's Build tab: the recommended option says which limit it would raise, and from what to what. Each raise is then listed under Decided for you, with the old and new values.
+
+Worth keeping an eye on: a limit can still double about once a week if the director keeps agreeing, so your weekly total is the firm ceiling on spending. Builds, the watch agent and the director can also no longer raise or clear an initiative's budget directly, which speck didn't stop before.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -66,6 +72,9 @@ When the director agrees to a higher limit for an initiative, the limit is raise
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+- Follow-ups, none saved to the inbox:
+  - Decided for you opens with "I went with my recommendation" for the director's answers too. Ticket 0817 (say who made each decision) already covers who decided.
+  - A change to the brief and the panel's page script brings 584 test files into `speck test --related`, which takes over 10 minutes on a busy machine, longer than a build's shell allows one command.
 
 ## Review rounds
 <!-- Written by speck after each review round. Don't edit it by hand. -->
@@ -155,6 +164,97 @@ When the director agrees to a higher limit for an initiative, the limit is raise
     ],
     "escalation_question": "",
     "summary": "The director can now commit requested limit increases, and the supplied tests pass. Changes are needed because the safety check can miss a limit changed and restored after the question, and one documentation test violates the review rules."
+  }
+}
+```
+
+</details>
+
+<details><summary>Round 2 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 2,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "d39aa085022ccdb4f083e557908c58ddd73d727d",
+    "session": "continued",
+    "thread_id": "01a2c1c5-9206-78c3-9de8-890291a6d80f",
+    "builder_response": "- Tests run: test/director-raise-0816.test.mjs test/director-raise-refuse-0816.test.mjs\n- F1: fixed. `speck owner ask --sets` now saves the base branch's commit (`sets_commit`) that the old value was read from. `cantRaise` in scripts/director-raise.mjs reads the setting at every later commit that touched the file, and refuses if any differs, whatever the dates say. It also refuses when that commit is no longer in the base branch's history. The same weakness in the seven-day check is fixed too: in `commitsOf`, a commit never counts as older than one it follows, so a backdated commit can't hide the week's lowest value. New AC3 tests cover a change and reversal in the question's own second, backdated ones, rewritten history and a backdated commit in the seven-day window. They replace the over-a-week-old question test, whose case the backdated ones cover.\n- F2: fixed. The prose assertion on the brief is removed. The tests of the command and setting names stay.\n",
+    "seconds": 22,
+    "usage": {
+      "input_tokens": 374799,
+      "cached_input_tokens": 309194,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2128,
+      "reasoning_output_tokens": 366
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 8432,
+      "cached": 141175,
+      "write": 0,
+      "output": 738
+    },
+    "cost_usd": 0.0383615,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-29T12:30:26.265Z"
+  },
+  "verdict": {
+    "round": 2,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "owner-ask.mjs ask() and director-raise.mjs setsArg() validate the three permitted settings and higher numeric values before saving. Passing AC1 tests cover invalid inputs and showing the change alongside options."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "actOnAsk() and raiseLimit() write and commit recommended raises on the base branch. Passing AC2 tests cover isolated commits, next-round notification, alternative answers, hand-over, user answers, commit failures and rollback."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "cantRaise() checks weekly_total, the week's lowest value and changes after sets_commit. Passing AC3 tests cover same-second changes and reversals, backdated commits, rewritten history, successive raises and lowering first."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "setsArg() restricts the permitted setting names; checkWidening() retains agent restrictions on initiative set. Passing AC4 tests cover director, owner, build and watch-agent refusals and invalid saved changes."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "directorAsksDecided() exposes setting, old value, new value and whether the raise occurred; passing AC5 tests check JSON and panel display. Both skills and the brief explain the director exception. Reported tests have 156 passes, no failures and four skips."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "scripts/director-raise.mjs",
+        "issue": "The stale-setting check previously missed changes and reversals within the question's second.",
+        "suggested_fix": "Implemented: save the base commit when asking and inspect subsequent commits rather than comparing timestamps. Regression tests cover same-second and backdated changes.",
+        "state": "resolved"
+      },
+      {
+        "id": "F2",
+        "severity": "blocking",
+        "file": "test/director-raise-0816.test.mjs",
+        "issue": "The documentation test previously asserted the absence of exact prose.",
+        "suggested_fix": "Implemented: removed the prose assertion while retaining permitted command and setting-name checks.",
+        "state": "resolved"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The director can raise requested initiative limits within the required safeguards, commit the change and tell the owner. Both previous findings are resolved, and the reported tests pass. This is ready for the product owner's merge decision."
   }
 }
 ```
