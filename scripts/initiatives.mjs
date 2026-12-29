@@ -5,6 +5,7 @@ import path from 'node:path';
 import { SpeckError, STATUSES, TEMPLATES, findRepoRoot, loadConfig, padId, parseTicket, sectionText, setField, slugify, worktreeList } from './core.mjs';
 import { INITIATIVE_STATUSES, INITIATIVE_TYPES, SETTINGS, budgetOf, ownerOf, refusalOf, settingValue, settingsOf, typeOf } from './initiative-settings.mjs';
 import { budgetLine, budgetView } from './budget.mjs'; // 0795
+import { projectHold } from './weekly-total.mjs'; // 0809
 import { checkLink, ownerLine, ownerView } from './owner.mjs'; // 0793
 import { againstTarget, measureOf, measureView } from './measures.mjs';
 import { lastWeeks, when } from './weeks.mjs';
@@ -120,21 +121,23 @@ export function shippedByWeek(own, now = new Date()) {
 // `all` as `speck status --json` gives them, with the ids of their tickets among `tickets` in each status. One whose
 // frontmatter can't be read is left out: `speck check` names it. `at` is the checkout that has their readings (0789).
 // `busy`: the ids of the tickets being built or reviewed, for an owner's owner.when_idle (0796).
-// 0795: and each one's budget, with a round that's due waiting while its budget holds it.
+// 0795: and each one's budget, with a round that's due waiting while its budget holds it, or the project's weekly total
+// does (0809).
 export function initiativesView(all, tickets, at, now = new Date(), busy = []) {
   let cfg = {};
   try { cfg = loadConfig(at); } catch { /* the builder's default */ }
+  const total = projectHold(at, cfg, now.getTime());
   return all.filter(i => i.status).map(({ id, title, type, status, goal, done_when, created, measure, settings, owner: o, budget: b }) => {
     const own = tickets.filter(t => ticketInitiative(t.fm) === id), of = s => own.filter(t => t.fm.status === s);
     const budget = budgetView(at, cfg, { id, owner: o, budget: b }, tickets, now.getTime());
-    const owner = heldRound(ownerView(at, { id, status, owner: o ?? ownerOf({}) }, of('done').filter(t => Number.isFinite(Date.parse(t.fm.finished))).map(t => ({ id: padId(t.fm.id), finished: t.fm.finished })), now.getTime(), busy), budget); // 0793
+    const owner = heldRound(ownerView(at, { id, status, owner: o ?? ownerOf({}) }, of('done').filter(t => Number.isFinite(Date.parse(t.fm.finished))).map(t => ({ id: padId(t.fm.id), finished: t.fm.finished })), now.getTime(), busy), budget, total); // 0793
     const standing = type === 'standing', weeks = standing && shippedByWeek(own, now);
     return { id, title, type, status, goal, done_when, created, ...measureView(at, id, measure, standing), ...(standing ? { shipped_this_week: weeks.current.length, shipped_last_week: weeks.last.length } : {}), settings, owner, budget, tickets: Object.fromEntries(STATUSES.map(s => [s, of(s).map(t => (s === 'done' ? { id: padId(t.fm.id), finished: text(t.fm.finished) || null } : padId(t.fm.id)))])) };
   });
 }
 
 // 0795: an owner's round that's due waits while its initiative's budget holds it.
-const heldRound = (o, b) => (o && b.held && o.due_now ? { ...o, due_now: false, waiting: `its budget holds it: ${b.why}` } : o);
+const heldRound = (o, b, total) => (o && (b.held || total) && o.due_now ? { ...o, due_now: false, waiting: [b.held ? `its budget holds it: ${b.why}` : '', total?.text].filter(Boolean).join('. ') } : o);
 
 export const shippedLine = (current, last) => `${current} shipped this week, ${last} last week`;
 

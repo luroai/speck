@@ -4,16 +4,15 @@
 // branch, so an edit nobody has committed, or one in a ticket's branch, is never taken as the user's word.
 import fs from 'node:fs';
 import path from 'node:path';
-import { SpeckError, TEMPLATES, findRepoRoot, loadConfig, parseYaml, sh } from './core.mjs';
+import { SpeckError, TEMPLATES, findRepoRoot, loadConfig } from './core.mjs';
 import { notTheUser } from './owner-ready.mjs';
+import { baseCheckout } from './initiatives.mjs';
+import { DIRECTOR_PAGE, committedPage, directorOn, directorView, money } from './director-page.mjs';
+import { projectHold, projectWeek, weekCost } from './weekly-total.mjs'; // 0809
 
 export const DIRECTOR = Object.freeze(['off', 'on']);
-export const DIRECTOR_PAGE = 'speck/director.md';
-const SECTIONS = ['Priorities', 'Never'];
-const EXPLAIN = `Whether the project has a director, on or off, to decide what reaches wider than one initiative, guided by the page you write in ${DIRECTOR_PAGE}: your priorities, what the whole project may spend in any seven days and what must never happen. Turning it on makes that page from a template when there's none. It decides nothing yet: this only sets it up. Only you can turn it on, and speck director shows the page and anything wrong with it.`;
+const EXPLAIN = `Whether the project has a director, on or off, to decide what reaches wider than one initiative, guided by the page you write in ${DIRECTOR_PAGE}: your priorities, what the whole project may spend in any seven days and what must never happen. Turning it on makes that page from a template when there's none. It decides nothing yet, but while it's on speck starts no new work once the project has cost the page's weekly_total. Only you can turn it on, and speck director shows the page and anything wrong with it.`;
 
-// Only `on` turns it on: a missing value, or one written by hand that isn't either, is off.
-export const directorOn = cfg => cfg?.director === 'on';
 const isSet = v => v !== undefined && v !== null && v !== '' && !(typeof v === 'object' && !Object.keys(v).length);
 
 // `speck config show`'s row for it, with the engineering manager's settings.
@@ -22,56 +21,12 @@ export function directorRow(cfg) {
   return { key: 'director', value, is_default: value === 'off', speck_default: 'off', explain: EXPLAIN };
 }
 
-const lf = text => text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
-// The page as last committed on the base branch, and as it is in this checkout: null where there's none.
-function committedPage(repo, cfg) {
-  const r = sh('git', ['show', `refs/heads/${cfg.base_branch}:./${DIRECTOR_PAGE}`], { cwd: repo });
-  return r.status === 0 ? lf(r.stdout) : null;
-}
-function checkoutPage(repo) {
-  try { return lf(fs.readFileSync(path.join(repo, DIRECTOR_PAGE), 'utf8')); } catch { return null; }
-}
-
-// A weekly total as written: any number above 0, or null.
-function totalOf(v) {
-  const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN;
-  return Number.isFinite(n) && n > 0 ? n : null;
-}
-
-// What a page's `text` says: { weekly_total, priorities, never, problems }, each null when it isn't there to read.
-// Comments are taken out first, as they're hidden when the page is read, and a section written twice has both parts.
-export function readPage(text) {
-  const [, head = '', body = text] = text.match(/^---\n([\s\S]*?)\n---(?:\n([\s\S]*))?$/) ?? [];
-  const found = new Map(), problems = [];
-  let current = null;
-  for (const line of body.replace(/<!--[\s\S]*?(?:-->|$)/g, '').split('\n')) {
-    const heading = line.match(/^##\s+(.+?)\s*$/)?.[1].toLowerCase();
-    if (heading) { current = heading; if (!found.has(current)) found.set(current, []); } else if (current) found.get(current).push(line);
-  }
-  const weekly_total = totalOf(parseYaml(head).weekly_total);
-  if (weekly_total === null) problems.push('weekly_total isn\'t a number above 0');
-  const [priorities, never] = SECTIONS.map(name => {
-    const lines = found.get(name.toLowerCase()), said = lines?.join('\n').trim() ?? '';
-    if (/[\p{L}\p{N}]/u.test(said)) return said;
-    problems.push(lines ? `## ${name} has nothing written in it` : `it has no ## ${name} section`);
-    return null;
-  });
-  return { weekly_total, priorities, never, problems };
-}
-
-// The project's director as it stands: { on, weekly_total, priorities, never, problems, differs }. `differs`: this
-// checkout's page isn't the one committed on the base branch.
-export function directorView(repo, cfg) {
-  const text = committedPage(repo, cfg), on = directorOn(cfg), differs = checkoutPage(repo) !== text;
-  const page = text === null ? { weekly_total: null, priorities: null, never: null, problems: [`${DIRECTOR_PAGE} isn't committed on ${cfg.base_branch}`] } : readPage(text);
-  return { on, ...page, differs };
-}
-
-// The line `speck status` opens with while the director is on and its page has a problem, or null.
-export function directorWarning(repo, cfg) {
-  if (!directorOn(cfg)) return null;
-  const { problems } = directorView(repo, cfg);
-  return problems.length ? `The director is on, but does nothing until ${DIRECTOR_PAGE} is fixed on ${cfg.base_branch}: ${problems.join('; ')}.` : null;
+// The lines `speck status` opens with while the director is on: one when its page has a problem, and one while the
+// project's weekly total holds new work (0809).
+export function directorLines(repo, cfg) {
+  if (!directorOn(cfg)) return [];
+  const { problems, weekly_total } = directorView(repo, cfg), hold = projectHold(baseCheckout(repo, cfg) ?? repo, cfg);
+  return [problems.length ? `The director is on, but does nothing${weekly_total === null ? '' : ' beyond holding the project to its weekly total'} until ${DIRECTOR_PAGE} is fixed on ${cfg.base_branch}: ${problems.join('; ')}.` : '', hold ? `${hold.text}.` : ''].filter(Boolean);
 }
 
 // For `speck config set director <value>`, before speck/config.yml is written by `write`: refuses turning it on from
@@ -96,16 +51,18 @@ export function setDirector(repo, value, write, env = process.env) {
 }
 
 const indent = text => (text === null ? '  (nothing)' : text.split('\n').map(l => (l.trim() ? `  ${l}` : '')).join('\n'));
-const money = n => `$${!Number.isInteger(n) && Number(n.toFixed(2)) === n ? n.toFixed(2) : n}`;
 
-// speck director: whether it's on, what the page says and what's wrong with it.
+// speck director: whether it's on, what the page says, what the project has cost against its total and what's wrong.
 export function cmdDirector(args) {
   if (args.length) throw new SpeckError('Usage: speck director');
   const repo = findRepoRoot(), cfg = loadConfig(repo), v = directorView(repo, cfg), odd = isSet(cfg.director) && !DIRECTOR.includes(cfg.director);
+  const at = baseCheckout(repo, cfg) ?? repo, now = Date.now(), week = projectWeek(at, cfg, now), hold = projectHold(at, cfg, now); // 0809
   console.log([
     `Director: ${v.on ? 'on' : 'off'}${odd ? ` (director in speck/config.yml is ${JSON.stringify(cfg.director)}, which is neither on nor off)` : ''}`,
     `Page: ${DIRECTOR_PAGE}, as last committed on ${cfg.base_branch}`,
     `Weekly total: ${v.weekly_total === null ? '(none)' : `${money(v.weekly_total)} for the whole project in any seven days`}`,
+    `Cost so far: ${weekCost(week)} in the last seven days${week.unknown ? ', as some of its work has a cost speck doesn\'t know' : ''}`,
+    ...(hold ? [`${hold.text}.`] : []),
     `\nPriorities:\n${indent(v.priorities)}`, `\nNever:\n${indent(v.never)}`,
     ...(v.problems.length ? [`\nWrong with the page:\n${v.problems.map(p => `  ✗ ${p}`).join('\n')}`] : []),
     ...(v.differs ? [`\n${DIRECTOR_PAGE} in this checkout differs from the one committed on ${cfg.base_branch}, and only the committed one counts.`] : []),

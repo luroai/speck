@@ -54,6 +54,9 @@ While the director is on, speck starts no new work once the project has cost its
 - Made by the owner of initiative "director" in its round of 2026-12-29 06:04 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 06:04 UTC).
 - Failing before this build: none
+- `scripts/director-page.mjs` holds the page's reading, moved unchanged out of `scripts/director.mjs`, so `scripts/weekly-total.mjs` can read it without a circle of imports.
+- A build or review round that left no usage at all counts as a cost speck doesn't know, though `speck spend` leaves it out.
+- Self-check: a build whose cost `speck spend --backfill` has found no longer counts as unknown; `speck owner budget`, a round's brief and an owner's waiting round also say when the total holds, so none of them says work can start when it can't.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
