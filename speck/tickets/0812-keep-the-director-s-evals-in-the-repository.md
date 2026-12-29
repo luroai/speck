@@ -1,7 +1,7 @@
 ---
 id: "0812"
 title: "Keep the director's evals in the repository"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T07:58:46.513Z"
+approved: "2026-12-29T08:03:00.997Z"
 
 ---
 # 0812 · Keep the director's evals in the repository
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 The director's test cases, bar and runner are in `outputs/`, which git ignores, so they exist on one machine only. Anyone moving speck to another machine loses them, and nobody else can check how the director was tested.
@@ -65,9 +66,14 @@ Worth keeping an eye on: the exam is now public, so only the instruction not to 
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 189,540
+- Elapsed since build started: 4 min
+- Changed lines: 1214 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 
 Follow-ups, none for the inbox:
