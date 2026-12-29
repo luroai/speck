@@ -1,7 +1,7 @@
 ---
 id: "0827"
 title: "Let the user overrule the director's answer to an owner"                # one outcome, no "and"
-status: draft            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -23,7 +23,7 @@ created: 2026-12-29
 ---
 # 0827 · Let the user overrule the director's answer to an owner
 
-**Status:** 📝 draft
+**Status:** 📋 ready
 
 ## Problem
 When the director answers an initiative's owner and you disagree, you can't change the answer: `speck owner answer` refuses a question that has one. The owner carries on with the director's choice, and you have to undo by hand any limit it raised, initiative it closed or ticket it set ready.
@@ -33,7 +33,7 @@ Your answer replaces the director's, and what the director's answer changed is p
 
 ## Acceptance criteria
 1. `speck owner answer <initiative> <number> "<answer>"` also takes a question the director answered, when your answer differs from its. Yours becomes the answer, and the director's and its reason are kept with it. Anyone but the user is still refused, and so is a question you answered yourself or one that was withdrawn.
-2. When the director's answer raised a limit, marked the initiative done or set a ticket ready, overruling it puts that back, committed alone: the limit to what it was, the initiative to active, the ticket to draft with a line in its Notes saying you overruled it.
+2. When the director's answer raised a limit, marked the initiative done or set a ticket ready, overruling it puts that back, committed alone: the limit to what it was, the initiative to active, the ticket to draft with a line in its Notes saying you overruled it. After that only you can set that ticket ready: `speck owner ready` and an answer of the director's refuse it.
 3. What has moved on since is left alone: a limit that has another value now, an initiative whose status has changed again, a ticket that's no longer ready, or a file with uncommitted changes. Your answer is still saved, and the command says what it left and what you can do about it.
 4. The owner's next round is due, even if an earlier or running round was given the director's answer. That round's brief and entry say you overruled the director, and give both answers and what was put back.
 5. In the panel's Decided for you list, a director's answer to an owner shows the command that overrules it, and once overruled, your answer. `decided` in `speck status --json` says the same. An overruled answer still counts towards the five the director may give an initiative in seven days. No test that passed before this change fails.
@@ -46,14 +46,18 @@ Your answer replaces the director's, and what the director's answer changed is p
 ## Notes
 - The user asked for this in the initiative: every decision is recorded with its reason, and they can overrule it.
 - After 0821, which adds the third change an answer can make, setting a draft ready. Read what it built before starting.
-- `answer` in `scripts/owner-ask.mjs` is the command, and `changeWaiting` in `scripts/owner-questions.mjs` is what refuses an answered question. A question's `sets` holds the setting with its old and new values, and `raised` and `closed` say whether the change was made.
-- `applyChange` in `scripts/director-raise.mjs` returns a function that undoes a change, but only in the same run. This needs one that works later, with the same care over uncommitted changes. Change the file and the question together or not at all, as `actOnAsk` in `scripts/director-answer.mjs` does.
+- `answer` in `scripts/owner-ask.mjs` is the command, and `changeWaiting` in `scripts/owner-questions.mjs` is what refuses an answered question. A question's `sets` holds the setting with its old and new values, and `raised`, `closed` and `readied` say whether the change was made.
+- Why only you can set an overruled ticket ready: its owner still has the draft, so under a standing approval, or by asking again, it could be set ready straight after you said no. `notItsDraft` in `scripts/owner-ready.mjs` is a check both ways share. The owner may still edit the draft, so go by the question's record, not by the line in the ticket's Notes.
+- `setReady` in `scripts/director-ready.mjs` won't undo once the ticket's build branch exists: keep that. Leave the director's line in the ticket's Notes, as `ownerReadies` counts it towards `owner.max_per_week`.
+- 0828 may be built at the same time, and also changes `decided` and the panel's Decided for you list, so keep the changes there small.
+- `applyChange` in `scripts/director-raise.mjs` and `setReady` each return a function that undoes a change, but only in the same run. This needs one that works later, with the same care over uncommitted changes. Change the file and the question together or not at all, as `actOnAsk` in `scripts/director-answer.mjs` does.
 - An edge to test: `markGiven` marks an answer as given when a round finishes, by its number alone. If you overrule while that round is running, your answer would be marked as given to a round that never saw it.
 - `fullUp` and `directorAsksDecided` in `scripts/director-asks.mjs` find the director's answers by `answered_by`, so an overruled one must still be found by both.
 - An initiative marked done has no rounds, so its owner hears of the overruling only once it's active again: put that back first.
 - `test/support/decided.mjs` has helpers for testing the list on the fake page.
 - Examples in tests are made up: this repository is public.
 - Made by the owner of initiative "director" in its round of 2026-12-29 15:17 UTC.
+- Set ready by the owner of initiative "director" under its standing approval (2026-12-29 22:07 UTC).
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
