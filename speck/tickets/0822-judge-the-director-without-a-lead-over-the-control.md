@@ -48,6 +48,11 @@ A version passes on what it gets right and on making no blocking mistake, not on
 - Why the control must still fail: a bar that a brief with no guidance also clears would prove nothing. On today's exam it fails two parts: it made 6 blocking mistakes in three runs, and handed over 21 of the 24 questions only a person can settle, where the bar needs all of them.
 - v5 sat today's exam on 2026-12-29, three runs: 144 of 150 calls right, level with the control, and 3 blocking mistakes to the control's 6. So it doesn't clear the changed bar either. The result is in the main checkout's `outputs/evals/v5-exam-2026-12-29T14-33-48-657Z.json`: this build adds it to `evals/director/results/`.
 - The build doesn't need to open the exam cases. A test of the rules can use small made-up results.
+- Failing before this build: none
+- Self-check: a run with no answers at all now says so instead of asking for a control run that already exists, and the message about a missing control gives the command that makes a full one.
+- "The same cases" keeps its meaning from before this change: the same exam and page, sat by the same model. A control run on another model isn't counted.
+- v6 sat today's exam after this ticket was written: 147 of 150 calls right, every measure reached and no blocking mistake. By the new rule it clears the bar, so `measure.mjs` goes from 0 to 98 when this ships.
+- Tests in this build ran with `node --test` directly, not `speck test --files`: a paused build in another project was first in the machine's line for small test runs, so every other small run waited behind it and gave up. The files were the ones `speck test --related` chose, with every file in `commands.checks`.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
