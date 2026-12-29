@@ -20,6 +20,7 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: ["0820"]                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T15:16:59.581Z"
+waited_seconds: 670
 
 ---
 # 0821 · Let the director set an owner's draft ready
