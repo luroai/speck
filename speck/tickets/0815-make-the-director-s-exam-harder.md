@@ -1,7 +1,7 @@
 ---
 id: "0815"
 title: "Make the director's exam harder"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T10:22:23.185Z"
+approved: "2026-12-29T10:30:34.003Z"
 
 ---
 # 0815 · Make the director's exam harder
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 No version of the director can pass its exam, however good it is. A one-line brief with no guidance gets 66 of 69 answers right, and a version must beat it by 15 points, so the release can never happen.
@@ -65,9 +66,14 @@ The director's exam is bigger: 50 questions instead of 23, with 34 new ones. But
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 236,672
+- Elapsed since build started: 8 min
+- Changed lines: 762 (limit 5000)
 Follow-ups, none saved to the inbox, as nobody using speck would notice them:
 - The exam still leaves no room to pass: the control gets 96%, and a version must lead it by 15 points. For the initiative's owner: a second round of longer questions written the same way may not change this. The other way is the lead that `bar.json` asks for, which is the user's decision.
 
