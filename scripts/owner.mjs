@@ -11,6 +11,7 @@ import { sharedCacheDir } from './turns.mjs';
 import { pidAlive } from './run-switch.mjs';
 import { everyMs, ownerOf } from './initiative-settings.mjs';
 import { heldBack, nextAllowed } from './owner-hours.mjs'; // 0796
+import { newAnswers } from './owner-questions.mjs'; // 0810
 
 export const TOKEN_ENV = 'SPECK_OWNER_ROUND';
 export const RESULTS = Object.freeze(['ok', 'failed', 'timeout', 'limit']);
@@ -169,17 +170,20 @@ export function noteRound(repo, token, note) { return updateRound(repo, token, r
 // run; one stopped by a usage limit is tried again once the limit has reset, whatever else is due.
 // 0796: a round that's due waits while its hours, days or owner.when_idle hold it back (`busy` the ids of the tickets
 // being built or reviewed), and `at` is the time they next allow.
-export function ownerDue(it, rounds, shipped, now = Date.now(), busy = []) {
-  const d = dueBy(it, rounds, shipped, now), owner = it.owner ?? ownerOf({});
+// 0810: `answers` is when you gave each answer no finished round has been given (ms, newAnswers). One given since the last
+// round started makes the next due, whatever its settings. One that round had, and didn't finish with, waits for the next
+// round due anyway, so a round that keeps failing isn't started over and over.
+export function ownerDue(it, rounds, shipped, now = Date.now(), busy = [], answers = []) {
+  const d = dueBy(it, rounds, shipped, now, answers), owner = it.owner ?? ownerOf({});
   if (!d.due) return d.at === null ? d : { ...d, at: nextAllowed(owner, d.at) ?? d.at };
   const held = heldBack(owner, now, busy);
   return held ? { ...d, due: false, at: held.at, waiting: held.waiting } : d;
 }
-function dueBy(it, rounds, shipped, now) {
+function dueBy(it, rounds, shipped, now, answers) {
   const owner = it.owner ?? ownerOf({}), every = everyMs(owner.every), none = { due: false, at: null, after_ship: false, waiting: null };
   if (!owner.agent || it.status !== 'active') return none;
-  if (!owner.after_ship && every === null) return { ...none, waiting: 'neither owner.after_ship nor owner.every is set, so it runs only when you start a round' };
-  const last = rounds[0];
+  const last = rounds[0], answered = answers.some(ms => !last || ms >= Date.parse(last.started));
+  if (!owner.after_ship && every === null && !answered && !(answers.length && last?.result === 'limit')) return { ...none, waiting: `neither owner.after_ship nor owner.every is set, so it runs only when you start a round${answers.length ? ', which will be given your answer' : ''}` };
   if (!last) return { due: true, at: now, after_ship: owner.after_ship, waiting: null };
   if (last.result === 'limit') {
     const retry = Date.parse(last.retry_at);
@@ -188,7 +192,7 @@ function dueBy(it, rounds, shipped, now) {
   }
   const since = Date.parse(last.started), at = every === null ? null : since + every;
   const shippedSince = owner.after_ship && shipped.some(t => Date.parse(t.finished) > since);
-  return { due: shippedSince || (at !== null && at <= now), at, after_ship: owner.after_ship, waiting: null };
+  return { due: answered || shippedSince || (at !== null && at <= now), at, after_ship: owner.after_ship, waiting: null };
 }
 
 // The tickets of initiative `id` among `tickets` (`speck status --json`'s) that have shipped: { id, finished }.
@@ -204,7 +208,7 @@ const utc = ms => `${new Date(ms).toISOString().slice(0, 16).replace('T', ' ')} 
 export function ownerView(repo, it, shipped, now = Date.now(), busy = []) {
   const owner = it.owner ?? ownerOf({});
   if (!owner.agent) return null;
-  const rounds = readRounds(repo, it.id), r = runningRound(repo), last = rounds[0] ?? null, d = ownerDue(it, rounds, shipped, now, busy);
+  const rounds = readRounds(repo, it.id), r = runningRound(repo), last = rounds[0] ?? null, d = ownerDue(it, rounds, shipped, now, busy, newAnswers(repo, it.id));
   const running = !!r && r.initiative === it.id;
   let waiting = d.waiting;
   if (!running && d.due && r) waiting = `the round of initiative "${r.initiative}" is running, and one runs at a time`;

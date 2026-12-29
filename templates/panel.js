@@ -1503,8 +1503,9 @@ function render() {
     { own: t => { const { counter, ship_counter, ...own } = ownData(t); return own; }, derived: t => [t.counter], update: queueUpdate });
   const rowOf = new Map(listed.map((t, i) => [t, rows[i]]));
   const bare = bareMainOf(state); // 0749: a main checkout that isn't a work tree, first under Needs you
-  const extra = key => [...(bare && key === 'needs' ? [bareMainRow(bare)] : []), ...(failing && key === (failing.fixing ? 'building' : 'needs') ? [fullSuiteRow(failing)] : [])]; // 0658: under Building while its fix ticket is on its way
-  const busy = m.queue.length || failing || bare, streams = streamTable(m); // 0784
+  const asked = ownerQuestionRows(state); // 0810: then what initiatives' owners ask you
+  const extra = key => [...(bare && key === 'needs' ? [bareMainRow(bare)] : []), ...(key === 'needs' ? asked : []), ...(failing && key === (failing.fixing ? 'building' : 'needs') ? [fullSuiteRow(failing)] : [])]; // 0658: under Building while its fix ticket is on its way
+  const busy = m.queue.length || failing || bare || asked.length, streams = streamTable(m); // 0784
   fill('queue', [...(streams ? [streams, ...(busy ? [] : [idleLane(m)])] : []), ...BUILD_GROUPS.flatMap(([key, label]) => { const rs = [...extra(key), ...groups.get(key).map(t => rowOf.get(t))]; return rs.length ? [groupHead(key, label, rs.length), ...rs] : []; })], busy || streams ? '' : idleLane(m));
   if (busy) idleClock(null, null);
   startCounters([...listed.flatMap((t, i) => (t.counter !== null && t.held_at === null && rowTimeOf(rows[i]) ? [[rowTimeOf(rows[i]), t.since, !!t.paused, true]] : [])), ...liveCounters()]); // 0584: and the full view's

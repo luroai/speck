@@ -12,6 +12,7 @@ import { countOf, ownerOf, settingValue } from './initiative-settings.mjs';
 import { inAnyRound, ownerTickets, thisRound } from './owner.mjs';
 import { budgetText, budgetTickets, budgetView, clearsText } from './budget.mjs'; // 0795
 import { projectHold } from './weekly-total.mjs'; // 0809
+import { ownerQuestion } from './owner-ask.mjs'; // 0810
 
 
 const WEEK_MS = 7 * 864e5;
@@ -104,10 +105,11 @@ export function ownerBudget(repo, id, { env = process.env, now = Date.now() } = 
   console.log(`${budgetText(want, budgetView(repo, cfg, it, budgetTickets(repo, cfg), now), now)}${total ? `\n${total.text}.` : ''}`);
 }
 
-const OWNER_USAGE = 'Usage: speck owner ready <ticket>   (in an owner\'s round, under its initiative\'s standing approval), or speck owner budget [<initiative>]';
+const OWNER_USAGE = 'Usage: speck owner ready <ticket>   (in an owner\'s round, under its initiative\'s standing approval), or speck owner budget [<initiative>], or speck owner answer <initiative> <number> "<answer>", or, in an owner\'s round, speck owner ask "<question>" … or speck owner withdraw <number>';
 // speck owner <sub> …
 export function cmdOwner(args) {
   const [sub, id, ...rest] = args;
+  if (['ask', 'withdraw', 'answer'].includes(sub)) return ownerQuestion(findRepoRoot(), sub, args.slice(1)); // 0810
   if (sub === 'budget' && !rest.length) return ownerBudget(findRepoRoot(), id);
   if (sub !== 'ready' || rest.length) throw new SpeckError(OWNER_USAGE);
   return ownerReady(findRepoRoot(), id);

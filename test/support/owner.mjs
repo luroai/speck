@@ -16,7 +16,7 @@ const CLI = path.resolve(import.meta.dirname, '..', '..', 'scripts', 'speck.mjs'
 export const owned = (o = {}, body = undefined) => initiative({ owner: `\n${Object.entries({ agent: 'claude', model: 'opus', ...o }).map(([k, v]) => `  ${k}: ${v}`).join('\n')}` }, body);
 
 // A folder with a stand-in `claude` that does what OWNER_MODE says: ok (makes a ticket and an idea note, leaves its
-// note and reports a cost), triage (drops the note OWNER_DROP and tickets OWNER_SOURCE, 0796), fail (exits 3), sleep (runs past any time limit) or limit (refused for the usage limit).
+// note and reports a cost), triage (drops the note OWNER_DROP and tickets OWNER_SOURCE, 0796), fail (exits 3), sleep (runs past any time limit), limit (refused for the usage limit) or does (the speck commands in OWNER_DOES, one that starts with user as you would run it, 0810).
 // Made afresh for each round, as a test's temporary folders are removed once it ends, and a round must never find the
 // real claude instead.
 export function fakeOwner() {
@@ -33,6 +33,7 @@ else if (mode === 'triage') { // 0796: drops one inbox note and tickets another,
   speck('new', 'From a note', '--source=' + process.env.OWNER_SOURCE, '--initiative=alpha');
   speck('initiative', 'note', 'alpha', '--read=the inbox', '--decided=dropped one, ticketed one');
 }
+else if (mode === 'does') { for (const [first, ...rest] of JSON.parse(process.env.OWNER_DOES)) { if (first !== 'user') { speck(first, ...rest); continue; } const token = process.env.SPECK_OWNER_ROUND; delete process.env.SPECK_OWNER_ROUND; speck(...rest); process.env.SPECK_OWNER_ROUND = token; } process.exit(Number(process.env.OWNER_EXIT || 0)); } // 0810: runs these speck commands, then ends with that exit code
 else if (mode === 'limit') { console.log(JSON.stringify({ type: 'rate_limit_event', rate_limit_info: { status: 'rejected', resetsAt: 4070908800 } })); process.exit(1); }
 else {
   speck('new', 'Next step', '--initiative=alpha');

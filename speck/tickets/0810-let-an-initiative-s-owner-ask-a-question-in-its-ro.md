@@ -55,6 +55,7 @@ An owner can ask you a question, and its next round starts with your answer.
 - Made by the owner of initiative "director" in its round of 2026-12-29 07:25 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 07:25 UTC).
 - Failing before this build: none
+- Self-check: a question record with parts missing no longer stops `speck status`, and an open panel now hears of a question asked or answered without waiting for its next check.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
