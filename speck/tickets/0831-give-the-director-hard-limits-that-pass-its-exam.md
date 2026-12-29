@@ -1,7 +1,7 @@
 ---
 id: "0831"
 title: "Give the director hard limits that pass its exam"                # one outcome, no "and"
-status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -19,11 +19,12 @@ reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low 
 source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-29
+started: "2026-12-29T19:20:19.386Z"
 
 ---
 # 0831 · Give the director hard limits that pass its exam
 
-**Status:** 📋 ready
+**Status:** 🔨 building
 
 ## Problem
 The director still works from rules nobody has examined. v6 passed the exam without the director's hard limits, and v8, which is v6 with them added, fell one answer short in practice. Most of its new mistakes came from one limit, "loosens a check so that the project's own work passes it": it refused sensible corrections to a check, or handed them to the user.
