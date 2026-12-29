@@ -1,0 +1,69 @@
+---
+id: "0830"
+title: "Let the director ship a ticket whose criteria changed"                # one outcome, no "and"
+status: draft            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
+size: M                  # S | M  (L is never ready; split it)
+risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
+kind: code               # code | task (what the build does: changes the project's code, or does a task and leaves its result in outputs/)
+type: ""                 # blank | bug (a ticket that fixes a defect) | fix (fixes a broken base branch, at priority 0)
+level: ""                # blank: no level, so the settings decide. Otherwise one of the levels in speck/config.yml, such as quick, balanced or deep
+stream: ""               # blank: no work stream. Otherwise the id of one listed under streams: in speck/config.yml
+initiative: director           # blank: no initiative. Otherwise the id of an active one in speck/initiatives/
+builder: ""              # blank: the builder your settings give when the build starts
+builder_model: ""        # blank: your settings' builder_model, given only to the builder they name
+builder_effort: ""       # blank: your settings' builder_effort. Otherwise low | medium | high | xhigh | max
+reviewer: ""             # blank: the reviewer your settings give when each review round starts
+reviewer_model: ""       # blank: your settings' reviewer_model (blank there too: the reviewer's default)
+reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low | medium | high | xhigh | max
+source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
+after: []                # ticket ids that must be done first
+created: 2026-12-29
+
+---
+# 0830 · Let the director ship a ticket whose criteria changed
+
+**Status:** 📝 draft
+
+## Problem
+When a build changes its ticket's acceptance criteria, the approved ticket waits for you to ship it, even with the director on. The work that comes after it waits too.
+
+## Outcome
+With the director on, an approved ticket held back only because its criteria changed ships by itself once the director and a second agent of another make both agree to it.
+
+## Acceptance criteria
+1. While the director acts, an approved ticket that would ship by itself if its criteria hadn't changed first gets one run of a second agent, on another make than the director's. Its brief gives the criteria as set ready and as they are now, the ticket, its latest review and your page, and tells it to argue against shipping: to look for anything the new criteria ask less of, or no longer check. It ends with `speck director let-ship <id> --why="<why>"` or `speck director hand-over <id> --why="<why>"`.
+2. If the second agent lets it ship, the director gets one run with the same facts and that agent's reason, and ends with one of the same two commands. Only when both let it ship does the change of criteria stop holding the ticket, and `speck run`'s ship queue ships it. If either hands it over, ends without a command or can't start, or no agent of another make is set up on this machine, it waits for you as today, and `speck status` and the panel give the reason.
+3. What both agreed to is those criteria only: if the criteria change again, the ticket is held again and both are asked again. Everything else that stops a ticket shipping by itself still does, `auto_ship`, `auto_ship_risk` and a change to the director's own page included. The code refuses `let-ship`, changing nothing, from anything but the run started for that ticket, and when the ticket is no longer approved or its criteria aren't the ones the run was given.
+4. Each ticket let through is in `decided` in `speck status --json` and the panel's Decided for you list once, as the director's, with both reasons and marked as having changed criteria. The review pack still shows what changed, and says who let it ship. The ticket's Notes have a line for each agent's answer.
+5. The `speck-director` skill says how to decide this and what the second agent does, and the brief describes the two commands and when such a ticket ships by itself. With the director off, nothing changes. No test that passed before this change fails.
+
+## Out of scope
+- An approved ticket held for any other reason, such as a check in the app, being a task, or a risk `auto_ship_risk` leaves out: those stay yours.
+- A second agent for the director's other decisions, such as an answer to a build's question that loosens a check: a later ticket.
+- Tickets that ship by themselves today after a recorded decision, with `watch: decide` (0802): they get no run.
+
+## Notes
+- The user asked for this in the initiative: the director decides whether something goes live, and when a decision loosens how the agents' own work is judged, a second agent of another make argues against it first, and the stricter answer stands. A ticket's criteria are how its work is judged, so every change to them gets the second agent, and nobody has to decide first whether it's a loosening.
+- It needs nothing from 0821, 0827, 0828 or 0829, so it waits for none of them. 0821 and 0828 also change the director's skill and scripts, in other parts: whichever ships second merges the first.
+- `autoShipWhyNot` in `scripts/ship.mjs` lists what holds a ticket, and its `criteria` argument is this hold: a run is due when that's the only reason. `criteriaHeld` and `criteriaDecided` in `scripts/criteria-changed.mjs` decide it, while `statusData` in `scripts/speck.mjs` and `scripts/pack.mjs` work it out for themselves, so change them together. `scripts/ship.mjs` is at its limit of 600 lines.
+- Tie the agreement to the text of the criteria, not to a commit: merging the base branch in before the ship mustn't undo it. `criteriaChange` already compares text.
+- A line in the Notes can't be what lets a ticket ship, as a build writes its own ticket's Notes. Keep the agreement in the main checkout's run records, written by the two commands.
+- `receiptWhyNot` and the ship queue's check for anything new since its last try (`foremanOnly`) look at the branch's commits: check that the two Notes lines upset neither.
+- Another make: the director runs on `foremanAgentOf`'s agent. Use the `reviewer` setting's agent when it's another make, and otherwise `codex` or `claude`, whichever the director isn't. The same company's models through another tool aren't another make.
+- `directorQueue` in `scripts/director-run.mjs` starts one run at a time, for a blocked question or an owner's. These come after both. Its state names a run by the ticket's id, so these need a name of their own, as one ticket can have a question and later this.
+- The idea note `speck/ideas/2026-12-29-let-the-director-s-answer-cover-a-criteria-change.md` asks whether the director's answer to a build's question should be enough to ship changed criteria. This ticket says no: these two runs decide it.
+- Examples in tests are made up: this repository is public.
+- Made by the owner of initiative "director" in its round of 2026-12-29 19:00 UTC.
+
+## In plain words
+<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+
+## Blocked question
+<!-- Filled in by speck only when status is blocked. -->
+
+## Review log
+<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+
+## Delivery log
+<!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
