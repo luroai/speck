@@ -1,7 +1,7 @@
 ---
 id: "0830"
 title: "Let the director ship a ticket whose criteria changed"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: []                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T20:09:40.078Z"
 waited_seconds: 2407
+approved: "2026-12-29T21:41:53.443Z"
 
 ---
 # 0830 · Let the director ship a ticket whose criteria changed
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 When a build changes its ticket's acceptance criteria, the approved ticket waits for you to ship it, even with the director on. The work that comes after it waits too.
@@ -74,9 +75,15 @@ Worth knowing: you need two agents from different companies set up on this machi
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): changes requested: F1 makeOf() treats a custom provider's user-chosen name as its model's make when the model and host are unrecognised.
+Round 2 (codex): approve.
 
 ## Delivery log
+- Review rounds: 2
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 607,725
+- Elapsed since build started: 92 min
+- Changed lines: 403 (limit 5000)
 Follow-ups, none saved to the inbox:
 - `speck test --related` chose 646 test files here and couldn't finish within the shell's 10-minute limit, so the rest were run in parts with `speck test --files`. Close to speck/ideas/2026-10-15-let-a-build-s-full-suite-run-past-ten-minutes.md, which was dropped.
 - Known limit: a ticket left with the user because no agent of another make was set up isn't asked about again when one is set up later, unless its criteria change. It still ships from its review pack.
