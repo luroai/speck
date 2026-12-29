@@ -12,7 +12,7 @@ The director initiative tells its owner to train the director: make the practice
 ## Why
 The release waits for a version of the instructions that has passed, and no round can produce one. The building can carry on meanwhile, but the initiative can't finish by itself.
 
-The score so far doesn't show that the instructions work. The one-line control got exactly the same totals on the exam as v1, so the cases give their answers away, and both would count as passing. The latest reading, 94.4, shouldn't be taken as progress until harder cases separate the two.
+The score so far doesn't show that the instructions work. The one-line control got exactly the same totals on the exam as v1, so the cases give their answers away. The measure now reads 0 until a version is clearly ahead of the control, so it stays at 0, however much is built, until the training is done.
 
 ## Notes
 - What a round may use is set in `ownerArgv` in `scripts/owner-round.mjs`.
