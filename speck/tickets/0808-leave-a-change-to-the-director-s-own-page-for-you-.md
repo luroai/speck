@@ -1,7 +1,7 @@
 ---
 id: "0808"
 title: "Leave a change to the director's own page for you to ship"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -22,11 +22,12 @@ created: 2026-12-29
 started: "2026-12-29T05:46:12.947Z"
 blocked_at: ""
 waited_seconds: 11604
+approved: "2026-12-29T09:47:51.237Z"
 
 ---
 # 0808 · Leave a change to the director's own page for you to ship
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 The director's weekly total and what must never happen are the user's to set. But a build can edit any file in its branch, so with `auto_ship` on, a ticket could raise the total or turn the director on, and ship, without the user seeing it.
@@ -70,9 +71,14 @@ Changes what you'd notice: yes
 Clear winner: yes
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 146,510
+- Elapsed since build started: 242 min
+- Changed lines: 84 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 
 Follow-ups:
