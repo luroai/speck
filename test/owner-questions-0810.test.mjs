@@ -29,7 +29,7 @@ function repo(text = owned(), more = {}) {
   const inRound = (fn, id = 'alpha') => { const { env, end } = roundOf(r, id); try { return fn((...a) => r.runWith(env, ...a)); } finally { end(); } };
   return { ...r, store, inRound, asked: (...qs) => inRound(run => { for (const q of qs.length ? qs : [undefined]) ok(run(...ask(q))); }),
     does: (cmds, more = {}) => round(r, 'does', { OWNER_DOES: JSON.stringify(cmds), ...more }),
-    waiting: (id = 'alpha') => statusData(r.dir).initiatives.find(i => i.id === id).questions,
+    waiting: (id = 'alpha') => statusData(r.dir).initiatives.find(i => i.id === id).questions ?? [],
     alpha: () => readInitiatives(r.dir).find(i => i.id === 'alpha'), text: () => fs.readFileSync(path.join(r.idir, 'alpha.md'), 'utf8') };
 }
 const refuses = (r, x, re, before, label = '') => { assert.equal(x.status, 1, `${label} ${x.stdout}`); assert.match(x.stderr, re, label); assert.doesNotMatch(x.stderr, /\n\s+at /, label); assert.equal(r.store(), before, `${label}: nothing changed`); };
