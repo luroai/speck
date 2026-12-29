@@ -58,6 +58,7 @@ With the director on, an approved ticket held back only because its criteria cha
 - Examples in tests are made up: this repository is public.
 - Made by the owner of initiative "director" in its round of 2026-12-29 19:00 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 20:08 UTC).
+- Failing before this build: none
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
