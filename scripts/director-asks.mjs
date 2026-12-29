@@ -41,9 +41,10 @@ export function withDirector(repo, cfg, runs, it, asked) {
 }
 
 // The entries `decided` in `speck status --json` gets for its answers to the questions of `initiatives` in the seven days
-// before `now`. 0816: `sets` is the limit its recommended option raises, `made` when the answer raised it.
+// before `now`. 0816: `sets` is the limit its recommended option raises, `made` when the answer raised it. 0820: or the initiative's
+// status, `made` when the answer marked it done, whatever the status of `initiatives` now.
 export function directorAsksDecided(repo, initiatives, now = Date.now()) {
   return initiatives.flatMap(it => byDirector(allQuestions(repo, it.id), now).map(q => ({ id: askRef({ initiative: it.id, number: q.number }), title: it.title, option: q.answer, at: q.answered_at, criteria_changed: false, by: 'director',
     initiative: it.id, number: q.number, question: q.question, why: q.answer_why ?? '', other_options: askOptions(q).filter(o => o !== q.answer),
-    ...(q.sets ? { sets: { ...q.sets, made: q.raised === true } } : {}) })));
+    ...(q.sets ? { sets: { ...q.sets, made: q.raised === true || q.closed === true } } : {}) })));
 }

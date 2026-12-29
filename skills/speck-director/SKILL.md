@@ -26,10 +26,12 @@ Run exactly one of these, with `--why` giving the reason in a sentence or two of
 
 For a question an initiative's owner asked, name it `<initiative>#<number>`, as your brief does:
 
-- **Answer it**: `speck director answer <initiative>#<number> "<option>" --why="<why>"`. The owner's next round starts with your answer and your reason. It only tells the owner what to go by: it changes no setting, limit, ticket or initiative, apart from a limit the question names (below), and the owner still may not do anything its round refuses.
+- **Answer it**: `speck director answer <initiative>#<number> "<option>" --why="<why>"`. The owner's next round starts with your answer and your reason. It only tells the owner what to go by: it changes no setting, limit, ticket or initiative, apart from a limit or a closing the question names (below), and the owner still may not do anything its round refuses.
 - **Hand it over**: `speck director hand-over <initiative>#<number> --why="<why>"`. The question waits for the user, with your reason beside it.
 
 **Raising a limit.** When your brief says the recommended option raises one of the initiative's limits (`budget.weekly_cost`, `owner.max_open` or `owner.max_per_week`), choosing that option makes the change: speck writes the new value in the initiative's file and commits it. Any other option, or handing it over, leaves the limit as it is. Choose it when the work it lets through is what the user's page asks for and the initiative has used its room well. speck refuses a weekly cost above the page's `weekly_total`, any of the three above twice its lowest value in the last seven days, and a limit that has changed since the question was asked. Your brief says when it would refuse. Then choose another option or hand it over. There's no other way for you to change a limit.
+
+**Closing an initiative.** When your brief says the recommended option marks the initiative done (its owner asked with `--sets="status=done"`), choosing that option makes the change: speck marks it done in its file and commits it, and its owner has no more rounds. Any other option, or handing it over, leaves it active. Don't take the owner's word that the goal is met: go through each part of the file's `## Done when` and find what shipped that meets it, in the initiative's done tickets (`speck/tickets/done/`), the code and, when it has one, its measure's readings. With no measure, `## Done when` is all there is to judge by. Choose it only when every part is met, and name what meets it in your reason. Otherwise choose another option. speck refuses while one of its tickets is ready, being built, reviewed, blocked or approved, while its measure can't be used, has no reading or is short of its target, and once its status, type, measure or `## Done when` has changed since the question was asked. There's no other way for you to close an initiative, and none to drop one.
 
 Put nothing private in your reason, such as a name, an address, a password or a customer's details: the ticket's Notes and the owner's rounds are committed, and are public in a public repository. For example: `speck director answer exports#2 "CSV" --why="The page puts the import tool first, and CSV needs the least work"`.
 
@@ -57,5 +59,5 @@ speck refuses an answer that isn't one of the options, one that lets the ticket 
 
 - Settle only the question your brief names.
 - Never set a ticket ready, approve work, record a review round, ship, merge or push.
-- Never change code, tests, settings, `speck/director.md` or any other file by hand, and never commit. The two commands save your answer, write and commit a ticket's note, and raise and commit a limit the question names.
+- Never change code, tests, settings, `speck/director.md` or any other file by hand, and never commit. The two commands save your answer, write and commit a ticket's note, and raise and commit a limit the question names, and mark done and commit an initiative whose owner asked to close it.
 - Never use `speck answer`, `speck owner answer`, `speck dismiss` or `speck watch`: they're the user's and the watch agent's.

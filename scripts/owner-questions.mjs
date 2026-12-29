@@ -17,6 +17,7 @@ const fileOf = (repo, id) => path.join(sharedCacheDir(repo, 'owners'), `${id}.qu
 // answered_at and, once a finished round was given it, given_at) or withdrawn (with withdrawn_round). 0811: one the
 // project's director answered has answered_by 'director' and answer_why, its reason. 0816: one whose recommended option
 // raises a limit has sets, { setting, from, to }, sets_commit, the base branch's commit when it was asked, and raised: true once the director's answer has raised it.
+// 0820: one whose recommended option marks the initiative done has sets from active to done, and closed: true once it has.
 function readAll(repo, id) {
   const file = fileOf(repo, id);
   let text;
@@ -64,9 +65,11 @@ export function changeWaiting(all, id, number, to) {
 const byDirector = q => q.answered_by === 'director'; // 0811
 // 0816: the change a question names, in words, and what's said of it beside the recommended option, or ''.
 export const setsText = s => `${s.setting} from ${s.from} to ${s.to}`;
-export const setsSays = q => (q.sets ? `raises ${setsText(q.sets)} when the director chooses it` : '');
+export const closes = q => q.sets?.setting === 'status'; // 0820: marks the initiative done, rather than raising a limit
+export const setsSays = q => (q.sets ? `${closes(q) ? 'marks the initiative done' : `raises ${setsText(q.sets)}`} when the director chooses it` : '');
 const recommended = q => `${q.recommendation}${q.sets ? ` (${setsSays(q)})` : ''}`;
-const raisedSays = q => (q.raised === true && q.sets ? ` ${q.sets.setting} is now ${q.sets.to}, raised from ${q.sets.from}.` : '');
+// 0820: only an active initiative has rounds, so one told of a closing has been made active again.
+const raisedSays = q => (q.closed === true ? ' That marked the initiative done, and it has been made active again since, so it isn\'t finished.' : q.raised === true && q.sets ? ` ${q.sets.setting} is now ${q.sets.to}, raised from ${q.sets.from}.` : '');
 
 // Initiative `it`'s ({ id, title }) waiting questions, as `speck status --json` gives them, oldest first.
 export const waitingQuestions = (repo, it) => readShown(repo, it.id).filter(q => q.state === 'waiting').map(q => ({

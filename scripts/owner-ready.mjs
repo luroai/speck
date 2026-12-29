@@ -2,7 +2,8 @@
 // in its round, with `speck owner ready <ticket>`: the user saying yes beforehand to whatever the owner writes for that
 // one initiative, of any kind and risk, within the limits owner.max_open and owner.max_per_week. Each ticket set ready
 // this way says so in its Notes, and is listed in what speck decided for you. Only the user turns it on or widens it,
-// apart from a limit the project's director raises by answering an owner's question (0816, director-raise.mjs).
+// apart from a limit the project's director raises by answering an owner's question (0816, director-raise.mjs). 0820: only the user marks an initiative done or drops it too, apart from
+// the director's answer to an owner that asks to close its own (director-close.mjs).
 import fs from 'node:fs';
 import path from 'node:path';
 import { SpeckError, findRepoRoot, findTicket, listTickets, loadConfig, padId, posix, sh, writeField } from './core.mjs';
@@ -42,10 +43,11 @@ export const notTheUser = env => (inAnyRound(env) ? 'an initiative\'s owner in i
 
 // Refuses, from anyone but the user, a change to initiative frontmatter `was` that turns its standing approval on or
 // widens its limits: owner.ready on, a limit raised or cleared, its budget's included (0816), and, while it's on, giving it an owner or making the
-// initiative active again, which let its owner set tickets ready once more.
+// initiative active again, which let its owner set tickets ready once more. 0820: and one that ends the initiative.
 export function checkWidening(was, key, value, env = process.env) {
   const who = notTheUser(env);
   if (!who) return;
+  if (key === 'status' && value !== 'active') throw new SpeckError(`Only you can mark an initiative done or drop it, and this is ${who}, so nothing changed.`); // 0820
   const owner = ownerOf(was);
   let widens = false;
   if (key === 'owner.ready') widens = value === 'on' && !owner.ready;
