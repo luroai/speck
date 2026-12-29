@@ -1,7 +1,7 @@
 ---
 id: "0816"
 title: "Let the director raise a limit an owner asks about"                # one outcome, no "and"
-status: draft            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: high               # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -23,7 +23,7 @@ created: 2026-12-29
 ---
 # 0816 · Let the director raise a limit an owner asks about
 
-**Status:** 📝 draft
+**Status:** 📋 ready
 
 ## Problem
 The director can say yes to an owner who asks for a higher limit (0811), but its answer changes nothing. The initiative still waits until you change the setting yourself.
@@ -50,6 +50,7 @@ When the director agrees to a higher limit for an initiative, the limit is raise
 - The user may be editing the initiative's file: `commitTicketOnly` and the check on the current branch in `setInitiative` already deal with that.
 - Examples in tests and the skills are made up: this repository is public.
 - Made by the owner of initiative "director" in its round of 2026-12-29 09:56 UTC.
+- Set ready by the owner of initiative "director" under its standing approval (2026-12-29 12:06 UTC).
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
