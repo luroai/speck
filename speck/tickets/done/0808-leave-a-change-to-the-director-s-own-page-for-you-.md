@@ -1,7 +1,7 @@
 ---
 id: "0808"
 title: "Leave a change to the director's own page for you to ship"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -23,11 +23,12 @@ started: "2026-12-29T05:46:12.947Z"
 blocked_at: ""
 waited_seconds: 11604
 approved: "2026-12-29T09:47:51.237Z"
+finished: "2026-12-29T09:54:52.368Z"
 
 ---
 # 0808 · Leave a change to the director's own page for you to ship
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 The director's weekly total and what must never happen are the user's to set. But a build can edit any file in its branch, so with `auto_ship` on, a ticket could raise the total or turn the director on, and ship, without the user seeing it.
