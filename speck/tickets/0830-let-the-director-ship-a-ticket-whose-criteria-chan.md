@@ -1,7 +1,7 @@
 ---
 id: "0830"
 title: "Let the director ship a ticket whose criteria changed"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -24,7 +24,7 @@ started: "2026-12-29T20:09:40.078Z"
 ---
 # 0830 · Let the director ship a ticket whose criteria changed
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 When a build changes its ticket's acceptance criteria, the approved ticket waits for you to ship it, even with the director on. The work that comes after it waits too.
@@ -60,6 +60,7 @@ With the director on, an approved ticket held back only because its criteria cha
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 20:08 UTC).
 - Failing before this build: none
 - Self-check: the queue no longer starts a run again from a board read before the last run ended, stops a run at its time limit once, and puts each agent's reason in a sentence of its own in the panel.
+- speck (2026-12-29 20:59 UTC) told you: Nothing is broken in this build. About 20 of its 49 minutes went on waiting for a turn to run its tests: it gave up twice after 8 minutes, then waited about 5 more. The second time, ticket 0813's tests and a full test run held 6 of the machine's 7 test workers. Another 10 minutes went on a run of all 646 related test files that the build's shell cut off at its time limit; run again in five parts, they all passed in about 5 minutes. 0813, which has since shipped, is meant to keep workers free for small runs like these, so that wait should be rarer. The build has now finished its work and ended, but it isn't reviewed yet: the Codex reviewer is at its usage limit until 21:38 UTC, and speck run should carry it on after that. Why: The build's log shows the two waits that gave up, the cut-off run and the later passes with their times, and its last message says the review is waiting for the Codex limit to reset.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
