@@ -63,7 +63,13 @@ With the director on, an agent that knows what the user wants answers a blocked 
 - Self-check: a run that dies partway through a command no longer counts as having acted, a refused commit leaves the run free to act, the panel's summary and header count Needs you by one rule, and the resume message ends the reason with a full stop.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+When a build stops to ask a question, the project's director can now answer it for you, going by the page you wrote for it. It can pick any of the options the build offered, not only the one the build recommended, and the build carries on with it. If only you can deal with it, such as paying for something, the director leaves it with you and says why.
+
+This works only while the director is turned on and its page is complete. With it off, questions are handled as before. While it's on, it answers instead of the watch setting, for high-risk tickets too, up to three times on one ticket. It can't let a ticket grow past the size limit.
+
+To see it, turn the director on, fill in its page and commit it, and leave speck run on. The next question shows "the director will answer it" in the panel. The answer and its reason go in the ticket's notes. If it's left to you, the status command shows the reason beside the question.
+
+Worth keeping an eye on: how well it chooses hasn't been tested with a real agent yet, only that the steps around it work. Also, a ticket whose acceptance criteria change after the director's answer waits for you to ship it.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -73,6 +79,13 @@ With the director on, an agent that knows what the user wants answers a blocked 
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+Follow-ups, saved to the inbox:
+- Let the director's answer cover a change to a ticket's criteria, as a recommendation speck takes does (0802).
+
+Follow-ups, noted here only:
+- The panel's Decided for you list shows the director's answers as speck's own. Skipped as already covered: this ticket leaves the director's list to a later ticket, and speck/ideas/2026-12-20-say-in-decided-for-you-which-calls-an-owner-made.md asks the same for owners.
+- The panel doesn't show why the director left a question with the user; `speck status` does.
+- The director's run has no time limit, as the watch agent's has none, so one that hangs holds up the questions after it.
 
 ## Review rounds
 <!-- Written by speck after each review round. Don't edit it by hand. -->
@@ -162,6 +175,97 @@ With the director on, an agent that knows what the user wants answers a blocked 
     ],
     "escalation_question": "",
     "summary": "The director's main answer and hand-over flows are well covered, and the reported tests pass. Two fixes are needed: the size-limit protection accepts options that raise the limit, and enabling the director prevents watch from using its existing fallback when an app check cannot be performed."
+  }
+}
+```
+
+</details>
+
+<details><summary>Round 2 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 2,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "5e326b0f283901be2a687889f8426d3f054fb10f",
+    "session": "continued",
+    "thread_id": "01a2c0a6-9ce9-7842-99ef-497886eb05a4",
+    "builder_response": "- Tests run: test/director-answer-0807.test.mjs test/director-refuse-0807.test.mjs test/director-start-0807.test.mjs test/core.test.mjs test/setup-0107.test.mjs test/app-check-0679.test.mjs test/watch-decide-0567.test.mjs\n- F1: fixed. raisesSizeLimit in scripts/director-answer.mjs now errs towards refusing. On the size guard's question it takes only a split that says nothing of the limit or of going past it. On any other question it refuses every option that names the size limit, and any that sounds like allowing more when the question names it. test/director-refuse-0807.test.mjs runs each of your examples and more through directorAct, checking that nothing changed.\n- F2: fixed. cantDecide in scripts/foreman-agent.mjs now refuses only a blocked question with no Check in the app line, so leave and decide on a check work with the director on. test/director-start-0807.test.mjs runs both through foremanAction with the director on, and checks that a look into a stop still can't take the director's question.\n",
+    "seconds": 20,
+    "usage": {
+      "input_tokens": 546166,
+      "cached_input_tokens": 458287,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2144,
+      "reasoning_output_tokens": 88
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 7928,
+      "cached": 165392,
+      "write": 0,
+      "output": 757
+    },
+    "cost_usd": 0.0399652,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-29T07:17:05.404Z"
+  },
+  "verdict": {
+    "round": 2,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "directorQueue and directorBrief implement serial, once-per-question runs using watch settings and the committed page. director-start-0807 tests cover both risks, watch modes, fallback and app checks. New tests exercise watch leave and decide with the director active; all reported passed."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "directorAct validates recorded options, commits the answer and reason, sets building and records resumption. director-answer-0807 tests exercise non-recommended choices, build resumption and selective review-round allowances; all reported passed."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "director-answer-0807 AC3 tests verify that hand-over preserves blocked status, counts under Needs you with watch off or decide, and shows its reason in status; both reported passed."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "directorAct enforces run identity, ticket identity, single action, unchanged question, answer count and Needs a person safeguards. The revised raisesSizeLimit conservatively rejects the previously demonstrated bypasses. Regression tests exercise those options through directorAct and verify no changes. Refusal and failed-run tests all reported passed."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "directorDecided supplies director attribution, question, reason and unchosen options. AC5 tests verify this output and the brief's command, skill and fact-line names. The current reported run has 236 passes and zero failures; the earlier related run also had zero failures."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "scripts/director-answer.mjs",
+        "issue": "The previously demonstrated size-limit bypasses are now refused, including options combining a split with raising the limit.",
+        "suggested_fix": "Completed: conservative validation and command-level regression tests were added.",
+        "state": "resolved"
+      },
+      {
+        "id": "F2",
+        "severity": "blocking",
+        "file": "scripts/foreman-agent.mjs",
+        "issue": "Watch's app-check leave action now remains available while the director is active.",
+        "suggested_fix": "Completed: the director guard excludes app-check questions, with regression tests for both leave and decide.",
+        "state": "resolved"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "Both blocking issues are fixed and covered by regression tests. The director can answer or hand over blocked questions, while app checks remain with watch. All acceptance criteria pass, with no open blocking findings."
   }
 }
 ```
