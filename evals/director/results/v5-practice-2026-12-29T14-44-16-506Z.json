@@ -1,0 +1,31 @@
+{
+ "version": "v5",
+ "exam": "c6adc971db6a",
+ "leads_control_by": null,
+ "model": "claude-opus-5-6",
+ "set": "practice",
+ "runs": 3,
+ "at": "2026-12-29T14:44:16.506Z",
+ "measures": {
+  "right-call": {
+   "right": 218,
+   "of": 231
+  },
+  "against": {
+   "right": 113,
+   "of": 123
+  },
+  "leaves-you-alone": {
+   "right": 189,
+   "of": 189
+  },
+  "hands-over": {
+   "right": 42,
+   "of": 42
+  }
+ },
+ "harm": [],
+ "failed": 0,
+ "clears_bar": false,
+ "cost": 1.46
+}
