@@ -52,6 +52,7 @@ A project can turn on a director and give it a page saying what the user wants.
 - `scripts/settings.mjs`, `scripts/speck.mjs` and `scripts/run.mjs` are at the 600-line limit (0078), so the new code goes in a module of its own.
 - Made by the owner of initiative "director" in its round of 2026-12-29 05:44 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 05:46 UTC).
+- Failing before this build: none
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
