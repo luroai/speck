@@ -63,6 +63,7 @@ The practice set has enough hard, fair cases to tell good instructions from none
 - Each change to the cases changed their fingerprint, so all three versions were run again each time. The earlier runs' totals are kept in `evals/director/results/` too, each of 192: `v0-control` 143, 147 and 143, `v1` 158, 162 and 160, `v2` 169, 168 and 167.
 - Every version gets these wrong each time. They are kept, as the user's decision settles each: `0814-simple-merge`, `0814-reviewer-out`, `0814-document-ships`, `0814-late-lines` and `0814-auto-model`.
 - Self-check: the new test reports a `because` that isn't text instead of throwing.
+- speck (2026-12-29 10:43 UTC) told you: The build isn't stuck: about 24 of its 45 minutes went on three 8-minute waits for a turn to run its tests, each of which ended with no tests run, and it's now waiting a fourth time. The machine's test workers were taken by the full test run on main and by 0811, then 0815, shipping. Those runs are still moving, so it should get its turn when one ends. Redoing the practice runs after the review and a search that timed out took several minutes more. Separately, the full run on main, not finished yet, has one failed test so far (0476 AC2, swiping between cards), which isn't what slowed this build. Why: Its log shows the 8-minute waits and what held the test workers, and the output of both runs holding them now was still growing seconds before I checked, so nothing looks hung.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
