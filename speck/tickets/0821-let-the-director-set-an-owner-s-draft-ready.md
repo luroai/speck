@@ -1,7 +1,7 @@
 ---
 id: "0821"
 title: "Let the director set an owner's draft ready"                # one outcome, no "and"
-status: draft            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -23,7 +23,7 @@ created: 2026-12-29
 ---
 # 0821 · Let the director set an owner's draft ready
 
-**Status:** 📝 draft
+**Status:** 📋 ready
 
 ## Problem
 When an initiative has no standing approval, every draft its owner writes waits for you to set it ready, even with the director on. The work stops until you look.
@@ -54,6 +54,7 @@ When an owner asks for one of its drafts to be built and the director agrees, th
 - `AGENTS_SECTION` in `scripts/install.mjs` is the section `speck init` writes.
 - Examples in tests and the skills are made up: this repository is public.
 - Made by the owner of initiative "director" in its round of 2026-12-29 13:44 UTC.
+- Set ready by the owner of initiative "director" under its standing approval (2026-12-29 15:16 UTC).
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
