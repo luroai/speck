@@ -1,7 +1,7 @@
 ---
 id: "0826"
 title: "Give the director the instructions that passed its exam"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: ["0822"]                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T18:59:49.404Z"
 approved: "2026-12-29T19:06:03.304Z"
+finished: "2026-12-29T19:18:40.670Z"
 
 ---
 # 0826 · Give the director the instructions that passed its exam
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 The sixth version of the director's instructions, v6, reached every mark in the exam. The director still works from an earlier, untested set of rules in its skill, so turning it on gives you a director nobody has examined.
