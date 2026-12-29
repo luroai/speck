@@ -44,6 +44,7 @@ The rules the director decides by are, word for word, a version that cleared the
 - Turning the director on, and the release.
 
 ## Notes
+- Failing before this build: none
 - After 0822, because until the lead over the control is dropped from the bar, `run.mjs` says no version clears it.
 - Why v8 sits the exam when v6 already has: v6 was examined without the skill's hard limits. More warnings can make a director hand over too much, and "Doesn't ask you" needs 95%, so what's released should be what was tested.
 - v6's exam totals: 147 of 150 right calls, 24 of 24 handed over when only the user can act, no blocking mistake.
