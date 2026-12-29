@@ -14,6 +14,7 @@ budget:
   hold_above: 85
 owner:
   max_open: 2
+  max_per_week: 20
 
 ---
 
