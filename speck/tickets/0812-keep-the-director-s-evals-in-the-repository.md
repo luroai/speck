@@ -1,7 +1,7 @@
 ---
 id: "0812"
 title: "Keep the director's evals in the repository"                # one outcome, no "and"
-status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -19,11 +19,12 @@ reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low 
 source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: []                # ticket ids that must be done first
 created: 2026-12-29
+started: "2026-12-29T07:58:46.513Z"
 
 ---
 # 0812 · Keep the director's evals in the repository
 
-**Status:** 📋 ready
+**Status:** 🔨 building
 
 ## Problem
 The director's test cases, bar and runner are in `outputs/`, which git ignores, so they exist on one machine only. Anyone moving speck to another machine loses them, and nobody else can check how the director was tested.
