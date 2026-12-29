@@ -6,6 +6,7 @@ import { inAnyRound, thisRound } from './owner.mjs';
 import { notTheUser } from './owner-ready.mjs';
 import { optionList } from './question-facts.mjs';
 import { changeWaiting, update, waitingQuestions } from './owner-questions.mjs';
+import { canOverrule, overrule } from './director-overrule.mjs'; // 0827
 import { withDirector } from './director-asks.mjs'; // 0811
 import { runsOf } from './spend-view.mjs';
 import { setsArg } from './director-close.mjs'; // 0816, 0820
@@ -79,11 +80,26 @@ function answer(repo, [id, number, ...rest], env, now) {
   const who = notTheUser(env), n = numberOf(number), said = oneLine(rest.join(' '));
   if (who) throw new SpeckError(`Only you can answer an owner's question, and this is ${who}, so nothing changed.`);
   if (!id || n === null || !said) throw new SpeckError(USAGE.answer);
-  const at = baseCheckout(repo, loadConfig(repo)) ?? repo, it = readInitiatives(at).find(i => i.id === id);
+  const cfg = loadConfig(repo), at = baseCheckout(repo, cfg) ?? repo, initiativeNow = () => readInitiatives(at).find(i => i.id === id);
+  let it = initiativeNow();
   if (!it) throw new SpeckError(`No initiative "${id}" in speck/initiatives/, so nothing changed. \`speck initiative list\` lists them.`);
-  const q = update(at, id, all => changeWaiting(all, id, n, x => ({ state: 'answered', answer: [x.recommendation, ...x.other_options].find(o => plain(o) === plain(said)) ?? said, answered_at: now.toISOString() })));
+  const chosen = x => [x.recommendation, ...x.other_options].find(o => plain(o) === plain(said)) ?? said, did = {}; // 0827: `did`, what overruling the director's answer did
+  let q;
+  try {
+    q = update(at, id, all => {
+      const was = all.find(x => x.number === n);
+      if (!canOverrule(was)) return changeWaiting(all, id, n, x => ({ state: 'answered', answer: chosen(x), answered_at: now.toISOString() }));
+      if (plain(chosen(was)) === plain(was.answer)) throw new SpeckError(`The director already answered question ${n} of initiative "${id}" with that, "${was.answer}", so there's nothing to overrule and nothing changed.`);
+      return overrule(at, cfg, id, was, chosen(was), now, did);
+    });
+  } catch (e) {
+    const stuck = did.undo?.();
+    throw stuck ? new SpeckError(`${e.message}\nWhat the director's answer changed was already put back, and that couldn't be undone (${stuck}). Run this again to save your answer.`) : e;
+  }
+  const o = q.overruled, over = o ? `\nThat overrules the director's answer, "${o.answer}".${o.put_back ? ` Put back, and committed: ${o.put_back}.` : o.left ? ` Not put back: ${o.left}.${did.todo && ` ${did.todo}.`}` : ''}${q.readied === true ? ` Only you can set ticket ${q.sets.ticket} ready now.` : ''}` : '';
+  it = initiativeNow(); // its closing may have been put back
   const next = it.status !== 'active' ? 'The initiative isn\'t active, so no round starts until it is' : !it.owner?.agent ? 'The initiative has no owner now, so no round starts until it has one' : 'Its owner\'s next round is due, and starts with your answer';
-  console.log(`Answered question ${n} of initiative "${id}": ${q.answer}\n${next}. The round's entry in speck/initiatives/${id}.md, which is committed, will say your answer. If it goes with an option that changes a setting or a ticket, that's still yours to do.`);
+  console.log(`Answered question ${n} of initiative "${id}": ${q.answer}${over}\n${next}. The round's entry in speck/initiatives/${id}.md, which is committed, will say your answer. If it goes with an option that changes a setting or a ticket, that's still yours to do.`);
 }
 
 // speck owner ask, withdraw and answer.

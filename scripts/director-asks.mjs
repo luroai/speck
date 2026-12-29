@@ -4,7 +4,7 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { directorActs, readAct, readDirectorState } from './director-board.mjs';
-import { allQuestions, readies } from './owner-questions.mjs';
+import { allQuestions, answerCommand, directorsAnswer, readies } from './owner-questions.mjs';
 import { findTicket, sh } from './core.mjs'; // 0821
 import { ownerTickets, readRounds, runningRound } from './owner.mjs';
 
@@ -23,7 +23,8 @@ export const askName = ({ initiative, number }) => `question ${number} of initia
 export const askKeyOf = q => crypto.createHash('sha256').update(JSON.stringify([q.asked_at ?? '', q.question, ...(q.sets ? [q.sets] : [])])).digest('hex').slice(0, 16);
 export const askOptions = q => [...new Set([q.recommendation, ...q.other_options])];
 
-const byDirector = (all, now) => all.filter(q => q.state === 'answered' && q.answered_by === 'director' && now - Date.parse(q.answered_at) < WEEK_MS);
+// 0827: one the user has overruled since included, as the director still gave it.
+const byDirector = (all, now) => all.filter(q => { const a = directorsAnswer(q); return !!a && now - Date.parse(a.at) < WEEK_MS; });
 // Why it may give initiative `id`, with every question `all`, no more answers for now, or null.
 export const fullUp = (id, all, now = Date.now()) => (byDirector(all, now).length >= MAX_OWNER_ANSWERS ? `the director has already answered ${MAX_OWNER_ANSWERS} of initiative "${id}"'s questions in the last seven days` : null);
 
@@ -69,8 +70,10 @@ const loose = (repo, id, q) => { const why = roundGoing(repo, q) ? null : notCom
 // The entries `decided` in `speck status --json` gets for its answers to the questions of `initiatives` in the seven days
 // before `now`. 0816: `sets` is the limit its recommended option raises, `made` when the answer raised it. 0820: or the initiative's
 // status, `made` when the answer marked it done, whatever the status of `initiatives` now. 0821: or a draft, `made` when the answer set it ready.
+// 0827: `command` is what overrules it, and once the user has, `overruled` is their answer, when they gave it and what was put back or left.
 export function directorAsksDecided(repo, initiatives, now = Date.now()) {
-  return initiatives.flatMap(it => byDirector(allQuestions(repo, it.id), now).map(q => ({ id: askRef({ initiative: it.id, number: q.number }), title: it.title, option: q.answer, at: q.answered_at, criteria_changed: false, by: 'director',
-    initiative: it.id, number: q.number, question: q.question, why: q.answer_why ?? '', other_options: askOptions(q).filter(o => o !== q.answer),
+  return initiatives.flatMap(it => byDirector(allQuestions(repo, it.id), now).map(q => [q, directorsAnswer(q)]).map(([q, a]) => ({ id: askRef({ initiative: it.id, number: q.number }), title: it.title, option: a.answer, at: a.at, criteria_changed: false, by: 'director',
+    initiative: it.id, number: q.number, question: q.question, why: a.why ?? '', other_options: askOptions(q).filter(o => o !== a.answer),
+    ...(q.overruled ? { overruled: { answer: q.answer, at: q.answered_at, put_back: a.put_back ?? null, left: a.left ?? null } } : { command: answerCommand(it.id, q.number) }),
     ...(q.sets ? { sets: { ...q.sets, made: q.raised === true || q.closed === true || q.readied === true } } : {}) })));
 }

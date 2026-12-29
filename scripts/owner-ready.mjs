@@ -16,6 +16,7 @@ import { inAnyRound, ownerTickets, thisRound } from './owner.mjs';
 import { budgetText, budgetTickets, budgetView, clearsText } from './budget.mjs'; // 0795
 import { projectHold } from './weekly-total.mjs'; // 0809
 import { ownerQuestion } from './owner-ask.mjs'; // 0810
+import { allQuestions } from './owner-questions.mjs'; // 0827
 
 
 const WEEK_MS = 7 * 864e5;
@@ -29,6 +30,14 @@ const LINE = /^\s*[-*]\s+Set ready by the owner of initiative "([^"]+)" under it
 // 0821: the same for one the project's director set ready, by its answer to the owner's question `number`.
 export const directorReadyLine = (initiative, number, why, now) => `- Set ready by the project's director, as the owner of initiative "${initiative}" asked in question ${number} (${utc(now)}). Why: ${why}`;
 const DIRECTOR_LINE = /^\s*[-*]\s+Set ready by the project's director, as the owner of initiative "([^"]+)" asked in question \d+ \((\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC\)\. Why: /;
+
+// 0827: and for one put back to a draft, as the user overruled that answer. From then on only the user sets it ready.
+export const overruledLine = (initiative, number, now) => `- You overruled the project's director, which had set this ticket ready in answer to question ${number} of initiative "${initiative}" (${utc(now)}). It's a draft again, and only you can set it ready.`;
+const OVERRULED_LINE = /^\s*[-*]\s+You overruled the project's director, which had set this ticket ready /;
+// Told by the question's record, as the owner may edit its draft, and by that line too, for the moment before the record
+// is saved and for a record that can't be read.
+const overruledReady = (repo, id, t) => (Array.isArray(t.sections?.notes) ? t.sections.notes : []).some(l => OVERRULED_LINE.test(l))
+  || allQuestions(repo, id).some(q => q.overruled && q.readied === true && q.sets?.ticket === padId(t.fm.id));
 
 // Each time a ticket among `tickets` (parsed) was set ready by an owner, or by the director for one (0821), as both count
 // towards the owner's limits: { id, title, initiative, at, by }, at an ISO time and by 'owner' or 'director'.
@@ -70,10 +79,11 @@ export function checkWidening(was, key, value, env = process.env) {
 }
 
 // 0821: `speck set <id> status ready` is only the user's, for ticket `t`. A round is refused by checkRoundSet (owner.mjs). A
-// build may still set a fix ticket ready, so mending a broken base branch waits for nobody (0116).
-export function checkUserReady(t, env = process.env) {
+// build may still set a fix ticket ready, so mending a broken base branch waits for nobody (0116), unless the user overruled
+// the director's answer that set it ready (0827).
+export function checkUserReady(repo, t, env = process.env) {
   const who = notTheUser(env), id = t.fm.id;
-  if (who && !(who === BUILD && ticketType(t) === 'fix')) throw new SpeckError(`Only you can set a ticket ready with speck set, and this is ${who}, so nothing changed: ${padId(id)} waits for the user.`);
+  if (who && !(who === BUILD && ticketType(t) === 'fix' && !overruledReady(repo, ticketInitiative(t.fm), t))) throw new SpeckError(`Only you can set a ticket ready with speck set, and this is ${who}, so nothing changed: ${padId(id)} waits for the user.`);
 }
 
 // 0821: whether ticket `t` is a draft the owner of initiative `id` created that passes the ready check: null, or why not.
@@ -82,6 +92,7 @@ export function notItsDraft(repo, cfg, id, t) {
   if (ticketInitiative(t.fm) !== id) return `ticket ${pad} isn't linked to initiative "${id}"`;
   if (!ownerTickets(repo, id).includes(pad)) return `ticket ${pad} is linked to initiative "${id}", but its owner didn't create it`;
   if (t.fm.status !== 'draft') return `ticket ${pad} is ${t.fm.status}, and it isn't a draft`;
+  if (overruledReady(repo, id, t)) return `the user overruled the director's answer that set ticket ${pad} ready, so only the user can set it ready`; // 0827
   const { errors } = lintTicket(t, cfg);
   return errors.length ? `ticket ${pad} fails the ready check (\`speck check ${pad}\`): ${errors.join(' ').replace(/\.$/, '')}` : null;
 }

@@ -60,6 +60,8 @@ Your answer replaces the director's, and what the director's answer changed is p
 - Made by the owner of initiative "director" in its round of 2026-12-29 15:17 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 22:07 UTC).
 - Failing before this build: none
+- Self-check: a ticket whose build starts while it's being put back is left ready; a build can't set an overruled fix ticket ready either; the hold also reads the line in the ticket's Notes, for when the question's record can't be read.
+- One existing test, 0811 AC5 on the exact fields of an answer in `decided`, now expects the new `command` field that criterion 5 asks for.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
