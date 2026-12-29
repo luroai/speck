@@ -1,7 +1,7 @@
 ---
 id: "0813"
 title: "Keep enough test workers free for a small test run to start on an 8-core machine"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 0              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: []                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T20:05:04.696Z"
 approved: "2026-12-29T20:09:21.196Z"
+finished: "2026-12-29T20:38:31.748Z"
 
 ---
 # 0813 · Keep enough test workers free for a small test run to start on an 8-core machine
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 On an 8-core machine, a build's quick check of its own test files can't start while whole suites are running. The machine shares 7 test workers and speck keeps back a fifth of them, rounded down, for small runs: that's 1, but a small run of two or more files needs 2. So it waits 8 minutes, gives up without running a test, and queues again. 0811 lost about 32 of its 38 minutes this way, and 0802 over an hour. Machines sharing 5 to 9 test workers all have the fault.
