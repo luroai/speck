@@ -1,7 +1,7 @@
 ---
 id: "0821"
 title: "Let the director set an owner's draft ready"                # one outcome, no "and"
-status: blocked            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,13 +20,13 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: ["0820"]                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T15:16:59.581Z"
-waited_seconds: 670
-blocked_at: "2026-12-29T16:37:04.733Z"
+waited_seconds: 9221
+blocked_at: ""
 
 ---
 # 0821 · Let the director set an owner's draft ready
 
-**Status:** ⛔ blocked
+**Status:** 🔨 building
 
 ## Problem
 When an initiative has no standing approval, every draft its owner writes waits for you to set it ready, even with the director on. The work stops until you look.
@@ -62,6 +62,7 @@ When an owner asks for one of its drafts to be built and the director agrees, th
 - Self-check: the tests no longer inherit the session of the build they run in (`test/support/tmp.mjs`), as `speck set <id> status ready` is now refused there and eleven older tests use it.
 - Still to do once the question below is answered: pictures of the two changed panel views, then the first review round. Every test file that names a changed file has been run, in parts, and passes.
 - speck (2026-12-29 16:26 UTC) told you: The build is moving again and main is fine, so it needs nothing from you. It lost about 32 minutes queueing for the test workers this machine shares, about 16 minutes when it was cut off as the machine restarted, and 10 minutes to a related-test run that hit its time limit. One thing may slow other builds: a paused test run from carbon's ticket 0373 (process 99349, still paused at 16:22) was first in the queue for small test runs, and those behind it can't start until it carries on or ends. If it's still paused, resume or end it. Why: The build's log shows four 8-minute waits that ran no tests, first behind full suites and carbon's 0411, then behind the paused run while only 3 of 7 workers were in use; its own 17 tests pass, it is now fixing one script that went over 600 lines and running the last related tests, and the full suite passed on main at 16:13.
+- Went with the recommendation: Keep it for fix tickets only (chosen by the user in the panel, 2026-12-29 18:59 UTC).
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
