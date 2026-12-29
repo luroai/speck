@@ -54,6 +54,11 @@ You own this from start to finish: the user asked for it to be trained, released
 3. It moves limits between initiatives within the weekly total, closes finished initiatives and sets tickets ready.
 4. It decides whether something goes live, against the bar the project set. When a decision loosens how the agents' own work is judged, a second agent of another make argues against it first, and the stricter answer stands if they disagree.
 5. Every decision is recorded with its reason in one list, and the user can overrule it. A question that comes up twice becomes a rule or a ticket.
+6. It answers the questions speck's own watch agent asks about stuck work, such as a build that has stopped or a ship that was refused, which today wait for the user.
+7. It sets ready the draft fix tickets speck writes itself, as well as owners' drafts (step 3): 0813 is one that waited for the user.
+8. It sorts the ideas inbox: it drops notes that duplicate another note or a ticket, saying which, and turns the good ones into draft tickets. A dropped note is kept where the user can bring it back.
+
+The user asked for steps 6 to 8 on 29 December 2026, in that order. They're part of this initiative, so they come before the release, and what the director must never do, below, holds for them too.
 
 It never raises the weekly total, widens its own powers, contacts or publishes to anyone outside, loses what can't be made again, or treats something only a person can do, such as paying or signing in, as done. The code enforces what it can: instructions alone aren't enough.
 
