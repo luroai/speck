@@ -1,7 +1,7 @@
 ---
 id: "0815"
 title: "Make the director's exam harder"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: []                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T10:22:23.185Z"
 approved: "2026-12-29T10:30:34.003Z"
+finished: "2026-12-29T10:56:36.689Z"
 
 ---
 # 0815 · Make the director's exam harder
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 No version of the director can pass its exam, however good it is. A one-line brief with no guidance gets 66 of 69 answers right, and a version must beat it by 15 points, so the release can never happen.
