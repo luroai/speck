@@ -1,7 +1,7 @@
 ---
 id: "0815"
 title: "Make the director's exam harder"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -24,7 +24,7 @@ started: "2026-12-29T10:22:23.185Z"
 ---
 # 0815 · Make the director's exam harder
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 No version of the director can pass its exam, however good it is. A one-line brief with no guidance gets 66 of 69 answers right, and a version must beat it by 15 points, so the release can never happen.
@@ -59,7 +59,7 @@ The exam leaves a good version of the director room to pass, with the bar unchan
 - Self-check: the new test file now loads the temporary-folder helper first, as the repo's checks ask.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+The director's exam is bigger: 50 questions instead of 23, with 34 new ones. But it still isn't hard enough. A one-line brief with no guidance got 96% of it right, the same as before, so no version of the director can yet get the 15-point lead that a release needs. The director's own behaviour hasn't changed. You can see the score in this ticket's Notes. The thing to watch is what comes next: someone has to choose between trying harder questions again and changing what a pass means, and changing the pass mark is your decision.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -68,4 +68,84 @@ The exam leaves a good version of the director room to pass, with the bar unchan
 <!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
 
 ## Delivery log
+Follow-ups, none saved to the inbox, as nobody using speck would notice them:
+- The exam still leaves no room to pass: the control gets 96%, and a version must lead it by 15 points. For the initiative's owner: a second round of longer questions written the same way may not change this. The other way is the lead that `bar.json` asks for, which is the user's decision.
+
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "cdfa66d7ce8d1ca988c3e660a99835d627453757",
+    "session": "fresh",
+    "thread_id": "01a2c159-4c2d-7063-9db0-59ff0757dc31",
+    "builder_response": "- Tests run: test/director-exam-0815.test.mjs (with --related, which added the existing test files that name a changed file, and the repo's checks)\n- **Please name an exam case only by its place in the file** (for example \"case 21\") in your summary, findings and every other field. Your verdict is saved in the ticket, and whoever improves the director reads tickets but must never see what a case asks or answers. Don't quote a case, its id, its options, its answer, its `because` or its ticket number.\n- New cases are the ones with a `because` field, cases 17 to 50. Criteria 1 (wording) and 2 are checked by you reading them, with the tickets named in `source`, `evals/director/page.md` and `evals/director/bar.json`.\n- Criterion 3: the right answers are in commit 4e5c5554, made before any run. No case has changed since. The control's result is in the commit after it.\n- Criterion 4: the three runs are one command, `run.mjs v0-control --exam --runs 3`, which asks every case three times and saves one result file. The control got 96%, not 80% or less. The Notes say so plainly, and the criterion says that alone doesn't stop the ticket. No other version was run.\n- Not opened during this build: `evals/director/cases.json`, `evals/director/versions/v1.md`, any later version, and `outputs/director-evals/`.\n",
+    "seconds": 41,
+    "usage": {
+      "input_tokens": 235125,
+      "cached_input_tokens": 168778,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1547,
+      "reasoning_output_tokens": 210
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 66347,
+      "cached": 168778,
+      "write": 0,
+      "output": 1547
+    },
+    "cost_usd": 0.1650418,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-29T10:30:25.365Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "exam/cases.json has 50 cases: 34 new, with 29 wrong recommendations; eight require a person. Every blocker appears in at least two cases. The two AC1 tests passed. Reviewed cases 17–50 for realistic wording, argued recommendations and answer leakage."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "Reviewed the because fields in cases 17–50 against page.md, bar.json and the cited tickets' recorded user decisions. The answers are defensible and no alternative is equally good. The AC2 structure test passed."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "Commit 4e5c5554 contains the cases and answers before the result commit cdfa66d7. The cases have not changed since. Comparison with its parent confirms 34 additions and seven removals; the ticket Notes record counts, reasons and no changes after the run."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "The committed control result records three runs and 144/150 correct calls. Saved rows confirm three groups of 50. The AC4 fingerprint test passed. No other version's result was added. Notes explicitly report 96%, above 80%, as the criterion permits."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "Reviewed the build's commits, test file, result totals and ticket Notes: none discloses case questions or answers outside exam/. bar.json, page.md and run.mjs are unchanged."
+      }
+    ],
+    "findings": [],
+    "escalation_question": "",
+    "summary": "The change meets the ticket's criteria, and all reported tests passed. The answers were committed before testing and left unchanged afterwards. However, the control still scores 96%, so the exam still cannot support the required 15-point improvement. The ticket explicitly permits this result, and the Notes report it plainly."
+  }
+}
+```
+
+</details>
