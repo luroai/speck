@@ -18,6 +18,7 @@ owner:
   after_ship: 'true'
   every: 6h
   model: claude-opus-5-6
+  effort: high
 
 ---
 
