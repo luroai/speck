@@ -469,8 +469,7 @@ function cmdStatus(args = []) {
   if (!tickets.length && !bare && !asked.length) { console.log('No tickets yet. Capture an idea, then run /speck-ticket.'); return printActive(repo, cfg, tickets, busyTickets(repo, tickets)); }
   // 0285: the Foreman, as the panel's header shows it, from speck run's own record. Blocked tickets are listed below.
   const director = directorBoard(repo, cfg, runs), board = foremanBoard(tickets, cfg, runs, watchAgentOf(runs, tickets), director), foremanOn = new Map(board.map(b => [b.id, b])); // 0317
-  for (const line of foremanLines(foremanView({ run: runState(runs), record: readForeman(runs), tickets: board, fixing: fixingOf(cfg), agent: agentView(runs, board, name), name, bare, director: director.acts, questions }))) console.log(line);
-  for (const line of asked.filter(q => !forUser(q)).flatMap(directorsLines)) console.log(line); // 0811
+  for (const line of foremanLines(foremanView({ run: runState(runs), record: readForeman(runs), tickets: board, fixing: fixingOf(cfg), agent: agentView(runs, board, name), name, bare, director: director.acts, questions }))) console.log(line); for (const line of asked.filter(q => !forUser(q)).flatMap(directorsLines)) console.log(line); // 0811
   if (!tickets.length) { console.log('No tickets yet. Capture an idea, then run /speck-ticket.'); return printActive(repo, cfg, tickets, busyTickets(repo, tickets)); }
   const order = ['approved', 'blocked', 'reviewing', 'building', 'ready', 'draft', 'done', 'cancelled'];
   for (const s of order) {

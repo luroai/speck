@@ -59,7 +59,11 @@ With the director on, it answers the questions owners ask, going by the page you
 - speck (2026-12-29 08:58 UTC) made draft fix ticket 0813: Keep enough test workers free for a small test run to start on an 8-core machine. Why: 0811's code is written, but its quick test runs gave up four times after about 8 minutes each in the queue without running a test, about 32 of its 38 minutes: this machine shares 7 test workers and speck keeps only 1 back for small runs, while a small run of two or more files needs 2, so when I looked two background full suites (speck's and carbon's) held 6 and 0811 couldn't start on the 1 left, though speck's own rule in scripts/test-workers.mjs says a quick check never waits behind a whole suite. I saw the holders for the current wait only, so the earlier waits may have had other runs in the way too.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+When you have the project's director turned on, it now also answers the questions an initiative's owner asks, going by the page you wrote. The owner's next round then starts by itself with the answer and the reason, and always says the director gave it, not you.
+
+You'll see fewer questions under Needs you. `speck status` still lists the ones the director is about to answer, and you can answer first if you want to. A question that needs you to pay, give a password or sign in always comes to you. So does any the director hands over or doesn't manage to answer, with the reason shown beside it.
+
+Each answer appears in the panel's Decided for you list. Keep an eye on that list at first: an answer only tells the owner what to go by and changes no settings or limits, but there's no button to overrule one yet. The director gives one initiative at most five answers in seven days, and then its questions come to you. With the director off, nothing changes.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
