@@ -51,6 +51,7 @@ A ticket that changes what the director may do ships only when the user ships it
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 05:46 UTC).
 - The user's answer to the blocked question (2026-12-29): go with the recommendation. 0806 has shipped, so the build carries on.
 - Failing before this build: none
+- Self-check: the remote's base branch, merged in before the local one catches up, isn't counted as the ticket's own change; when git can't tell, the ticket waits; `speck run` says so in pull request mode too.
 - speck (2026-12-29 09:38 UTC) told you: 0808 isn't stuck in its own code: the change and its tests are written, but its quick test run couldn't get a turn. The machine shares 7 test workers, and two background full suites (speck's and carbon's) held 6, while this run needs at least 2. It gave up after 8 minutes without running a test, and the build then queued two more runs in the background, which had shown no result when I looked at about 09:39 UTC. Draft fix ticket 0813 already covers this, so I made no second one: setting it ready is what would stop it happening again. The build should carry on by itself once its tests get a turn. Why: The build's session shows the run giving up at 09:18 UTC with those two suites named as holding the workers, and nothing new since 09:18:53, when it said it was waiting for its queued runs. 0811 was held up the same way this morning, which is why 0813 exists.
 
 ## In plain words

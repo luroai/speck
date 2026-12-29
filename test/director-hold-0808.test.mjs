@@ -34,12 +34,14 @@ const page = (at, text = PAGE) => { write(at, PAGE_FILE, text); commit(at, PAGE_
 const mergeMain = (r, ref = 'main') => { const m = gIn(r.wt, 'merge', '-q', '--no-edit', ref); assert.equal(m.status, 0, m.stdout + m.stderr); };
 
 // An approved ticket that auto_ship covers. `base` changes main first, and the branch has those changes too.
-function repo(base = () => {}) {
+function repo(base) {
   const r = changesRepo();
   r.g('reset', '-q', '--hard', 'HEAD~2'); // main without the commit that makes the ticket's merge conflict, nor the auto_ship one
   setting(r.dir, 'auto_ship: true', 'auto_ship');
-  base(r);
-  mergeMain(r);
+  if (base) {
+    base(r);
+    mergeMain(r);
+  }
   assert.equal(shown(r).auto_ship, true, shown(r).auto_ship_why);
   return r;
 }

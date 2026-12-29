@@ -9,6 +9,7 @@ import { shipState, otherShipRunning, shipsRunning } from './ship.mjs';
 import { sharedCacheDir } from './turns.mjs';
 import { foremanOnly } from './foreman-agent.mjs';
 import { bareMain, bareMainHold } from './bare-main.mjs';
+import { holdSayer } from './director-hold.mjs';
 
 const list = v => (Array.isArray(v) ? v : []);
 const CLI = fileURLToPath(new URL('./speck.mjs', import.meta.url));
@@ -88,6 +89,7 @@ export function shipQueue(repo, cfg, { say = console.log, launch = launchShip, h
   let holdWhy = '';
   const forced = new Set(); // 0287: tickets the Foreman asked to ship once more
   const after = new Set(); // 0675: approved tickets it has said wait to ship after the ticket they were built on
+  const sayHeld = holdSayer(say); // 0808
   let bare = null; // 0740: the main checkout's path while it isn't a work tree: no ship starts until it's set back
   // Checks the main checkout again, saying once when it stops being a work tree and when it's one again.
   const checkBare = () => {
@@ -137,6 +139,7 @@ export function shipQueue(repo, cfg, { say = console.log, launch = launchShip, h
   };
 
   const check = tickets => {
+    sayHeld(tickets);
     for (const t of list(tickets)) {
       // 0710: one built on a ticket that was cancelled never ships after it: said once, with the ways on.
       const gone = typeof t.built_on_cancelled === 'string' && t.built_on_cancelled;
