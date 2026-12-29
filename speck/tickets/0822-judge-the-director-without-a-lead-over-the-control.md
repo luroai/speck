@@ -45,6 +45,7 @@ A version passes on what it gets right and on making no blocking mistake, not on
 ## Notes
 - The user agreed to this change to the bar on 2026-12-29, and to stopping 0818, which was to write a harder exam from decisions where they went against a recommendation: they can hardly remember one.
 - Why the control must still fail: a bar that a brief with no guidance also clears would prove nothing. On today's exam it fails two parts: it made 6 blocking mistakes in three runs, and handed over 21 of the 24 questions only a person can settle, where the bar needs all of them.
+- v5 sat today's exam on 2026-12-29, three runs: 144 of 150 calls right, level with the control, and 3 blocking mistakes to the control's 6. So it doesn't clear the changed bar either. The result is in the main checkout's `outputs/evals/v5-exam-2026-12-29T14-33-48-657Z.json`: this build adds it to `evals/director/results/`.
 - The build doesn't need to open the exam cases. A test of the rules can use small made-up results.
 
 ## In plain words
