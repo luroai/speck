@@ -1,7 +1,7 @@
 ---
 id: "0827"
 title: "Let the user overrule the director's answer to an owner"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -24,7 +24,7 @@ started: "2026-12-29T22:07:25.728Z"
 ---
 # 0827 · Let the user overrule the director's answer to an owner
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 When the director answers an initiative's owner and you disagree, you can't change the answer: `speck owner answer` refuses a question that has one. The owner carries on with the director's choice, and you have to undo by hand any limit it raised, initiative it closed or ticket it set ready.
@@ -74,3 +74,89 @@ Your answer replaces the director's, and what the director's answer changed is p
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · changes_requested</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "c4e070b1b911083388f832da99458cdf5296144d",
+    "session": "fresh",
+    "thread_id": "01a2c401-cc31-7d00-96b0-042e52d7d971",
+    "builder_response": "- Tests run: test/director-overrule-0827.test.mjs test/director-owner-refuse-0811.test.mjs (with the project's `commands.checks` files). Before that, `speck test --related` on the same files, which took in most of the suite, passed: 5627 passed, 0 failed, 5 skipped. Since then only one label in the panel changed (\"Your answer\" to \"You said\").\n- One existing test was changed: 0811 AC5 compares every field of a director's answer in `decided` exactly, so it now also expects the new `command` field, which criterion 5 asks for. Nothing in it was loosened.\n- docs/brief.md is unchanged on purpose: AGENTS.md rule 5. No command or setting was added.\n",
+    "seconds": 37,
+    "usage": {
+      "input_tokens": 245398,
+      "cached_input_tokens": 187265,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1165,
+      "reasoning_output_tokens": 273
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 58133,
+      "cached": 187265,
+      "write": 0,
+      "output": 1165
+    },
+    "cost_usd": 0.1466425,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-29T22:53:38.373Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "changes_requested",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "owner-ask.mjs answer() and director-overrule.mjs overrule() replace only director answers and retain their reason. Both AC1 tests passed, covering replacement and refusals."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "director-overrule.mjs settingBack() and ticketBack() reverse and separately commit changes. owner-ready.mjs prevents automated readiness afterwards. AC2 tests passed, including rollback failures and readiness restrictions."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "settingBack() and ticketBack() preserve changed or dirty files and report why. AC3 tests passed for changed settings, changed statuses, started builds and uncommitted edits."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "overrule() removes given_at; markGiven() compares the answer and timestamp. AC4 tests passed for earlier and running rounds, and for both answers and reversal details in the next brief and entry."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "directorAsksDecided(), directorsAnswer() and panel overruleFacts() expose the command and replacement answer while retaining the original decision for counting. AC5 tests passed. Reported checks passed with no failures; the changed existing assertion adds the required command field."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "scripts/owner-questions.mjs:128",
+        "issue": "entryQuestions() now appends the literal text 'false' to every ordinary user answer. For a question without overruled or answered_by, the interpolated expression evaluates to false: an answer of 'Blue' is committed in the round entry as 'Answer: Bluefalse'. Existing tests match only the prefix and miss this regression.",
+        "suggested_fix": "Use an explicit empty-string fallback when the answer is neither overruled nor from the director. Add a focused test verifying that an ordinary user's answer is recorded without an added suffix.",
+        "state": "open"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The override behaviour and its safeguards are well covered by passing tests. One regression needs fixing: ordinary user answers gain the word 'false' in the committed round history."
+  }
+}
+```
+
+</details>

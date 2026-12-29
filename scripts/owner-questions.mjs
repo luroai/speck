@@ -125,7 +125,7 @@ export function entryQuestions(repo, id, token, given) {
   const all = readShown(repo, id);
   return [...all.filter(q => q.round === token).map(q => `- Asked (${q.number}): ${q.question} Recommended: ${recommended(q)}. Other options: ${q.other_options.join('; ')}.`),
     ...all.filter(q => q.withdrawn_round === token).map(q => `- Withdrew (${q.number}): ${q.question}`),
-    ...given.map(q => `- Given ${byDirector(q) ? 'the director\'s' : 'your'} answer to (${q.number})${q.overruled ? ', overruling the director\'s' : ''}: ${q.question} Answer: ${q.answer}${q.overruled ? `.${overruledSays(q)}` : byDirector(q) && raisedSays(q) && `.${raisedSays(q)}`}`)];
+    ...given.map(q => `- Given ${byDirector(q) ? 'the director\'s' : 'your'} answer to (${q.number})${q.overruled ? ', overruling the director\'s' : ''}: ${q.question} Answer: ${q.answer}${q.overruled ? `.${overruledSays(q)}` : byDirector(q) && raisedSays(q) ? `.${raisedSays(q)}` : ''}`)];
 }
 
 // Marks `given`, the answers a finished round started with, so no later round is given them again. 0827: not one

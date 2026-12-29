@@ -11,7 +11,7 @@ import { NOBODY, REL } from './support/director-raise.mjs';
 import { BUILD, askReady } from './support/director-ready.mjs';
 import { round, roundOf } from './support/owner.mjs';
 import { closed, leavesAll, overrules, question, raised, readied, says } from './support/director-overrule.mjs';
-import { forRound, markGiven, newAnswers } from '../scripts/owner-questions.mjs';
+import { entryQuestions, forRound, markGiven, newAnswers } from '../scripts/owner-questions.mjs';
 import { ownerBrief } from '../scripts/owner-round.mjs';
 import { addRound, ownerDue, readRounds } from '../scripts/owner.mjs';
 import { ownerReadies } from '../scripts/owner-ready.mjs';
@@ -235,6 +235,13 @@ test('0827 AC4: the brief says only the user can set an overruled ticket ready',
   const d = readied();
   overrules(d, 'Drop it');
   assert.match(ownerBrief(d.r.dir, d.alpha(), null), new RegExp(`Put back: ticket ${d.id} to a draft\\. Only the user can set ticket ${d.id} ready now\\.`));
+});
+
+test('0827 AC4: an answer nobody overruled is in the entry as it was given, with nothing added', () => {
+  const d = answered('CSV');
+  d.ask('Which colour?'); d.user(2, 'Blue');
+  const lines = entryQuestions(d.r.dir, 'alpha', 'x', forRound(d.r.dir, 'alpha').answers);
+  assert.deepEqual(lines, ['- Given the director\'s answer to (1): Which export format first? Answer: CSV', '- Given your answer to (2): Which colour? Answer: Blue']);
 });
 
 // ---------- AC5 ----------
