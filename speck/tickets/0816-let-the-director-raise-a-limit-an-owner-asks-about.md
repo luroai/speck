@@ -1,7 +1,7 @@
 ---
 id: "0816"
 title: "Let the director raise a limit an owner asks about"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: high               # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: ["0811"]                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T12:06:30.055Z"
+approved: "2026-12-29T12:30:36.699Z"
 
 ---
 # 0816 · Let the director raise a limit an owner asks about
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 The director can say yes to an owner who asks for a higher limit (0811), but its answer changes nothing. The initiative still waits until you change the setting yourself.
@@ -68,9 +69,15 @@ Worth keeping an eye on: a limit can still double about once a week if the direc
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): changes requested: F1 The stale-setting guard can miss changes after the question.; F2 The added test checks that an exact prose passage is absent from the brief.
+Round 2 (codex): approve.
 
 ## Delivery log
+- Review rounds: 2
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 376,927
+- Elapsed since build started: 24 min
+- Changed lines: 250 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 - Follow-ups, none saved to the inbox:
   - Decided for you opens with "I went with my recommendation" for the director's answers too. Ticket 0817 (say who made each decision) already covers who decided.
