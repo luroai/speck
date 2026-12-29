@@ -4,6 +4,9 @@ title: "A director that decides across the whole project"                # the g
 status: active           # active | done | dropped
 type: goal               # goal: it has an end | standing: work that goes on with no end
 created: 2026-12-29
+measure:
+  command: node outputs/director-evals/measure.mjs
+  direction: up
 
 ---
 
