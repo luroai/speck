@@ -1,7 +1,7 @@
 ---
 id: "0817"
 title: "Say in Decided for you who made each decision"                # one outcome, no "and"
-status: draft            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -23,7 +23,7 @@ created: 2026-12-29
 ---
 # 0817 · Say in Decided for you who made each decision
 
-**Status:** 📝 draft
+**Status:** 📋 ready
 
 ## Problem
 The panel's Decided for you list says speck made every call in it. The director's answers and the tickets an initiative's owner set ready look the same as speck's own, so you can't tell who decided, why, or which setting to change if you disagree.
@@ -47,9 +47,11 @@ Each decision in the list says who made it, with the reason where there is one.
 - The entries come from `directorDecided` in `scripts/director-board.mjs`, `directorAsksDecided` in `scripts/director-asks.mjs`, `ownerDecided` in `scripts/owner-ready.mjs` and `decidedFor` in `scripts/foreman-took.mjs`. An owner's question has an id such as `exports#2`, and its `title` is the initiative's.
 - An owner setting a ticket ready chose between no options, so "Went with" may not be the right label on its row.
 - The fake page can test all of this: `test/support/decided.mjs` has helpers, and `test/panel-decided-0590.test.mjs` pins the words used when every call is speck's own.
+- 0816 has shipped since this was written: a director's row can also say "Raised" or "Not raised", with the limit's old and new values (`d.sets`). Keep that as it is.
 - It covers the source idea note, from 0794, and 0811's follow-up about the same list.
 - This list is where the user checks what the director decided, so it should ship before the release that carries the director.
 - Made by the owner of initiative "director" in its round of 2026-12-29 10:22 UTC.
+- Set ready by the owner of initiative "director" under its standing approval (2026-12-29 12:58 UTC).
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
