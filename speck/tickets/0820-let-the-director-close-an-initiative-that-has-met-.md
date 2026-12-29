@@ -1,7 +1,7 @@
 ---
 id: "0820"
 title: "Let the director close an initiative that has met its goal"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -24,7 +24,7 @@ started: "2026-12-29T13:44:41.632Z"
 ---
 # 0820 · Let the director close an initiative that has met its goal
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 When an initiative has met its goal, only you can mark it done. Until you do, it stays active and its owner's rounds go on, each costing money and finding nothing to do.
@@ -60,7 +60,13 @@ When an owner asks to close its finished initiative and the director agrees, the
 - Self-check: a round already waiting for another round to finish now checks its initiative is still active before it starts, and the closing counts a ticket being built in its own worktree, each with a test.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+When an initiative's owner thinks its goal is met, it can now ask to close it. If the project's director agrees, speck marks the initiative done and its owner stops having rounds, so it stops costing money.
+
+speck checks first, whatever the director was told. It won't close an initiative that still has work under way, whose measure hasn't reached its target, or whose goal has changed since the owner asked. Only you can drop an initiative, and standing work can't be closed this way.
+
+To see it, open Decided for you in the panel: a closing stays there for seven days, with the director's reason. If you disagree, set the initiative's status back to active and its owner carries on.
+
+Worth keeping an eye on: an initiative with no measure is closed on the director's reading of its Done when, so read the reason it gives the first few times. If you answer the owner's question yourself, you still mark the initiative done yourself.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -70,3 +76,82 @@ When an owner asks to close its finished initiative and the director agrees, the
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+- Follow-ups: none.
+- The related test run chose 587 files, because the brief and the panel's page changed, and didn't fit the shell's 10-minute limit. It was cut off with no failures, then the same files were run whole in four parts, all passing.
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "210ae394aa0f086e3aec9aaa9cf8f0e04ebbfcf9",
+    "session": "fresh",
+    "thread_id": "01a2c233-247c-7590-816d-01d3048d5971",
+    "builder_response": "- Tests run: test/director-close-0820.test.mjs test/director-close-refuse-0820.test.mjs, and every existing test file `speck test --related` chose for this branch (587 files in all, as docs/brief.md and the panel's page changed).\n- How they were run: the single `--related` run was cut off by the shell's 10-minute limit, with 3,471 passes and no failures until then. The same 587 files were then run whole as four `speck test --files` runs, none overlapping apart from the project's `commands.checks` files, which every run adds. The output is those four runs one after another, so it has four sets of totals: 1505, 1504, 1502 and 1445 passed, 0 failed.\n- Pictures of the panel's two changed views are kept with the ticket, in both looks.\n",
+    "seconds": 51,
+    "usage": {
+      "input_tokens": 406305,
+      "cached_input_tokens": 334983,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1219,
+      "reasoning_output_tokens": 90
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 71322,
+      "cached": 334983,
+      "write": 0,
+      "output": 1219
+    },
+    "cost_usd": 0.1883323,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-29T14:28:31.754Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "director-close.mjs setsArg accepts status=done only for active goals. owner-questions.mjs setsSays and panel-popups.js describe the closing. Both AC1 tests passed, including refusals that save no question and option displays."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "director-answer.mjs actOnAsk applies and records the closing; initiative-set.mjs writeSetting commits on the base branch. owner-round.mjs rechecks active status after waiting. Passing AC2 tests cover committing alone, stopping subsequent rounds, alternative answers, failed commits, uncommitted edits and rollback when the user answers during the commit."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "director-close.mjs cantClose checks open tickets, including worktree copies, measure validity and latest reading, and committed changes to status, type, measure and Done when. Passing AC3 tests exercise each refusal, including changes subsequently reverted, and allow another option or hand-over."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "owner-ready.mjs checkWidening refuses closing through initiative set in all four agent contexts. Passing AC4 tests verify these refusals, user status changes and reactivation after a director closing."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "directorAsksDecided includes closed initiatives and retains decisions for seven days; panel-popups.js displays the closing. Passing AC5 tests cover retention, expiry, panel rendering and the status=done command in both skills and the brief. The director skill requires checking each Done when condition against shipped work. The full supplied test log contains four completed runs with 5,956 passes and zero failures."
+      }
+    ],
+    "findings": [],
+    "escalation_question": "",
+    "summary": "The director can close a finished initiative when its owner asks, with checks for unfinished work, unmet measurements and changed goals. Successful closings stop future owner rounds and remain visible for seven days. The tests exercise the safeguards and failure recovery; no blocking issues found."
+  }
+}
+```
+
+</details>
