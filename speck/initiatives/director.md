@@ -17,6 +17,7 @@ owner:
   max_per_week: 20
   after_ship: 'true'
   every: 6h
+  model: claude-opus-5-6
 
 ---
 
