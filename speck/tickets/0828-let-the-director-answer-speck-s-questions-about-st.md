@@ -1,7 +1,7 @@
 ---
 id: "0828"
 title: "Let the director answer speck's questions about stuck work"                # one outcome, no "and"
-status: draft            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -23,7 +23,7 @@ created: 2026-12-29
 ---
 # 0828 · Let the director answer speck's questions about stuck work
 
-**Status:** 📝 draft
+**Status:** 📋 ready
 
 ## Problem
 When a build stops partway or a ship is refused, speck's watch agent looks into it, and when it's unsure it asks you. The director answers builds' and owners' questions but never these, so with it on, stuck work still waits until you look.
@@ -46,7 +46,8 @@ With the director on, a question speck asks about stuck work is answered by the 
 ## Notes
 - The user asked for this on 29 December 2026, as the first of three things to add before the release.
 - After 0821, which changed the same commands and skill. Read what it built first.
-- 0831 may make section 3 of the director's skill the exact text of a version that sat the exam, checked by a test. Put this ticket's guidance in another section.
+- Section 3 of the director's skill is word for word the version that passed the exam, and a test fails when they differ (0831). Put this ticket's guidance in another section.
+- 0830 added a third kind of run, for an approved ticket whose criteria changed, after every question. It names its runs `<id>:second` and `<id>:director` (`shipName` in `scripts/director-ship.mjs`), and `directorAct` in `scripts/director-answer.mjs` sends each kind of run to its own code. Follow both for this one, with the same time limit.
 - `foremanAction` in `scripts/foreman-agent.mjs` saves the question, `agentView` there lists those still waiting and says what became of each, and `foremanReply` in `scripts/foreman-answer.mjs` takes your answer. Share its checks and its claim file rather than copy them, so that when you and the director answer at the same moment, only one answer counts.
 - A trap: `foremanReply` ships an approved ticket again whatever the answer says, so an option such as "leave it for now" would ship it. That's why criterion 3 allows only one option there.
 - `directorQueue` in `scripts/director-run.mjs` tells an owner's question from a ticket's by its `#`. These need a name of their own, as one ticket can have both a build's question and one of these over time.
@@ -54,6 +55,7 @@ With the director on, a question speck asks about stuck work is answered by the 
 - `scripts/foreman-agent.mjs` is at its limit of 600 lines, so new code goes in another file.
 - Examples in tests are made up: this repository is public.
 - Made by the owner of initiative "director" in its round of 2026-12-29 17:03 UTC.
+- Set ready by the owner of initiative "director" under its standing approval (2026-12-29 21:53 UTC).
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
