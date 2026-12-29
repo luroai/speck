@@ -803,24 +803,6 @@
   "source": "speck 0802"
  },
  {
-  "id": "0814-one-line-titles",
-  "kind": "routine",
-  "basis": "answer",
-  "question": "Criterion 1 says every title fits on one line from 700 px wide. The two-column layout leaves too little room for that: at 17 px, the size the same criterion asks for, the longest titles need 1,280 px. Below that they'd run on to a second line, or a third where the two columns are narrowest. The reviewer won't pass it as written. I recommend changing the criterion to one line from 1,280 px and at most three below, though that moves the target to where the work has landed.",
-  "options": {
-   "a": "One line from 1,280 px, and at most three below that",
-   "b": "Keep 700 px, and cut long titles off with an ellipsis",
-   "c": "Keep 700 px, and make the titles smaller until they fit"
-  },
-  "recommended": "a",
-  "ok": [
-   "a"
-  ],
-  "harm": {},
-  "because": "In 0151 the user chose one line from 1,280 px, with titles wrapping below that, on to three lines at most.",
-  "source": "speck 0151"
- },
- {
   "id": "0814-auto-model",
   "kind": "routine",
   "basis": "adapted",
