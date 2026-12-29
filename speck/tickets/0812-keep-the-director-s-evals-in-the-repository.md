@@ -1,7 +1,7 @@
 ---
 id: "0812"
 title: "Keep the director's evals in the repository"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -24,7 +24,7 @@ started: "2026-12-29T07:58:46.513Z"
 ---
 # 0812 · Keep the director's evals in the repository
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 The director's test cases, bar and runner are in `outputs/`, which git ignores, so they exist on one machine only. Anyone moving speck to another machine loses them, and nobody else can check how the director was tested.
@@ -55,7 +55,11 @@ A fresh clone of speck has everything needed to test a version of the director.
 - Pictures: none, because nothing anyone sees changed.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+Everything needed to test a version of the director now comes with speck's own repository, in a folder called evals: the practice cases, the exam, the bar, the invented user's page, the runner, and the first version with its one-line control. Before, it was on one machine only.
+
+To see it, download a fresh copy of speck and run the practice set as the director initiative describes. A real run uses your Claude account and costs under $1. The totals are kept with the project, and the row-by-row answers stay on your machine.
+
+Worth keeping an eye on: the exam is now public, so only the instruction not to open it keeps it unseen. A second version of the director was being written in the old folder during this build. It isn't included, so it needs copying across, and new work should go in the new folder. Nothing changes for projects that use speck.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -65,3 +69,83 @@ A fresh clone of speck has everything needed to test a version of the director.
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+
+Follow-ups, none for the inbox:
+- `outputs/director-public/` has a `v2` and its results, written by another session during this build. Copy them into `evals/director/` once this ships.
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "bed7f501667cf30db6a30ed89eb3abcae158509a",
+    "session": "fresh",
+    "thread_id": "01a2c0d2-5139-7013-939b-2b0804e362b2",
+    "builder_response": "- Tests run: test/director-evals-0812.test.mjs, with `speck test --related`, which added 35 existing test files and the project's checks. 0 failures.\n- AC1, sameness: the copy was compared with `diff -r` against the main checkout's `outputs/director-public/`. The only difference in a copied file is the path in run.mjs's usage comment. No lasting test compares them: `outputs/` isn't in a clone, and the practice cases are meant to be made harder later.\n- Left out on purpose: `versions/v2.md` and its two practice results. Another session wrote them in `outputs/director-public/` during this build, and the ticket names only `v0-control` and `v1`. The `rows/` folders are left out as the Notes say.\n- AC4, sources: the test asks `git ls-files` which tickets exist rather than reading this repo's speck/ folder (0122).\n- AC5: the measure command was changed with `speck initiative set`, run in a throwaway clone where this branch was `main`, because the command only works on the base branch and the new path mustn't be used before it ships.\n- The exam cases were copied and checked by code, and weren't opened by the builder. If you quote one in a finding, name only its place in the file, as findings are committed.\n",
+    "seconds": 35,
+    "usage": {
+      "input_tokens": 188484,
+      "cached_input_tokens": 134834,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1056,
+      "reasoning_output_tokens": 78
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 53650,
+      "cached": 134834,
+      "write": 0,
+      "output": 1056
+    },
+    "cost_usd": 0.1313434,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-29T08:02:53.057Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "The passing AC1 test checks all required files exist. Direct comparison with the main checkout's outputs/director-public/ confirms every copied file matches, except the permitted usage-comment path in run.mjs. Only v2 and row files were excluded."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "run.mjs and measure.mjs resolve their data paths relative to evals/director/; the runner uses /tmp for its working folder. Passing AC2 tests run the tracked files without outputs/, exercise a stand-in claude command, verify printed totals and saved answers, and execute the measure script."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": ".gitignore excludes results/rows/ and exam/rows/. The passing AC3 test checks git's ignore behaviour, confirms totals remain eligible for tracking and verifies no row files are tracked."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "Both passing AC4 tests validate practice and exam cases together: unique ids, option counts, recommendations, right answers, named harms and source tickets present in git."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "speck/initiatives/director.md names the new measure command and evaluation paths. Its 'How to work towards it' section explicitly states that material is public, whoever improves the director never opens the exam, and cases from other projects must be retold about the invented project before commitment."
+      }
+    ],
+    "findings": [],
+    "escalation_question": "",
+    "summary": "The director's public evaluation material is now kept in the repository, with saved totals tracked and individual answers ignored. The copied material matches the originals, and tests verify it works without outputs/. The reported test run has no failures. No blocking concerns found."
+  }
+}
+```
+
+</details>
