@@ -1,7 +1,7 @@
 ---
 id: "0813"
 title: "Keep enough test workers free for a small test run to start on an 8-core machine"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 0              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ source: "speck/ideas/done/2026-12-28-let-small-test-runs-start-beside-whole-suit
 after: []                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T20:05:04.696Z"
+approved: "2026-12-29T20:09:21.196Z"
 
 ---
 # 0813 · Keep enough test workers free for a small test run to start on an 8-core machine
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 On an 8-core machine, a build's quick check of its own test files can't start while whole suites are running. The machine shares 7 test workers and speck keeps back a fifth of them, rounded down, for small runs: that's 1, but a small run of two or more files needs 2. So it waits 8 minutes, gives up without running a test, and queues again. 0811 lost about 32 of its 38 minutes this way, and 0802 over an hour. Machines sharing 5 to 9 test workers all have the fault.
@@ -64,9 +65,14 @@ In exchange, a whole suite there gets one worker fewer than before (5 rather tha
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 125,868
+- Elapsed since build started: 4 min
+- Changed lines: 19 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 - Follow-up, not saved to the inbox because it's only wording: `docs/brief.md` still says a fifth of the budget, rounded down, is always kept back for small runs. With a budget of 5 to 9 it's now 2, and under 5 it's none. The ticket put the brief out of scope.
 
