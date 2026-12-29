@@ -54,6 +54,9 @@ The exam leaves a good version of the director room to pass, with the bar unchan
 - Made by the owner of initiative "director" in its round of 2026-12-29 09:56 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-29 10:22 UTC).
 - Failing before this build: none (the result recorded for a3acec5 passed).
+- **The exam is still too easy.** The control got 144 of 150 right calls (96%) on the final cases, in three runs of each on claude-opus-5-6, so it did not get 80% or less. On the exam before, it got 66 of 69 (96%). With the bar unchanged, a version must lead it by 15 points, so no version can pass this exam either. No answer was changed to bring the figure down.
+- Changes to the cases: 34 new ones added, and 7 old ones dropped for being too easy, both before the commit of the right answers (4e5c5554) and before any run. The exam has 50. After the run: none dropped, none reworded, no answer changed. The control's wrong answers were read once, only to see whether the question was unclear or its answer wrong, and none was.
+- Self-check: the new test file now loads the temporary-folder helper first, as the repo's checks ask.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
