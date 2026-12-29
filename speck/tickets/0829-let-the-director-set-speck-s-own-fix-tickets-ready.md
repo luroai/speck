@@ -51,7 +51,7 @@ With the director on, a complete fix ticket the watch agent wrote is set ready w
 - The limit of five a week stops a loop, where a slow build leads to a fix ticket whose own build is slow. It matches the five answers the director may give one initiative.
 - `makeFixTicket` gives the draft priority 0, so once ready it builds before everything else. The brief should tell the director so.
 - 0821 has `speck set <id> status ready` refused from the director's and the watch agent's runs (`checkUserReady` in `scripts/owner-ready.mjs`). That stays, and so does the one exception there: a build may set a fix ticket for a broken base branch ready.
-- 0831 may make section 3 of the director's skill the exact text of a version that sat the exam, checked by a test. Put this ticket's guidance in another section.
+- Section 3 of the director's skill is word for word the version that passed the exam, and a test fails when they differ (0831). Put this ticket's guidance in another section.
 - Examples in tests are made up: this repository is public.
 - Made by the owner of initiative "director" in its round of 2026-12-29 17:03 UTC.
 
