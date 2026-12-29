@@ -8,6 +8,7 @@ measure:
   command: node outputs/director-evals/measure.mjs
   direction: up
   target: 90
+  unit: '%'
 
 ---
 
