@@ -49,6 +49,10 @@ A fresh clone of speck has everything needed to test a version of the director.
 - The initiative's measure command changes with `speck initiative set`, not by hand. It must be the new path once this ships.
 - The exam being in the repository means only the instruction keeps the owner from reading it, as was already so in `outputs/`.
 - Failing before this build: none
+- Self-check: took out two results of `v2`, which another session was writing in `outputs/director-public/` during this build and which isn't in this ticket.
+- The totals in `results/` for `v0-control` and `v1` are copied too, as the measure script and the runner's comparison with the control read them.
+- The measure command was changed with `speck initiative set` in a throwaway clone and brought onto this branch, so it changes when this ships and not before.
+- Pictures: none, because nothing anyone sees changed.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
