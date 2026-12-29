@@ -1,7 +1,7 @@
 ---
 id: "0811"
 title: "Let the director answer an owner's question"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 2              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: ["0810"]                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T08:19:29.505Z"
+approved: "2026-12-29T09:48:22.531Z"
 
 ---
 # 0811 · Let the director answer an owner's question
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 An owner's question (0810) waits for you even with the director on, though most of them ask for something you'd say yes to, and the initiative waits until you do.
@@ -69,15 +70,19 @@ Each answer appears in the panel's Decided for you list. Keep an eye on that lis
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 364,505
+- Elapsed since build started: 89 min
+- Changed lines: 350 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 Follow-ups, none saved to the inbox:
 - Small test runs waited over half an hour behind two full suites, though some workers are meant to be kept back for them: with 7 workers, 1 is kept back and a small run needs 2. Skipped as a duplicate of `speck/ideas/2026-12-28-let-small-test-runs-start-beside-whole-suites.md`.
 - The panel's Decided for you list shows the director's answers to owners' questions, but not that the director gave them, or why, and its heading says "I went with my recommendation". The ticket leaves the director's list in the panel to a later one.
 - The director's runs for blocked builds' questions still have no time limit (noted in 0807), so one that hangs also holds up owners' questions.
-
 
 ## Review rounds
 <!-- Written by speck after each review round. Don't edit it by hand. -->
