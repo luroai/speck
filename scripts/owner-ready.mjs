@@ -28,8 +28,18 @@ const utc = ms => `${new Date(ms).toISOString().slice(0, 16).replace('T', ' ')} 
 export const readyLine = (initiative, now) => `- Set ready by the owner of initiative "${initiative}" under its standing approval (${utc(now)}).`;
 const LINE = /^\s*[-*]\s+Set ready by the owner of initiative "([^"]+)" under its standing approval \((\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC\)\.?\s*$/;
 // 0821: the same for one the project's director set ready, by its answer to the owner's question `number`.
-export const directorReadyLine = (initiative, number, why, now) => `- Set ready by the project's director, as the owner of initiative "${initiative}" asked in question ${number} (${utc(now)}). Why: ${why}`;
+const byDirector = (as, why, now) => `- Set ready by the project's director, ${as} (${utc(now)}). Why: ${why}`;
+export const directorReadyLine = (initiative, number, why, now) => byDirector(`as the owner of initiative "${initiative}" asked in question ${number}`, why, now);
 const DIRECTOR_LINE = /^\s*[-*]\s+Set ready by the project's director, as the owner of initiative "([^"]+)" asked in question \d+ \((\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC\)\. Why: /;
+
+// 0829: and for a fix ticket speck's watch agent wrote, which counts towards no owner's limits. Each time one among
+// `tickets` (parsed) was set ready so: { id, title, at, why }.
+export const fixReadyLine = (why, now) => byDirector('as a fix speck wrote', why, now);
+const FIX_LINE = /^\s*[-*]\s+Set ready by the project's director, as a fix speck wrote \((\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC\)\. Why: (.*)$/;
+export const fixReadies = tickets => tickets.flatMap(t => (Array.isArray(t.sections?.notes) ? t.sections.notes : []).flatMap(line => {
+  const m = typeof line === 'string' ? line.match(FIX_LINE) : null, at = m ? Date.parse(`${m[1]}T${m[2]}:00Z`) : NaN;
+  return Number.isFinite(at) ? [{ id: padId(t.fm.id), title: String(t.fm.title ?? ''), at: new Date(at).toISOString(), why: m[3].trim() }] : [];
+}));
 
 // 0827: and for one put back to a draft, as the user overruled that answer. From then on only the user sets it ready.
 export const overruledLine = (initiative, number, now) => `- You overruled the project's director, which had set this ticket ready in answer to question ${number} of initiative "${initiative}" (${utc(now)}). It's a draft again, and only you can set it ready.`;
@@ -86,15 +96,21 @@ export function checkUserReady(repo, t, env = process.env) {
   if (who && !(who === BUILD && ticketType(t) === 'fix' && !overruledReady(repo, ticketInitiative(t.fm), t))) throw new SpeckError(`Only you can set a ticket ready with speck set, and this is ${who}, so nothing changed: ${padId(id)} waits for the user.`);
 }
 
+// Why ticket `t` isn't a draft, and why it fails the ready check, or null: shared by all that may set one ready but the user.
+export const notDraft = t => (t.fm.status === 'draft' ? null : `ticket ${padId(t.fm.id)} is ${t.fm.status}, and it isn't a draft`);
+export function failsCheck(cfg, t) {
+  const { errors } = lintTicket(t, cfg), pad = padId(t.fm.id);
+  return errors.length ? `ticket ${pad} fails the ready check (\`speck check ${pad}\`): ${errors.join(' ').replace(/\.$/, '')}` : null;
+}
+
 // 0821: whether ticket `t` is a draft the owner of initiative `id` created that passes the ready check: null, or why not.
 export function notItsDraft(repo, cfg, id, t) {
   const pad = padId(t.fm.id);
   if (ticketInitiative(t.fm) !== id) return `ticket ${pad} isn't linked to initiative "${id}"`;
   if (!ownerTickets(repo, id).includes(pad)) return `ticket ${pad} is linked to initiative "${id}", but its owner didn't create it`;
-  if (t.fm.status !== 'draft') return `ticket ${pad} is ${t.fm.status}, and it isn't a draft`;
+  if (notDraft(t)) return notDraft(t);
   if (overruledReady(repo, id, t)) return `the user overruled the director's answer that set ticket ${pad} ready, so only the user can set it ready`; // 0827
-  const { errors } = lintTicket(t, cfg);
-  return errors.length ? `ticket ${pad} fails the ready check (\`speck check ${pad}\`): ${errors.join(' ').replace(/\.$/, '')}` : null;
+  return failsCheck(cfg, t);
 }
 
 // 0821: what stops one more ticket of initiative `it` being set ready for its owner now, whether the owner does it or the

@@ -9,8 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { spawn, spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
 import { SpeckError, sh, loadConfig, speckNameOf, speckSays, worktreeList, ticketBranches, findRepoRoot, setting, setField, syncHeader, contentLines, waitFields } from './core.mjs';
 import { replaceSection, commitTicketOnly } from './close.mjs';
 import { buildTicket, saveRecord, foremanSubject, oldForemanSubject, byWatch } from './build-records.mjs';
@@ -38,9 +37,8 @@ import { takeAt, spaced, resumeTime, resumeClock, resumeWhy } from './resume-at.
 import { appCheckable, appStartSet, checkKey, checkItem, checkOf, checkBrief, checkedSays, checkStale, CHECK_ACTIONS, qaConfig, leftSays } from './app-check.mjs';
 import { stopApp } from './app.mjs';
 import { standIn, movedOf } from './watch-stand-in.mjs';
-import { hasBuildRoom } from './build-turns.mjs'; import { directorActs } from './director-board.mjs'; import { askFactsOf, askNoted, askOptionsOf, takeAskFacts } from './watch-ask.mjs'; // 0726, 0807, 0828
+import { hasBuildRoom } from './build-turns.mjs'; import { directorActs } from './director-board.mjs'; import { askFactsOf, askNoted, askOptionsOf, takeAskFacts } from './watch-ask.mjs'; import { makeFixTicket, takeFixFacts } from './watch-fix.mjs'; // 0726, 0807, 0828, 0829
 
-const CLI = fileURLToPath(new URL('./speck.mjs', import.meta.url));
 // None is <id>.json or <id>.log, so nothing that reads the runs folder's build records takes them for one.
 const STATE = 'run.foreman-agent.json'; // speck run's: the agent running, those waiting, what it has looked into
 const DID = 'run.foreman-did.jsonl'; // the agent's actions, one JSON object a line, written by `speck foreman`
@@ -87,6 +85,8 @@ const utc = at => (typeof at === 'string' && Number.isFinite(Date.parse(at)) ? `
 // The skill the agent follows, as the agent finds it in the repo.
 export const skillPath = agent => `${agent === 'codex' ? '.agents' : '.claude'}/skills/speck-watch/SKILL.md`;
 
+// 0829: what `fix` gives with its title.
+const FIX_FLAGS = '--outcome="<what is true once it\'s fixed>" --criterion="<one thing a test can check>" [--criterion="<another>"]';
 // The brief the agent starts with: the ticket, what happened, the last lines of its log and what it may do. 0567: `decide`
 // when watch is decide, which offers the agent the decide action. 0569: `long` for a build that's still running long.
 export function foremanBrief({ id, what, log, tail, agent = 'claude', decide = false, long = false }) {
@@ -98,7 +98,7 @@ export function foremanBrief({ id, what, log, tail, agent = 'claude', decide = f
     tail || '(the log is empty or missing)',
     '',
     `Follow the speck-watch skill (${skillPath(agent)}), and what it says about a build that runs long. Find out why, then do exactly one of these, with --why saying why in a sentence:`,
-    `- ${cli} fix ${id} "<title of the fix ticket>" --why="..."   make a draft fix ticket when the base branch itself is broken`,
+    `- ${cli} fix ${id} "<title of the fix ticket>" ${FIX_FLAGS} --why="<what's broken>"   make a draft fix ticket when the base branch itself is broken`,
     `- ${cli} tell ${id} "<what you found>" --why="..."   otherwise tell the user what you found, even when the slowness was harmless`,
     'Never stop or restart the build, set a ticket ready, approve work, ship anything yourself, merge, push or change any code or file by hand.',
   ].join('\n');
@@ -112,7 +112,7 @@ export function foremanBrief({ id, what, log, tail, agent = 'claude', decide = f
     `- ${cli} resume ${id} "<what the build should do>" --why="..."   resume the ticket's build with an instruction`,
     `- ${cli} resume ${id} "<what the build should do>" --at <time> --why="..."   the same, at a set time, when the stop will clear by itself then: 12:30 (UTC) or a full ISO date and time`,
     `- ${cli} reship ${id} --why="..."   have speck run ship it again, once (only an approved ticket auto_ship covers)`,
-    `- ${cli} fix ${id} "<title of the fix ticket>" --why="..."   make a draft fix ticket for what's broken`,
+    `- ${cli} fix ${id} "<title of the fix ticket>" ${FIX_FLAGS} --why="<what's broken>"   make a draft fix ticket for what's broken outside this ticket`,
     ...(decide ? [`- ${cli} decide ${id} "<the option you recommend>" --why="..."   watch is decide, so use this instead of asking when you have a recommendation and the ticket is low risk: speck goes with it and resumes the build`] : []),
     `- ${cli} ask ${id} "<one question for the user>" --recommended="<option>" --options="<another>; <another>" --why="..."   ask the user, in one line, with the option you recommend and the others`,
     'Never set a ticket ready, approve work, ship anything yourself, merge, push or change any code or file by hand.',
@@ -466,7 +466,7 @@ export function buildStuck(status) {
 
 // ---------- speck watch <action> <id> [text] --why=<why>: what the agent looking into a stop may do ----------
 
-const USAGE = 'Usage: speck watch resume <id> "<instruction>" [--at <time>] | reship <id> | fix <id> "<title>" | ask <id> "<question>" [--recommended="<option>" --options="<another>; <another>" --needs-person] | decide <id> "<option>" | leave <id> | tell <id> "<what you found>", each with --why="<why>", and on a check in the app --saw="<what you saw>", or with leave why you couldn\'t make the check. Only the agent speck run starts to look into a stop may run these. You answer or dismiss its question with speck answer <id> "<your answer>" or speck dismiss <id>.';
+const USAGE = 'Usage: speck watch resume <id> "<instruction>" [--at <time>] | reship <id> | fix <id> "<title>" [--outcome="<what is true once it\'s fixed>" --criterion="<one thing a test can check>" [--criterion="<another>"]] | ask <id> "<question>" [--recommended="<option>" --options="<another>; <another>" --needs-person] | decide <id> "<option>" | leave <id> | tell <id> "<what you found>", each with --why="<why>", and on a check in the app --saw="<what you saw>", or with leave why you couldn\'t make the check. Only the agent speck run starts to look into a stop may run these. You answer or dismiss its question with speck answer <id> "<your answer>" or speck dismiss <id>.';
 
 // Writes `line` at the end of the ticket's Notes and commits only the ticket where its build keeps it. Returns nothing,
 // or throws a SpeckError saying why, changing nothing. 0567: `then` makes any other change to the ticket's text.
@@ -476,23 +476,6 @@ export function noteInTicket(at, t, line, message, then = text => text) {
   try { fs.writeFileSync(t.file, text); commit = commitTicketOnly(at, t.file, t.raw, message); }
   catch (e) { commit = { status: 1, stderr: e.message }; try { fs.writeFileSync(t.file, t.raw); } catch { /* never written */ } }
   if (commit.status !== 0) throw new SpeckError(`Couldn't commit ${path.relative(at, t.file)}, so nothing was done:\n${(commit.stderr || commit.stdout || '').trim().split('\n').slice(-5).join('\n')}`);
-}
-
-// Makes a draft fix ticket titled `title` in the main checkout, with `why` as its Problem, and commits only it. Its id.
-function makeFixTicket(main, cfg, title, why) {
-  const branch = sh('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: main }).stdout.trim();
-  if (branch !== cfg.base_branch) throw new SpeckError(`The main checkout is on "${branch}", not ${cfg.base_branch}, so no fix ticket was made.`);
-  const r = spawnSync(process.execPath, [CLI, 'new', title, '--type=fix'], { cwd: main, encoding: 'utf8' });
-  if (r.status !== 0) throw new SpeckError(`speck new refused the fix ticket: ${(r.stderr || r.stdout).trim()}`);
-  const file = path.resolve(main, r.stdout.trim().split('\n').pop());
-  const raw = fs.readFileSync(file, 'utf8');
-  const id = (raw.match(/^id:\s*"?(\d+)"?/m) || [])[1];
-  let text = raw;
-  try { text = replaceSection(raw, 'Problem', () => why, path.relative(main, file)); } catch { /* left as the template has it */ }
-  fs.writeFileSync(file, text);
-  const commit = commitTicketOnly(main, file, raw, `speck(${id}): fix ticket`);
-  if (commit.status !== 0) { fs.rmSync(file, { force: true }); throw new SpeckError(`Couldn't commit the fix ticket, so none was made:\n${(commit.stderr || commit.stdout || '').trim()}`); }
-  return id;
 }
 
 // 0567: why the agent can't go with its own recommendation for ticket `t` in checkout `at`, or null when it can. The
@@ -513,7 +496,7 @@ function cantDecide(cfg, t, at, rec, checking = false) {
 // out a resume or a reship once the agent has ended. `token` is the agent's run (SPECK_FOREMAN_RUN). One action a run.
 // Returns what it says.
 export function foremanAction(repo, args, { token = process.env.SPECK_FOREMAN_RUN, now = new Date(), tickets = null } = {}) {
-  const { left: rawArgs, facts: askGiven } = takeAskFacts(args), { at: atText, left } = takeAt(spaced(rawArgs)); // 0625. 0828: what `ask` gives with its question
+  const { left: noFix, facts: fixGiven } = takeFixFacts(args), { left: rawArgs, facts: askGiven } = takeAskFacts(noFix), { at: atText, left } = takeAt(spaced(rawArgs)); // 0625. 0828: what `ask` gives with its question
   const words = left.filter(a => !a.startsWith('--'));
   const [action, rawId, ...rest] = words;
   const oneLine = v => textOf(v).replace(/\s+/g, ' '); // kept to one line in the Notes
@@ -545,6 +528,7 @@ export function foremanAction(repo, args, { token = process.env.SPECK_FOREMAN_RU
     throw new SpeckError(`A check in the app goes only with the build's recommendation${rec ? `, "${rec}"` : ', and it has none'}, so nothing was changed. Ask the user instead.`);
   if (!why) throw new SpeckError(`Say why with --why="<why, in a sentence>". ${USAGE}`);
   if (action !== 'reship' && !text) throw new SpeckError(`speck watch ${action} needs ${action === 'resume' ? 'the instruction for the build' : action === 'fix' ? 'the fix ticket\'s title' : action === 'decide' ? 'the option you recommend' : action === 'tell' ? 'what you found' : 'the question'}. ${USAGE}`);
+  if (fixGiven && action !== 'fix') throw new SpeckError(`--outcome and --criterion work only with speck watch fix, so nothing was changed. ${USAGE}`); // 0829
   if (askGiven && action !== 'ask') throw new SpeckError(`--recommended, --options and --needs-person work only with speck watch ask, so nothing was changed. ${USAGE}`); /* 0828 */ if (atText !== undefined && action !== 'resume') throw new SpeckError(`--at works only with speck watch resume, so nothing was changed. ${USAGE}`);
   const resumeAt = atText === undefined ? null : resumeTime(atText, now); // 0625
   if (['done', 'cancelled'].includes(t.fm.status)) throw new SpeckError(`Ticket ${id} is ${t.fm.status}, so there's nothing to do for it.`);
@@ -563,8 +547,7 @@ export function foremanAction(repo, args, { token = process.env.SPECK_FOREMAN_RU
     if (t.fm.status !== 'approved' || !row || row.auto_ship !== true) throw new SpeckError(`Ticket ${id} isn't an approved ticket that auto_ship covers, so speck run won't ship it. Choose another action.`);
   }
   replaceSection(t.raw, 'Notes', old => old, path.relative(at, t.file)); // a ticket with no Notes refuses before anything is made
-  let fixId = null;
-  if (action === 'fix') fixId = makeFixTicket(main, cfg, text, why);
+  const { id: fixId = null, text: fixText } = action === 'fix' ? makeFixTicket(main, cfg, text, why, fixGiven) : {}; // 0829: with its text's key when it's complete, for the director
   const when = `${now.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
   const did = action === 'resume' ? `resumed its build: ${text}` : action === 'reship' ? 'asked speck run to ship it again, once'
     : action === 'fix' ? `made draft fix ticket ${fixId}: ${text}` : action === 'tell' ? `told you: ${text.replace(/\.$/, '')}` : `asked you: ${text}`;
@@ -580,12 +563,12 @@ export function foremanAction(repo, args, { token = process.env.SPECK_FOREMAN_RU
     const file = path.join(runs, `${id}.json`), facts = t.fm.status === 'blocked' ? questionFacts(contentLines(t.sections['blocked question'])) : {}; // any other ticket's section is an old question
     try { saveRecord(file, withCall(runs, id, readObject(file), callOf(facts, text, now))); } catch { /* the Notes still list it */ }
   }
-  const entry = { run: token, id, action, text, why, at: now.toISOString(), status: t.fm.status, ...decided, ...(going ? { watch: fixingOf(cfg) } : {}), ...(fixId ? { fix_id: fixId } : {}), ...(resumeAt !== null ? { resume_at: new Date(resumeAt).toISOString() } : {}), ...(action === 'ask' ? { ...askGiven, what: s.running.what, log: s.running.log, head: refsOf(repo, cfg, id).head, session: readObject(path.join(runs, `${id}.json`))?.session } : {}) }; // 0828: and what the director is given, and checks it against
+  const entry = { run: token, id, action, text, why, at: now.toISOString(), status: t.fm.status, ...decided, ...(going ? { watch: fixingOf(cfg) } : {}), ...(fixId ? { fix_id: fixId } : {}), ...(fixText ? { fix_text: fixText } : {}), ...(resumeAt !== null ? { resume_at: new Date(resumeAt).toISOString() } : {}), ...(action === 'ask' ? { ...askGiven, what: s.running.what, log: s.running.log, head: refsOf(repo, cfg, id).head, session: readObject(path.join(runs, `${id}.json`))?.session } : {}) }; // 0828: and what the director is given, and checks it against
   fs.appendFileSync(path.join(runs, DID), `${JSON.stringify(entry)}\n`);
   return {
     resume: resumeAt !== null ? `Noted in ${id}'s Notes. speck run resumes its build at ${resumeClock(resumeAt, now.getTime())} with your instruction, unless the ticket has moved on by then. Stop here.` : `Noted in ${id}'s Notes. speck run resumes its build with your instruction once you've ended. Stop here.`,
     reship: `Noted in ${id}'s Notes. speck run ships it again once you've ended. Stop here.`,
-    fix: `Made draft fix ticket ${fixId}, which waits for the user to shape it and set it ready, and noted it in ${id}'s Notes. Stop here.`,
+    fix: `Made draft fix ticket ${fixId}, which waits for the user ${fixText ? `to set it ready${directorActs(main, cfg) ? ', unless the project\'s director does' : ', or for the project\'s director once it\'s on'}` : 'to shape it and set it ready'}, and noted it in ${id}'s Notes. Stop here.`,
     ask: `Noted in ${id}'s Notes. speck's status shows your question to the user. Stop here.`,
     decide: `Noted in ${id}'s Notes. speck run resumes its build with your recommendation once you've ended. Stop here.`, leave: `Noted in ${id}'s Notes, with the check left for the user, who makes it before the ticket ships. speck run resumes its build with the recommendation once you've ended. Stop here.`,
     tell: `Noted in ${id}'s Notes. speck run says it in its log once you've ended, and it needs no answer. Stop here.`,
