@@ -218,13 +218,15 @@ function ticketItem(t) {
 // waits on or unlocks are in its chip). 0463: only while it's closed; open, its steps and facts are in a track and a
 // table, as an open one in flight's are, and its criteria and lint result in its readiness. 0727: Set ready is only on
 // an open draft's row (and in its full view), so a closed row gives its title the room.
+// 0833: what a draft the project's director made from an inbox note says of that, or null.
+const madeNote = t => (t.status === 'draft' && t.director_made && typeof t.director_made.why === 'string' ? el('div', 'made-by', `Made by the director from an inbox note: ${t.director_made.why}`) : null);
 function ticketHead(t) {
   const isOpen = open.has(t.id);
   const line = titleLine(t, true, !isOpen);
   // 0751: with a click of its own, a closed row's title is a tap target to a touch browser, which otherwise moves a tap
   // on it to a tag just below. The click still reaches the head, which opens the row.
   if (!isOpen) line.children[1].addEventListener('click', () => {});
-  const head = el('div', 'head', null, line, goneNote(t), ...isOpen ? [trackOf({ steps: NOT_STARTED }), waitingFacts(t, 'Draft', 'After', true), setReadyButton(t, lintErrorsOf(t))] : [wholeTip(detailsLine('checks', tagsOf(t, true)))]);
+  const head = el('div', 'head', null, line, goneNote(t), madeNote(t), ...isOpen ? [trackOf({ steps: NOT_STARTED }), waitingFacts(t, 'Draft', 'After', true), setReadyButton(t, lintErrorsOf(t))] : [wholeTip(detailsLine('checks', tagsOf(t, true)))]);
   // Only the top row opens and closes it, so clicking or selecting text in the details leaves it open.
   head.addEventListener('click', () => flip(open, t.id));
   return head;

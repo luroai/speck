@@ -32,6 +32,15 @@ export function takeFixFacts(args) {
   return { left, facts: { outcome: outcomes[0], criteria } };
 }
 
+// `text`, the draft in `file`, with the outcome and criteria of `facts`, and why it then fails the ready check: { text, errors }.
+export function withFacts(file, text, facts, cfg) {
+  const rel = path.basename(file);
+  try {
+    const full = replaceSection(replaceSection(text, 'Outcome', () => facts.outcome, rel), 'Acceptance criteria', () => facts.criteria.map((c, i) => `${i + 1}. ${c}`).join('\n'), rel);
+    return { text: full, errors: lintTicket({ file, ...parseTicket(full), raw: full }, cfg).errors };
+  } catch (e) { return { text, errors: [e.message] }; }
+}
+
 // Makes a draft fix ticket titled `title` in the main checkout, with `why` as its Problem and `facts` (takeFixFacts') when
 // there are any, and commits only it. Its id, and with `facts` its text's key, for the watch agent's record of it.
 export function makeFixTicket(main, cfg, title, why, facts = null) {
@@ -45,11 +54,8 @@ export function makeFixTicket(main, cfg, title, why, facts = null) {
   let text = raw;
   try { text = replaceSection(raw, 'Problem', () => why, rel); } catch { /* left as the template has it */ }
   if (facts) {
-    let errors;
-    try {
-      text = replaceSection(replaceSection(text, 'Outcome', () => facts.outcome, rel), 'Acceptance criteria', () => facts.criteria.map((c, i) => `${i + 1}. ${c}`).join('\n'), rel);
-      errors = lintTicket({ file, ...parseTicket(text), raw: text }, cfg).errors;
-    } catch (e) { errors = [e.message]; }
+    const full = withFacts(file, text, facts, cfg), { errors } = full;
+    text = full.text;
     if (errors.length) { fs.rmSync(file, { force: true }); throw new SpeckError(`With that outcome and those criteria the fix ticket fails the ready check, so none was made: ${errors.join(' ')}`); }
   }
   fs.writeFileSync(file, text);

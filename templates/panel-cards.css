@@ -130,6 +130,7 @@
   .q .go-with:disabled { cursor: default; opacity: .6; }
   .q .go-with-refused { margin: 4px 0 0; font-size: 12px; color: var(--bad); white-space: pre-wrap; }
   .act { font-family: var(--font-ui); font-size: 12px; color: var(--muted); }
+  .made-by { margin-top: 4px; font-family: var(--font-ui); font-size: 12px; line-height: 18px; color: var(--muted); overflow-wrap: anywhere; } /* 0833: a draft the director made from an inbox note */
   .act b { color: var(--text); font-weight: 400; }
   .act.to-ship { color: var(--ok); }
   /* 0168: an in-flight ticket's progress, under its title: a sentence saying what's happening and the current stage's

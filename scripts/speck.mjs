@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ideaCounts } from './idea-counts.mjs';
-import { criteriaPassed, speckNameOf, TEMPLATES, STATUSES, TYPES, SpeckError, sh, git, findRepoRoot, loadConfig, contentLines, sectionText, setField, blank, ticketType, ticketKind, ticketPriority, byPriority, reviewerSettings, ticketAgents, syncHeader, ticketsDir, ideasDir, doneIdeasDir, repoPath, listTickets, findTicket, placeTicket, nextId, slugify, lintTicket, ticketRounds, posix, STATUS_LINE, ideaStatus, writeField, worktreeList, worktreePath, padId, ticketsElsewhere, checkNotBeingBuilt, builderSpent, reviewerCost, watchSpent, delegatedSpent, totalSpent, roundTokenCount, cmdSpend, cmdPrices, pausedSince, waitFields } from './core.mjs';
+import { criteriaPassed, speckNameOf, newTicketText, TEMPLATES, STATUSES, TYPES, SpeckError, sh, git, findRepoRoot, loadConfig, contentLines, sectionText, setField, blank, ticketType, ticketKind, ticketPriority, byPriority, reviewerSettings, ticketAgents, syncHeader, ticketsDir, ideasDir, doneIdeasDir, repoPath, listTickets, findTicket, placeTicket, nextId, slugify, lintTicket, ticketRounds, posix, STATUS_LINE, ideaStatus, writeField, worktreeList, worktreePath, padId, ticketsElsewhere, checkNotBeingBuilt, builderSpent, reviewerCost, watchSpent, delegatedSpent, totalSpent, roundTokenCount, cmdSpend, cmdPrices, pausedSince, waitFields } from './core.mjs';
 import { cmdReview, cmdRecord, cmdNext, cmdReviewerSettings, cmdReviewRunning, cmdPrompt, cmdDiff } from './review.mjs';
 import { cmdPack } from './pack.mjs';
 import { cmdPr, prShown } from './pull-request.mjs';
@@ -18,7 +18,7 @@ import { SKILL_DIRS, cmdDoctor, cmdInit } from './install.mjs';
 import { cmdShip, shipState, autoShipWhyNot, receiptWhyNot } from './ship.mjs'; import { directorHold } from './director-hold.mjs'; // 0808
 import { criteriaText, criteriaChange, criteriaChanges, criteriaDecided, criteriaNow, shippedCriteriaChanged } from './criteria-changed.mjs'; import { shipBoard, shipLines, shipsDecided } from './director-ship.mjs'; // 0830
 import { cmdMergeCheck } from './merge-check.mjs';
-import { cmdDetect } from './detect.mjs'; import { dropsDecided } from './director-inbox.mjs'; import { cmdRestore } from './restore.mjs'; /* 0832 */ import { cmdKeys } from './keys.mjs'; import { cmdLogins } from './logins.mjs'; // 0635
+import { cmdDetect } from './detect.mjs'; import { dropsDecided } from './director-inbox.mjs'; import { madeDecided, madeLines } from './director-ticket.mjs'; /* 0833 */ import { cmdRestore } from './restore.mjs'; /* 0832 */ import { cmdKeys } from './keys.mjs'; import { cmdLogins } from './logins.mjs'; // 0635
 import { cmdProjects } from './projects.mjs'; import { cmdServe } from './serve.mjs'; // 0755. 0756: speck serve
 import { boardBuilders } from './build-model.mjs'; import { levelNames } from './levels.mjs'; import { levelBuilds, ticketBuild } from './level-builds.mjs'; import { knownProviders } from './custom-providers.mjs'; // 0662. 0667: what each level builds with. 0669: and each ticket
 import { cmdAgents } from './your-agents.mjs';
@@ -39,7 +39,7 @@ import { changesPending } from './changes-asked.mjs'; import { cmdChanges } from
 import { cmdApp } from './app.mjs'; import { checkStream, streamArg, streamsOf, ticketStream } from './streams.mjs'; /* 0784 */ import { SET_USAGE, BLANKABLE, setSeveralReady } from './set-ready.mjs'; // 0634, 0681
 import { startWaits, startedOn, mergeBuiltOn, markBuiltOn, builtOnWaiting, CancelledWhy } from './built-on.mjs'; // 0674
 import { baseCheckout, checkTicketInitiative, cmdLintInitiatives, initiativeArg, initiativesView, printActive, readInitiatives, ticketInitiative } from './initiatives.mjs'; import { cmdInitiative } from './initiative-measure.mjs'; import { checkRoundCancel, checkRoundNew, checkRoundSet, noteRoundTicket, roundTicketText } from './owner.mjs'; /* 0793 */ import { busyOf } from './owner-hours.mjs'; /* 0796 */ import { withBudgetWaits } from './budget.mjs'; /* 0795 */ import { NOT_READINGS } from './measures.mjs'; /* 0788, 0789 */ import { withViewExtras } from './initiative-view.mjs'; // 0797: each initiative's rounds, approval and agents, for its view on the board
-import { checkUserReady, cmdOwner, ownerDecided } from './owner-ready.mjs'; import { cmdBuiltOn } from './built-on-cancelled.mjs'; import { cmdDirector, directorLines } from './director.mjs'; import { directorBoard, directorDecided } from './director-board.mjs'; /* 0807 */ import { stuckCalls, withDirectorAsks } from './director-stuck.mjs'; import { fixBoard, fixLines, fixesDecided } from './director-fix.mjs'; /* 0829 */ import { isDirectorsAsk } from './watch-ask.mjs'; /* 0828 */ import { projectHold } from './weekly-total.mjs'; // 0794, 0710, 0806, 0809
+import { checkUserReady, cmdOwner, directorMade, ownerDecided } from './owner-ready.mjs'; import { cmdBuiltOn } from './built-on-cancelled.mjs'; import { cmdDirector, directorLines } from './director.mjs'; import { directorBoard, directorDecided } from './director-board.mjs'; /* 0807 */ import { stuckCalls, withDirectorAsks } from './director-stuck.mjs'; import { fixBoard, fixLines, fixesDecided } from './director-fix.mjs'; /* 0829 */ import { isDirectorsAsk } from './watch-ask.mjs'; /* 0828 */ import { projectHold } from './weekly-total.mjs'; // 0794, 0710, 0806, 0809
 import { beginBoardCheck } from './closed-board.mjs'; import { carriedTickets } from './carried-status.mjs'; // 0721. 0781
 
 // Every name speck.mjs exported before it was split into modules (0018, 0078) can still be imported from it.
@@ -88,19 +88,15 @@ function cmdNew(args) {
   if (filed && filed !== sourceFile && fs.existsSync(filed))
     throw new SpeckError(`${repoPath(repo, filed)} already exists, so ${source} can't be filed there once it's ticketed. Rename one of them, then run this again.`);
   const id = nextId(repo);
-  let text = fs.readFileSync(path.join(TEMPLATES, 'ticket.md'), 'utf8');
-  text = setField(text, 'id', id);
-  text = setField(text, 'title', JSON.stringify(title));
   // A note that gets a status is filed in speck/ideas/done/, so the ticket points at it there.
   const note = sourceFile && fs.readFileSync(sourceFile, 'utf8');
   const target = note && STATUS_LINE.test(note) && filed ? filed : sourceFile;
-  text = setField(text, 'source', JSON.stringify(target && target !== path.resolve(repo, source) ? repoPath(repo, target) : source));
+  let text = newTicketText(id, title, target && target !== path.resolve(repo, source) ? repoPath(repo, target) : source);
   if (type) text = setField(text, 'type', type);
   if (stream) text = setField(text, 'stream', stream);
   if (initiative) text = roundTicketText(setField(text, 'initiative', initiative), initiative); // 0793: noted as its owner's in a round
   // A fix ticket mends a broken base branch, which holds up every ship, so it starts at priority 0, ahead of everything.
   if (type === 'fix') text = setField(text, 'priority', 0);
-  text = syncHeader(setField(text, 'created', new Date().toISOString().slice(0, 10)));
   const file = path.join(ticketsDir(repo), `${id}-${slugify(title)}.md`);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, text); noteRoundTicket(repo, id); // 0793
@@ -416,6 +412,7 @@ export function statusData(repo) {
       auto_ship_why: shipsWhyNot, director_hold, // 0583: why it won't ship by itself, or nothing when it will. 0808: that it changes what the director may do, or nothing
       criteria_passed: criteriaPassed(ticketRounds(t.raw).rounds), // 0583: the ticks in its full view
       criteria_changed, criteria_decided: ['done', 'cancelled'].includes(t.fm.status) ? null : criteria_decided, // 0802: whether a recorded decision covers the change, so it doesn't stop auto-ship. null once its branch has gone
+      director_made: directorMade(t), // 0833: { at, why, note } when the project's director made it from an inbox note, or null
       criteria_let, director_ship, criteria_changes: criteriaChanges(criteria_change), // 0830: whether the director and a second agent let it ship with them, and where they are with it. 0588: what each was when it was set ready and is now, or null
       rounds: ticketRounds(t.raw).rounds.map(r => ({
         round: r?.meta?.round ?? null,
@@ -455,7 +452,7 @@ export function statusData(repo) {
   // 0589: with each one's question and other options.
   const streams = streamsOf(cfg); // 0784: left out when the project has none
   // 0794: and each ticket an initiative's owner set ready under its standing approval, with that initiative.
-  const changed = e => (e.status === 'done' ? shippedCriteriaChanged(repo, cfg, e.id, tickets.find(t => t.fm.id === e.id)?.sections['acceptance criteria']) : e.criteria_changed), kept = id => callsOf(runs, id), decided = [...withCalls(decidedFor(entries, changed), kept), ...directorDecided(entries, changed, id => [...kept(id), ...stuckCalls(runs, id)]), ...shipsDecided(entries, runs, e => criteriaNow(tickets.find(t => t.fm.id === e.id)?.sections['acceptance criteria'])), ...directorAsksDecided(baseCheckout(repo, cfg) ?? repo, initiatives), ...ownerDecided(tickets), ...fixesDecided(tickets), ...dropsDecided(ideas)].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  const changed = e => (e.status === 'done' ? shippedCriteriaChanged(repo, cfg, e.id, tickets.find(t => t.fm.id === e.id)?.sections['acceptance criteria']) : e.criteria_changed), kept = id => callsOf(runs, id), decided = [...withCalls(decidedFor(entries, changed), kept), ...directorDecided(entries, changed, id => [...kept(id), ...stuckCalls(runs, id)]), ...shipsDecided(entries, runs, e => criteriaNow(tickets.find(t => t.fm.id === e.id)?.sections['acceptance criteria'])), ...directorAsksDecided(baseCheckout(repo, cfg) ?? repo, initiatives), ...ownerDecided(tickets), ...fixesDecided(tickets), ...dropsDecided(ideas), ...madeDecided(repo, tickets)].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   return { tickets: entries, ...(decided.length ? { decided } : {}), ideas, idea_counts: ideaCounts(repo), resume_command: resumeCommandOf(cfg), levels: levelNames(cfg), level_builds: levelBuilds(cfg, repo), ...(streams.length ? { streams } : {}), initiatives: withViewExtras(withBudgetWaits(entries, initiativesView(initiatives, tickets, baseCheckout(repo, cfg) ?? repo, new Date(), busyOf(entries)), projectHold(baseCheckout(repo, cfg) ?? repo, cfg)), baseCheckout(repo, cfg) ?? repo, tickets) }; // 0795: each ready ticket's budget_wait. 0809: and the project's weekly total's. 0662: the levels the panel's Level picker offers. 0667: and what each builds with. 0796: busy, for owner.when_idle
 }
 
@@ -487,7 +484,7 @@ function cmdStatus(args = []) {
       if (handled(t.fm.id)) console.log(`        ↳ ${name} is handling it. ${carried.get(t.fm.id)}.`);
       else if (after.has(t.fm.id)) console.log(`        ↳ ships after ${after.get(t.fm.id)}, which it was built on: nothing to do until that has shipped`);
       else if (on.get(t.fm.id)?.cancelled) console.log(`        ! ${CancelledWhy(t.fm.id, on.get(t.fm.id).id, cfg.base_branch)}`);
-      for (const line of [...shipLines(ships.get(t.fm.id)), ...fixLines(fixes.get(t.fm.id))]) console.log(line); const killed = inHand(t) ? buildKilled(runs, t.fm.id) : null;
+      for (const line of [...shipLines(ships.get(t.fm.id)), ...fixLines(fixes.get(t.fm.id)), ...(s === 'draft' ? madeLines(t) : [])]) console.log(line); const killed = inHand(t) ? buildKilled(runs, t.fm.id) : null;
       if (killed) console.log(`        ! Build stopped unexpectedly. ${resumeHint(cfg, killed)}`);
       for (const line of foremanTicketLines(foremanOn.get(t.fm.id), contentLines(t.sections['blocked question']).join(' '), name)) console.log(line); // 0317
       if (s === 'cancelled' && !blank(t.fm.cancel_reason)) console.log(`        ❌ ${t.fm.cancel_reason}`);
@@ -512,7 +509,7 @@ const HELP = `speck: Plan in ten minutes. Come back to it shipped.
   speck owner ready <ticket>          in an owner's round: set a draft it wrote ready, when its initiative's standing approval (owner.ready) is on
   speck owner budget [<initiative>]   what's left of an initiative's budget: its cost in the last seven days, its usage windows and whether it's held (in a round: the round's)
   speck owner answer <initiative> <number> "<answer>"   answer a question an initiative's owner asked you, with one of its options or your own words, or overrule the director's answer to it (in a round, its owner asks with speck owner ask and takes one back with speck owner withdraw)
-  speck director                      whether the project's director is on, what speck/director.md tells it, what the project has cost against its weekly total and anything wrong with that page (speck director answer|hand-over <id>, or <initiative>#<number>: only the director, about a blocked question or one an owner asked; speck director agree|hand-over <id>: only its second agent, about an answer that changes how the work is checked; speck director let-ship|hand-over <id>: only it or its second agent, about a ticket whose criteria changed; speck director ready|hand-over <id>: only it, about a fix ticket speck wrote; speck director drop <note>: only it, for an inbox note something else covers)
+  speck director                      whether the project's director is on, what speck/director.md tells it, what the project has cost against its weekly total and anything wrong with that page (speck director answer|hand-over <id>, or <initiative>#<number>: only the director, about a blocked question or one an owner asked; speck director agree|hand-over <id>: only its second agent, about an answer that changes how the work is checked; speck director let-ship|hand-over <id>: only it or its second agent, about a ticket whose criteria changed; speck director ready|hand-over <id>: only it, about a fix ticket speck wrote; speck director drop <note>: only it, for an inbox note something else covers; speck director ticket <note>: only it, to make a draft ticket from an inbox note)
   speck initiative round <id>         run a round of its owner now (owner.agent), which reads what shipped and writes the next tickets as drafts
   speck check <id>                    the ready check: check a ticket against the size rules, or an initiative's file by its id (no id: every initiative's)
   speck lint <id>                     another name for speck check, which still works
