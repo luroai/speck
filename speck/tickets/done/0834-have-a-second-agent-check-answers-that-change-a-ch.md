@@ -1,7 +1,7 @@
 ---
 id: "0834"
 title: "Have a second agent check answers that change a check"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -22,11 +22,12 @@ created: 2026-12-29
 built_on: "0829"
 started: "2026-12-30T06:43:39.561Z"
 approved: "2026-12-30T07:30:33.644Z"
+finished: "2026-12-30T08:02:16.827Z"
 
 ---
 # 0834 · Have a second agent check answers that change a check
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 A build can stop to ask whether to drop a failing test or relax a limit. With the director on, its answer alone settles that, and the reviewer then takes the change as your decision. Only a change to the ticket's own criteria gets a second agent's look.
