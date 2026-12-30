@@ -1,7 +1,7 @@
 ---
 id: "0833"
 title: "Let the director turn inbox notes into draft tickets"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -22,11 +22,12 @@ created: 2026-12-29
 built_on: "0832"
 started: "2026-12-30T08:30:33.871Z"
 approved: "2026-12-30T09:27:00.192Z"
+finished: "2026-12-30T10:00:07.916Z"
 
 ---
 # 0833 · Let the director turn inbox notes into draft tickets
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 With the director on, notes that repeat something are dropped from the ideas inbox, but the good ones still sit there until you go through them and have a ticket written for each.
