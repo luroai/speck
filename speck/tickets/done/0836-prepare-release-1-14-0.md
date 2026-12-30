@@ -1,7 +1,7 @@
 ---
 id: "0836"
 title: "Prepare release 1.14.0"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -22,11 +22,12 @@ created: 2026-12-29
 built_on: "0835"
 started: "2026-12-30T10:13:40.608Z"
 approved: "2026-12-30T11:39:36.589Z"
+finished: "2026-12-30T12:14:13.181Z"
 
 ---
 # 0836 · Prepare release 1.14.0
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 Since 1.13.0, speck has gained a director, which answers the questions that builds and initiatives' owners would otherwise leave for you. Until there's a release, anyone installing or updating speck gets a version without it.
