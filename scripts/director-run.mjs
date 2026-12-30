@@ -8,6 +8,7 @@
 // 0829: and, after every question, each complete fix ticket speck's watch agent wrote, to set ready or leave a draft (director-fix.mjs).
 // 0830: and, after those, an approved ticket held back only because its criteria changed gets a run of a second
 // agent, of another make, and then one of the director, each with the same time limit (director-ship-run.mjs).
+// 0832: and, when nothing else waits for it, at most once a day, a run to sort the ideas inbox (director-inbox-run.mjs).
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -33,6 +34,7 @@ import { directorActs, dropAct, questionOf, readAct, readDirectorState, saveDire
 import { cantAnswer, cantAnswerAsk, goesWithMoreRounds, optionsOf, raisesSizeLimit } from './director-answer.mjs';
 import { fixOf } from './director-fix.mjs'; import { fixRun, stillDraft } from './director-fix-run.mjs'; // 0829
 import { agreeOf, heldFor, secondCalled } from './director-held.mjs'; import { agreeRun, stillBlocked } from './director-held-run.mjs'; // 0834
+import { INBOX, INBOX_COSTS } from './director-inbox.mjs'; import { inboxRun, sortedSays, sortingSays } from './director-inbox-run.mjs'; // 0832
 import { agentCalled, directorMake } from './agent-make.mjs';
 import { shipName, shipOf, shipWho } from './director-ship.mjs'; import { shipRun, stillAsked } from './director-ship-run.mjs'; // 0830
 
@@ -139,12 +141,14 @@ export function directorQueue({ repo, runs, readConfig, running = new Set(), say
   const finish = (s, late = false) => {
     const r = s.running, act = readAct(runs(), r.token), limited = !!agentLimited(r.agent, log()), ask = refOf(r.id), ship = shipOf(r.id), stuck = stuckOf(r.id), fix = fixOf(r.id), second = agreeOf(r.id), kept = heldFor(runs(), second ?? r.id, r.key), [lead, it] = named(r.id); // 0834: kept, the director's answer a second agent is to look at
     const asked = ask ? allQuestions(repo, ask.initiative).find(q => q.number === ask.number) : null;
-    try { if (ask) recordAsk(r, ask); else recordWatchSpend(runs(), { id: ship?.id ?? stuck ?? fix ?? second ?? r.id, run: r.token, command: r.command, log: log() }); } catch (e) { trouble(`${r.id}: speck run couldn't keep what the director's run cost (${e.message}).`); }
+    const sorts = r.id === INBOX; // 0832
+    try { if (ask || sorts) recordAsk(r, ask ?? { initiative: INBOX_COSTS, number: null }); else recordWatchSpend(runs(), { id: ship?.id ?? stuck ?? fix ?? second ?? r.id, run: r.token, command: r.command, log: log() }); } catch (e) { trouble(`${r.id}: speck run couldn't keep what the director's run cost (${e.message}).`); }
     try { keepUsageOfLog(repo, r.agent, log()); } catch { /* counted on the next one */ }
     s.running = null;
     if ((ship || kept) && !late) stop(r); // 0830: nothing it left running may read what the next run is
     let line;
-    if (second && act?.done) line = act.action === 'agree' ? `${second}: The ${secondCalled(r.called)} agreed with the director's answer: ${act.option} (${act.why})` : `${second}: The ${secondCalled(r.called)} argued against the director's choice, so its question waits for you: ${act.why}`; // 0834
+    if (sorts) line = sortedSays(Array.isArray(r.notes) ? r.notes : [], act, late ? `it reached the time limit of ${ASK_LIMIT_MS / 60000} minutes and was stopped` : limited ? 'the usage limit stopped it' : ''); // 0832
+    else if (second && act?.done) line = act.action === 'agree' ? `${second}: The ${secondCalled(r.called)} agreed with the director's answer: ${act.option} (${act.why})` : `${second}: The ${secondCalled(r.called)} argued against the director's choice, so its question waits for you: ${act.why}`; // 0834
     else if (second && !stillBlocked(repo, readConfig(), second, r.key)) line = `${second}: Its question was answered or changed before the second agent had settled the director's choice.`;
     else if (!second && kept) line = `${lead}: The director chose: ${kept.option} (${kept.why}). It changes how the work is checked, so a second agent looks at it before it's taken.`;
     else if (ship && act?.done) line = `${ship.id}: The ${shipWho(ship.stage, r.called)} ${act.action !== 'let-ship' ? 'left shipping it to you' : ship.stage === 'second' ? 'would let it ship with its changed criteria, so the director decides next' : 'and a second agent let it ship with its changed criteria'}: ${act.why}`;
@@ -168,7 +172,13 @@ export function directorQueue({ repo, runs, readConfig, running = new Set(), say
   const launch = (s, c, { id, key, cannot = '', briefOf, about = {} }) => {
     const known = providers ?? knownProviders(repo), agent = foremanAgentOf(c, known);
     if (heldAgent(agent)) return;
-    const token = crypto.randomUUID(), fail = why => { s.running = null; const line = leave(s, id, key, why.replace(/\.$/, '')); if (save(s)) say(line); };
+    const token = crypto.randomUUID(), sorts = id === INBOX, given = s.sorted.given;
+    const fail = why => {
+      s.running = null;
+      if (sorts) s.sorted = { at: new Date(now()).toISOString(), given }; // 0832: no run was given them, so they're tried again in a day
+      const line = sorts ? `The director couldn't sort the ideas inbox, so it tries again in a day: ${why.replace(/\.$/, '')}.` : leave(s, id, key, why.replace(/\.$/, ''));
+      if (save(s)) say(line);
+    };
     if (cannot) return fail(cannot);
     const cant = cantStart(c);
     if (cant) return fail(`it couldn't start: ${cant}`);
@@ -180,7 +190,7 @@ export function directorQueue({ repo, runs, readConfig, running = new Set(), say
     } catch (e) { return fail(`it couldn't start: ${e.message}`); }
     // On record before it starts, so a record that can't be saved starts nothing, and its token is there for its command.
     if (shipOf(id)?.stage === 'second') { const after = shipName(shipOf(id).id, 'director'); delete s.tried[after]; delete s.left[after]; } // 0830: what came of an earlier one
-    s.tried[id] = key;
+    if (sorts) s.sorted = { at: new Date(now()).toISOString(), given: [...given, ...about.notes.map(n => n.key)] }; else s.tried[id] = key;
     s.running = { ...about, id, token, pid: null, key, agent, started: new Date(now()).toISOString(), command: argv.filter(w => w !== brief) };
     if (!save(s)) return;
     const began = start(argv, repo, log(), { ...process.env, SPECK_DIRECTOR_RUN: token });
@@ -191,6 +201,7 @@ export function directorQueue({ repo, runs, readConfig, running = new Set(), say
     if (shipOf(id)) return say(`${shipOf(id).id}: ${shipOf(id).stage === 'second' ? 'A second agent is arguing against shipping it' : 'The director is deciding whether it ships'} with its changed criteria, on ${agent}. Log: ${path.relative(repo, log())}`);
     if (agreeOf(id)) return say(`${agreeOf(id)}: A second agent is arguing against the director's choice on ${agent}. Log: ${path.relative(repo, log())}`); // 0834
     if (fixOf(id)) return say(`${fixOf(id)}: The director is deciding whether to set it ready on ${agent}. Log: ${path.relative(repo, log())}`); // 0829
+    if (sorts) return say(sortingSays(about.notes, agent, path.relative(repo, log()))); // 0832
     say(`${named(id)[0]}: The director is answering ${named(id)[1]} on ${agent}. Log: ${path.relative(repo, log())}`);
   };
 
@@ -225,19 +236,22 @@ export function directorQueue({ repo, runs, readConfig, running = new Set(), say
   // 0829: the oldest complete fix ticket speck's watch agent wrote that hasn't had a run, or null.
   const nextFix = (c, s) => fixRun(repo, c, runs(), s, { now: now(), skillOf: directorSkill, cut });
 
+  // 0832: the run to sort the ideas inbox, when one is due, or null.
+  const nextInbox = (c, s) => inboxRun(repo, c, runs(), s, { now: now(), skillOf: directorSkill, cut });
+
   const check = tickets => {
     try {
-      const s = readDirectorState(runs());
+      const s = readDirectorState(runs()), saw = !!s.running;
       if (child && s.running?.token !== child.token && !child.exited()) return; // its record has gone: wait for it to end
       if (s.running) {
-        const over = ended(s.running), late = !over && (refOf(s.running.id) ?? shipOf(s.running.id) ?? stuckOf(s.running.id) ?? fixOf(s.running.id) ?? agreeOf(s.running.id)) !== null && now() - Date.parse(s.running.started) > ASK_LIMIT_MS;
+        const over = ended(s.running), late = !over && (refOf(s.running.id) ?? shipOf(s.running.id) ?? stuckOf(s.running.id) ?? fixOf(s.running.id) ?? agreeOf(s.running.id) ?? (s.running.id === INBOX ? INBOX : null)) !== null && now() - Date.parse(s.running.started) > ASK_LIMIT_MS;
         if (late) stop(s.running); // 0811: its token goes with its record, so whatever is left of it can do nothing more
         if (!(over || late) || !finish(s, late)) return;
       }
       const c = readConfig();
       if (!directorActs(repo, c)) return;
       const due = tickets.filter(t => t.director_will === true && t.blocked_question_key && s.tried[t.id] !== t.blocked_question_key), free = due.find(t => !running.has(t.id) && !t.build_running);
-      const next = free ? ofTicket(c, free) : due.length ? null : nextAgree(c, s, tickets) ?? nextStuck(c, s, tickets) ?? nextAsk(c, s) ?? nextFix(c, s) ?? nextShip(c, s, tickets); // 0811: an owner's question waits for every build's, one still ending included
+      const next = free ? ofTicket(c, free) : due.length ? null : nextAgree(c, s, tickets) ?? nextStuck(c, s, tickets) ?? nextAsk(c, s) ?? nextFix(c, s) ?? nextShip(c, s, tickets) ?? (saw ? null : nextInbox(c, s)); // 0811: an owner's question waits for every build's, one still ending included. 0832: `tickets` were read before a run this check saw through had ended, so whether anything else waits isn't known until the next
       if (next) launch(s, next.cfg ?? c, next);
       if (!next) told = '';
     } catch (e) { trouble(`speck run couldn't start the director (${e.message}), so it tries again on its next check.`); }
