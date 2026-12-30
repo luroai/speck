@@ -1,7 +1,7 @@
 ---
 id: "0832"
 title: "Let the director drop inbox notes that are already covered"                # one outcome, no "and"
-status: draft            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -23,7 +23,7 @@ created: 2026-12-29
 ---
 # 0832 · Let the director drop inbox notes that are already covered
 
-**Status:** 📝 draft
+**Status:** 📋 ready
 
 ## Problem
 Builds and agents leave follow-up notes in the ideas inbox, and only you clear it. Notes that repeat another note, or ask for something a ticket already covers, pile up and hide the ones worth doing.
@@ -50,6 +50,13 @@ With the director on, an inbox note that something else already covers is droppe
 - After 0829, 0830 and 0834, which change the same queue and commands. Read what they built first. This is the last in the queue: blocked questions, the second agent's look at an answer (0834), stuck work, owners' questions, fix tickets and changed criteria all go before it.
 - Unlike the director's other runs, this one may do several things. `claimAct` in `scripts/director-board.mjs` allows one act for each run, so drops need a claim for each note.
 - A sorting run has no ticket and no initiative, so neither `recordWatchSpend` nor `addDirectorRun` fits its cost as they are, and `costsOf` in `scripts/weekly-total.mjs` must count it. Give it the time limit an owner's question has (`ASK_LIMIT_MS`).
+- "Nothing else waits" in criterion 1 means nothing that could have a run. A fix ticket held back because the director has set its five ready this week (`fixRun` in `scripts/director-fix-run.mjs`) mustn't stop the inbox being sorted for days.
+- 0829 has shipped, and shows how to add a kind of run: `fixName` and `actOnFix` in `scripts/director-fix.mjs`, `fixRun` in `scripts/director-fix-run.mjs`, and one line each in `directorQueue` and `directorAct`. In `scripts/director-run.mjs`, `check` applies the time limit only to the kinds of run it names, `finish` works out from the run's name where its cost goes, and `named` and `leave` word the log lines, so each needs this kind too. `directorAct` reads one target from the run's name, which a sorting run doesn't have.
+- `textKey` in `scripts/watch-fix.mjs` tells a text that has changed, `gitSays` in `scripts/director-asks.mjs` one with changes nobody has committed, and `commitTicketOnly` in `scripts/close.mjs` commits one file and puts it back if the commit fails.
+- `scripts/speck.mjs` is at its limit of 600 lines, so `speck restore` goes in a file of its own.
+- The status must be exactly `dropped`, as `ideaCounts` compares it whole, so the reason goes on a line of its own. The `speck-ticket` skill says only triage sets that status, which won't be true any more.
+- The ticket a note came from (its `From ticket:` line) usually left that work out, so it doesn't cover the note by itself. The skill should say so, and say to check a done ticket in the code.
+- The `speck-director` skill's description and its Rules say what the director is started for and what it may do, so both need this. The description has also lost some commas ("each ticket blocked on a question each question an initiative's owner asked"): put them right.
 - `STATUS_LINE` and `ideaStatus` in `scripts/core.mjs` read a note's status. Dropped notes stay in `speck/ideas/`, and `ideaCounts` already leaves them out.
 - Judge "covered" as the overlap check in the `speck-capture` skill does: largely the same outcome, not a shared word. A note that adds something the other lacks isn't covered. When two inbox notes cover each other, only one may go: criterion 3's refusal of a dropped note sees to that.
 - `notTheUser` in `scripts/owner-ready.mjs` says who isn't the user, for `speck restore`.
@@ -57,6 +64,7 @@ With the director on, an inbox note that something else already covers is droppe
 - Section 3 of the director's skill is word for word the version that passed the exam, and a test fails when they differ (0831). Put this ticket's guidance in another section.
 - Examples in tests are made up: this repository is public.
 - Made by the owner of initiative "director" in its round of 2026-12-29 20:08 UTC.
+- Set ready by the owner of initiative "director" under its standing approval (2026-12-30 06:56 UTC).
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
