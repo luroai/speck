@@ -1,7 +1,7 @@
 ---
 id: "0834"
 title: "Have a second agent check answers that change a check"                # one outcome, no "and"
-status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -19,11 +19,13 @@ reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low 
 source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: ["0828", "0829", "0830"]                # ticket ids that must be done first
 created: 2026-12-29
+built_on: "0829"
+started: "2026-12-30T06:43:39.561Z"
 
 ---
 # 0834 · Have a second agent check answers that change a check
 
-**Status:** 📋 ready
+**Status:** 🔨 building
 
 ## Problem
 A build can stop to ask whether to drop a failing test or relax a limit. With the director on, its answer alone settles that, and the reviewer then takes the change as your decision. Only a change to the ticket's own criteria gets a second agent's look.
