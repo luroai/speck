@@ -1,7 +1,7 @@
 ---
 id: "0836"
 title: "Prepare release 1.14.0"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -25,7 +25,7 @@ started: "2026-12-30T10:13:40.608Z"
 ---
 # 0836 · Prepare release 1.14.0
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 Since 1.13.0, speck has gained a director, which answers the questions that builds and initiatives' owners would otherwise leave for you. Until there's a release, anyone installing or updating speck gets a version without it.
@@ -78,3 +78,89 @@ speck is ready to be released as 1.14.0, the first version with the director.
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · changes_requested</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "f5fc3edaae51c24dbe3a158ffb42acfda05c18e2",
+    "session": "fresh",
+    "thread_id": "01a2c6b2-cb58-7dd0-a96b-9ee101d4fb99",
+    "builder_response": "- Tests run: test/release-0836.test.mjs test/release-0803.test.mjs test/docs-0491.test.mjs test/docs-0267.test.mjs, whose output you have. Before that, the 628 files `speck test --related` chose were run with `speck test --files` in 27 parts, as the one run kept giving up its place in the queue. One failed because of this change (docs-0267, on a test of mine that pinned wording). It's fixed and passes, and so did every other part.\n- test/release-0803.test.mjs changed only as each release does to the one before it: its checks that named 1.13.0 as the current version now check the current version. test/docs-0491.test.mjs lists the new release test among the files allowed to read the README.\n- The branch was started on 0835's approved work, which this ticket waits for and which describes one of the released changes. 0835 has shipped since.\n- Besides the sentence on the director, three README lines changed because the director makes them untrue: what holds a ticket with changed criteria at Ship (twice), and that ideas only become tickets in conversation.\n- The Built with speck figures are worked out from speck/tickets/done/ as it is on this branch (812 shipped, 22 cancelled), with test/support/figures.mjs, as 0598 did.\n- The exam figures are the totals in evals/director/results/ for v9 and for v0-control on the same exam. The exam's cases weren't opened.\n- The changelog leaves out the tickets that only made or tested the director's instructions (0812, 0814, 0815, 0819, 0822, 0823, 0826, 0831), which nobody using speck would notice apart from the director itself. The release notes give the exam's result.\n",
+    "seconds": 60,
+    "usage": {
+      "input_tokens": 296670,
+      "cached_input_tokens": 232938,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1956,
+      "reasoning_output_tokens": 403
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 63732,
+      "cached": 232938,
+      "write": 0,
+      "output": 1956
+    },
+    "cost_usd": 0.1703178,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-30T11:26:35.231Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "changes_requested",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "package.json names 1.14.0. Both 0836 AC1 tests passed, including running init and checking its printed version."
+      },
+      {
+        "id": 2,
+        "status": "fail",
+        "evidence": "The new section precedes 1.13.0 and earlier sections are unchanged. It covers the user-visible commits since v1.13.0, but its description of limit increases contains an incorrect guarantee; see F1."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "README.md and docs/brief.md name 1.14.0; the README explains the director, its default and activation. The setup-prompt and price-table tests passed. scripts/prices.json is dated 2026-12-30 and contains refreshed model entries."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "docs/releases/v1.14.0.md covers updating each project, activation, decisions, restrictions and overruling. Its example passes readPage validation. Exam totals match the v9 and control result files, including the control's two-percentage-point advantage and harmful mistakes. The release-note tests passed."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "Independently recalculating the current done tickets gives 812 shipped, 22 cancelled, 17 median minutes, 2 median review rounds and 397 first-round approvals, matching the README. The supplied test run has no failures, and the version/changelog consistency test passed."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "CHANGELOG.md:22",
+        "issue": "The changelog says the director can raise an initiative's 'budget or ticket limits, never above the weekly total'. That incorrectly applies a dollar-valued ceiling to ticket counts. scripts/director-raise.mjs:cantRaise applies weekly_total only to budget.weekly_cost; owner.max_open and owner.max_per_week are bounded by twice their lowest value in seven days.",
+        "suggested_fix": "Say that all three limits are capped at twice their lowest value in seven days, and that the budget additionally cannot exceed the project's weekly total.",
+        "state": "open"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The version, release notes, refreshed prices and README figures are consistent, and the reported tests pass. Correct one misleading statement about the director's limits in the changelog before merging."
+  }
+}
+```
+
+</details>
