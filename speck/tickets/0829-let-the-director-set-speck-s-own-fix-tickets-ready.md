@@ -1,7 +1,7 @@
 ---
 id: "0829"
 title: "Let the director set speck's own fix tickets ready"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -24,7 +24,7 @@ started: "2026-12-30T06:14:05.901Z"
 ---
 # 0829 · Let the director set speck's own fix tickets ready
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 When speck's watch agent finds something broken outside the ticket it's looking into, it writes a draft fix ticket with only the problem filled in. You have to write the rest and set it ready. Until you do, the fault goes on slowing other builds, as 0813's did.
@@ -64,7 +64,12 @@ With the director on, a complete fix ticket the watch agent wrote is set ready w
 - Self-check: added a test that runs `speck director ready` and `hand-over` as commands, in the run and outside it.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+When speck looks into stuck or slow work and finds something else broken, it can now write a complete fix ticket, saying what will be true once it's fixed and how to check it. If you've turned the project's director on, the director reads that ticket and either sets it ready, so it gets built, or leaves it for you with a reason.
+
+To see it, look at Decided for you in the panel: each ticket the director set ready is listed there with its reason. The ones it left to you show the reason under the ticket in speck status.
+
+Worth watching: these fixes are built before all other work. The director can set five ready in any seven days, never a high-risk one, and none while your weekly total is used up. A ticket gets one look only, so one you put back to a draft stays yours. With the director off, nothing changes.
+
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -73,4 +78,84 @@ With the director on, a complete fix ticket the watch agent wrote is set ready w
 <!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
 
 ## Delivery log
-<!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+Follow-ups:
+- Steady "0384 AC2: a round that finished before the wait command ran is printed then, and only once", which failed once under load in this build's related run: saved to the inbox as `speck/ideas/2026-12-30-steady-the-0384-finished-round-test.md`.
+- The panel's Plan doesn't show the director's reason on a draft it handed over; `speck status` does. Not saved, as this ticket asked only for `speck status`.
+
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "711290334713288faefc6d8cea02ed76315f9b1a",
+    "session": "fresh",
+    "thread_id": "01a2c5af-7731-7080-ad7e-ccbf30b304af",
+    "builder_response": "- Tests run: test/director-fix-0829.test.mjs test/director-fix-refuse-0829.test.mjs test/review-wait-0384.test.mjs (the output given). Before that, once, `speck test --related` with the first two, which ran every test file naming a changed file: 4,775 tests, 4,769 passed, 5 skipped, 1 failed. The failure was \"0384 AC2: a round that finished before the wait command ran is printed then, and only once\" (exit 12 instead of 10), a timing race while the machine was busy. This branch changes nothing it tests, and it passed in the rerun given here.\n- Order of runs: a fix ticket's run is started after questions as 0830's is, so a question that can't have a run yet (its build or its owner's round is still running) doesn't hold it.\n- While the weekly total holds new work, or five have been set ready in seven days, no run starts, as it could only hand over: the draft keeps its one run for when there's room, and `speck status` says so.\n- No pictures: the panel's Decided for you list shows a new entry in its existing layout.\n",
+    "seconds": 41,
+    "usage": {
+      "input_tokens": 464528,
+      "cached_input_tokens": 376727,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1204,
+      "reasoning_output_tokens": 232
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 87801,
+      "cached": 376727,
+      "write": 0,
+      "output": 1204
+    },
+    "cost_usd": 0.2253147,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-30T06:43:01.482Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "scripts/watch-fix.mjs parses repeated criteria, validates complete drafts and removes refused tickets. Passing AC1 tests cover flags, validation, legacy drafts and running builds. The watch skill explains testable criteria."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "director-fix-run.mjs supplies the draft, source ticket and committed page. director-run.mjs queues it after questions and records each attempt. Passing AC2 tests cover command authorisation, isolated commits, hand-over reasons, ordering and cost accounting."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "director-fix.mjs checks the run target, fingerprint, draft status, risk, ready check, weekly spending and five-ticket limit. commitReady rechecks the reason and restores the ticket on commit failure. Passing refusal tests exercise these safeguards."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "fixesDecided feeds statusData and the existing panel list. Passing AC4 tests verify one director entry with its reason, director-off behaviour, unsuccessful runs, timeouts and no reconsideration after returning a ticket to draft."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "AGENTS.md, install.mjs, relevant skills and docs/brief.md name the exception; the brief includes director ready. Passing AC5 tests check these facts. Reported final run: 179 passed, 4 skipped, no failures; the earlier timing failure passed on rerun."
+      }
+    ],
+    "findings": [],
+    "escalation_question": "",
+    "summary": "Complete fix drafts written by the watch agent can now receive one director decision, with spending, risk and frequency limits enforced. The tests exercise the commands, refusal paths and panel entry. No blocking issues found."
+  }
+}
+```
+
+</details>
