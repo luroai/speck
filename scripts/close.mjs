@@ -59,24 +59,33 @@ export function pathsOutside(porcelain, rel) {
 
 const changesOutside = (repo, rel) => pathsOutside(git(['status', '--porcelain', '-z', '--untracked-files=all', ...NOT_READINGS], repo), rel);
 
+// Commits only `paths` (absolute, each written, removed or moved already) as `message`. Anything else staged stays staged and
+// uncommitted. If the commit fails, each index entry goes back exactly as it was (staged content kept, or out of the
+// index if it was never added); the files are the caller's to put back. Returns git's result.
+export function commitPaths(repo, paths, message) {
+  const rels = paths.map(p => path.relative(repo, p)), only = rels.map(r => `:(literal)${r}`); // a file's name is never a pattern
+  const entries = only.map(p => git(['ls-files', '-s', '--', p], repo).trim().split('\t')[0].split(' '));
+  const staged = sh('git', ['add', '-A', '--', ...only], { cwd: repo });
+  const commit = staged.status === 0 ? sh('git', ['commit', '-q', '-m', message, '--', ...only], { cwd: repo }) : staged;
+  if (commit.status !== 0) rels.forEach((rel, i) => {
+    const [mode, sha] = entries[i];
+    if (entries[i].length === 3) sh('git', ['update-index', '--add', '--cacheinfo', `${mode},${sha},${rel}`], { cwd: repo });
+    else sh('git', ['reset', '-q', '--', only[i]], { cwd: repo });
+  });
+  return commit;
+}
+
 // Commits only the ticket file, already written, as `message`. Anything else staged stays staged and uncommitted.
 // `from` is where the ticket was before, when it has just been moved between speck/tickets/ and its done/ folder: a
 // copy there that git knows about is committed as removed, so the commit records the move.
 // If the commit fails, the file goes back to `original` at `from` and each index entry back exactly as it was (staged
 // content kept, or out of the index if it was never added). Returns the failing git result, or { status: 0 }.
 export function commitTicketOnly(repo, file, original, message, from = file) {
-  const rel = path.relative(repo, file), old = path.relative(repo, from);
-  const entryOf = p => git(['ls-files', '-s', '--', p], repo).trim().split('\t')[0].split(' ');
-  const entry = entryOf(rel), oldEntry = old !== rel ? entryOf(old) : [];
-  const paths = oldEntry.length === 3 ? [rel, old] : [rel];
-  const staged = sh('git', ['add', '-A', '--', ...paths], { cwd: repo });
-  const commit = staged.status === 0 ? sh('git', ['commit', '-q', '-m', message, '--', ...paths], { cwd: repo }) : staged;
+  const known = from !== file && git(['ls-files', '-s', '--', path.relative(repo, from)], repo).trim() !== '';
+  const commit = commitPaths(repo, known ? [file, from] : [file], message);
   if (commit.status !== 0) {
-    if (old !== rel) fs.renameSync(file, from);
+    if (from !== file) fs.renameSync(file, from);
     fs.writeFileSync(from, original);
-    if (entry.length === 3) sh('git', ['update-index', '--cacheinfo', `${entry[0]},${entry[1]},${rel}`], { cwd: repo });
-    else sh('git', ['reset', '-q', '--', rel], { cwd: repo });
-    if (oldEntry.length === 3) sh('git', ['update-index', '--add', '--cacheinfo', `${oldEntry[0]},${oldEntry[1]},${old}`], { cwd: repo });
   }
   return commit;
 }

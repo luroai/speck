@@ -62,6 +62,7 @@ With the director on, an inbox note worth building becomes a draft ticket that p
 - Made by the owner of initiative "director" in its round of 2026-12-29 20:08 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-30 08:03 UTC).
 - Failing before this build: not checked
+- Self-check: a file whose name reads as a pattern (such as `a*.md`) is committed by its exact name, and the panel keeps the director's line when a draft's ready check is drawn again.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->

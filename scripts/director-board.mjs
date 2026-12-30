@@ -51,12 +51,14 @@ const readObject = file => { try { const v = JSON.parse(fs.readFileSync(file, 'u
 // { running: { id, token, pid, key, agent, started, command } | null, tried: { <id>: key }, left: { <id>: { key, why, at,
 // handed } } }: the run going now, the question each ticket's last run was for, and each question left with the user,
 // `handed` when the director handed it over. 0832: and sorted: { at, given }, when a run to sort the ideas inbox last
-// started, or couldn't, and the key of each note such a run has been given.
+// started, or couldn't, and the key of each note such a run has been given. 0833: and `waits`, the key of each it was
+// refused a ticket for only because there was no room, which is given again once there is.
 export function readDirectorState(runs) {
   const s = readObject(path.join(runs, STATE)) ?? {}, r = s.running;
   const map = (v, ok) => Object.assign(Object.create(null), Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).filter(([, x]) => ok(x))));
+  const keys = v => (Array.isArray(v) ? v : []).filter(k => typeof k === 'string');
   const sorted = s.sorted && typeof s.sorted === 'object' ? s.sorted : {};
-  return { sorted: { at: typeof sorted.at === 'string' ? sorted.at : null, given: (Array.isArray(sorted.given) ? sorted.given : []).filter(k => typeof k === 'string') }, running: r && typeof r === 'object' && typeof r.id === 'string' && typeof r.token === 'string' && /^[\w-]+$/.test(r.token) ? r : null,
+  return { sorted: { at: typeof sorted.at === 'string' ? sorted.at : null, given: keys(sorted.given), waits: keys(sorted.waits) }, running: r && typeof r === 'object' && typeof r.id === 'string' && typeof r.token === 'string' && /^[\w-]+$/.test(r.token) ? r : null,
     tried: map(s.tried, x => typeof x === 'string'), left: map(s.left, x => x && typeof x === 'object' && typeof x.key === 'string' && typeof x.why === 'string') };
 }
 export function saveDirectorState(runs, s) {

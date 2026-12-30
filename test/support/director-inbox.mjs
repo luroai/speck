@@ -32,3 +32,12 @@ export function inbox({ notes = NOTES, ...o } = {}) {
 }
 // The same, with the sorting run started.
 export function sorting(o) { const d = inbox(o); d.check(); assert.equal(d.starts.length, 1, d.said.join('\n')); return d; }
+
+// 0833: what `speck director ticket` is given for a note, and the command itself. `o` changes or, with null, leaves out a value.
+export const REASON = 'Exporting bookings is on the page, and nothing covers it';
+export const FACTS = { title: 'Export bookings as CSV', problem: 'Bookings can\'t be taken out of the app.', outcome: 'Bookings export as CSV.', criterion: ['The Export button downloads a CSV file.', 'The file has one row for each booking.'], 'out-of-scope': ['Excel files.'], why: REASON };
+export const ticketArgs = (name, o = {}) => ['ticket', at(name), ...Object.entries({ ...FACTS, ...o }).filter(([, v]) => v !== null).flatMap(([k, v]) => [v].flat().map(x => `--${k}=${x}`))];
+export const make = (d, name, o = {}, more = {}) => d.act(ticketArgs(name, o), more);
+export const drafts = d => d.board().tickets.filter(t => t.director_made);
+// `n` notes, n1 to n<n>, oldest first.
+export const many = (n, from = 1) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`n${from + i}`, note(`Note ${from + i}`, { when: `2026-12-01 09:${10 + i}` })]));
