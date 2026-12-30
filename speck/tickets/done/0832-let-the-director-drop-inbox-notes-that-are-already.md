@@ -1,7 +1,7 @@
 ---
 id: "0832"
 title: "Let the director drop inbox notes that are already covered"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -22,11 +22,12 @@ created: 2026-12-29
 built_on: "0834"
 started: "2026-12-30T07:30:44.653Z"
 approved: "2026-12-30T08:30:22.710Z"
+finished: "2026-12-30T09:01:48.722Z"
 
 ---
 # 0832 · Let the director drop inbox notes that are already covered
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 Builds and agents leave follow-up notes in the ideas inbox, and only you clear it. Notes that repeat another note, or ask for something a ticket already covers, pile up and hide the ones worth doing.
