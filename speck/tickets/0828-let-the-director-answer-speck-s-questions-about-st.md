@@ -1,7 +1,7 @@
 ---
 id: "0828"
 title: "Let the director answer speck's questions about stuck work"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: ["0821"]                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T21:53:51.410Z"
+approved: "2026-12-30T00:24:44.629Z"
 
 ---
 # 0828 · Let the director answer speck's questions about stuck work
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 When a build stops partway or a ship is refused, speck's watch agent looks into it, and when it's unsure it asks you. The director answers builds' and owners' questions but never these, so with it on, stuck work still waits until you look.
@@ -74,9 +75,15 @@ Worth knowing: some questions still always come to you, such as one that needs a
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): changes requested: F1 The brief still describes the director as answering only blocked builds' and owners' questions.
+Round 2 (codex): approve.
 
 ## Delivery log
+- Review rounds: 2
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 700,492
+- Elapsed since build started: 151 min
+- Changed lines: 486 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 - Follow-ups:
   - Saved to the inbox: `speck/ideas/2026-12-30-don-t-ship-a-ticket-when-your-answer-says-to-wait.md`. Your own answer about an approved ticket ships it again whatever it says, even "leave it for now".
