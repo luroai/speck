@@ -64,6 +64,9 @@ When the director answers a question it has settled before, an idea note suggest
 - Examples in tests are made up: this repository is public.
 - Made by the owner of initiative "director" in its round of 2026-12-29 21:52 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-30 09:02 UTC).
+- Failing before this build: not checked
+- An earlier answer on a ticket the brief lists more than once is named `<ticket id>/2`, `/3` and so on, as the ticket's id alone can name only one of them. The id alone names the newest.
+- Self-check: a failed commit now gives git's own error rather than its advice, and records of earlier answers that can't be read no longer stop the director's run.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->

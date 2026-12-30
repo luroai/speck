@@ -22,9 +22,10 @@ import { givenOn, stuckOf } from './director-stuck.mjs'; import { actOnStuck } f
 import { actOnFix, fixOf } from './director-fix.mjs'; import { INBOX, dropNote } from './director-inbox.mjs'; import { ticketNote } from './director-ticket.mjs'; // 0829, 0832, 0833
 import { shipOf } from './director-ship.mjs'; import { actOnShip } from './director-ship-act.mjs'; // 0830
 import { agreeOf, heldFor, namesCheck, saveHeld, secondCalled, stopped } from './director-held.mjs'; // 0834
+import { AGAIN_FLAGS, againKept, againOf, hasAgain, noteAgain, noteAgainAsk, sameOf } from './director-again.mjs'; // 0835
 import { MAX_ANSWERS, answeredLine, claimAct, directorActs, dropAct, finishAct, questionOf, readAct, readDirectorState } from './director-board.mjs';
 
-const USAGE = 'Usage: speck director answer <id> "<option>" --why="<why>", or speck director hand-over <id> --why="<why>", <id> being a ticket\'s, or <initiative>#<number> for an owner\'s question. An answer to a build\'s question also takes --changes-check=yes or --changes-check=no. Only the director speck run starts for a question may run these.';
+const USAGE = 'Usage: speck director answer <id> "<option>" --why="<why>", or speck director hand-over <id> --why="<why>", <id> being a ticket\'s, or <initiative>#<number> for an owner\'s question. An answer to a build\'s question also takes --changes-check=yes or --changes-check=no. Either answer takes --same-as=<an earlier answer your brief lists> with --suggest="<the rule or change>". Only the director speck run starts for a question may run these.';
 const SHIP_USAGE = 'Usage: speck director let-ship <id> --why="<why>", or speck director hand-over <id> --why="<why>". Only the run speck run starts for a ticket whose criteria changed may run these.'; // 0830
 const FIX_USAGE = 'Usage: speck director ready <id> --why="<why>", or speck director hand-over <id> --why="<why>". Only the run speck run starts for a fix ticket speck wrote may run these.'; // 0829
 const AGREE_USAGE = 'Usage: speck director agree <id> --why="<why>", or speck director hand-over <id> --why="<why>". Only the second agent speck run starts for an answer of the director\'s may run these.'; // 0834
@@ -83,17 +84,19 @@ export function answerRefused(repo, cfg, x) {
 
 // Takes the checked answer `x` (checkAnswer's): notes it in the ticket's Notes, sets the ticket building and leaves speck
 // run the choice to resume its build with. 0834: `second` is the second agent's agreement, when the answer needed one.
-function takeAnswer({ option, at, t, q, id, runs, rec, file }, { why, now, second = null, claim, drop, finish }) {
+// 0835: `again` is the earlier answer it's the same as, with the suggestion the note gives (againOf), or null.
+function takeAnswer(repo, cfg, { option, at, t, q, id, runs, rec, file }, { why, now, second = null, again = null, claim, drop, finish }) {
   const when = `${now.toISOString().slice(0, 16).replace('T', ' ')} UTC`, split = q.facts.sizeGuard === true; // only a split gets this far
   const act = { action: second ? 'agree' : 'answer', option, why: second?.why ?? why, at: now.toISOString(), done: false };
   noted(at, t, act, `${answeredLine(option, why, now)}${second ? `\n- The ${secondCalled(second.called)} agreed with the director's answer (${when}): ${second.why}` : ''}${goesWithMoreRounds(option) ? limitLine(t, 'speck', when) : ''}`, { claim, drop },
     raw => syncHeader(waitFields(setField(raw, 'status', 'building'), 'blocked', 'building', now.getTime())));
   if (second) try { saveHeld(runs, id, { ...heldFor(runs, id, q.key), second }); } catch { /* it's in the Notes: it only counts twice towards the most the director may give */ }
   finish(act);
+  const call = callOf(q.facts, option, now), led = again ? noteAgain(repo, cfg, runs, again, { ref: id, at: call.at, question: call.question ?? q.lines.join(' '), option, why }, now) : null; // 0835: before the record, which speck run may change once it has the answer
   const head = sh('git', ['rev-parse', 'HEAD'], { cwd: at }).stdout.trim();
-  try { saveRecord(file, { ...withCall(runs, id, rec, { ...callOf(q.facts, option, now), by: 'director', why, ...(second ? { second } : {}) }), go_with: { option, at: now.toISOString(), head, by: 'director', why, ...(split ? { split } : {}) } }); }
+  try { saveRecord(file, { ...withCall(runs, id, rec, { ...call, by: 'director', why, ...(second ? { second } : {}), ...(again ? { same_as: sameOf(again) } : {}), ...(led?.note ? { idea_note: led.note } : {}) }), go_with: { option, at: now.toISOString(), head, by: 'director', why, ...(split ? { split } : {}) } }); }
   catch (e) { throw new SpeckError(`Your answer is in ${id}'s Notes and it's set building, but its run record couldn't be saved (${e.message}), so speck run won't resume it. The user can carry on with /speck-build ${id}.`); }
-  return `Noted in ${id}'s Notes. speck run resumes its build with "${option}". Stop here.`;
+  return `Noted in ${id}'s Notes. speck run resumes its build with "${option}".${led ? ` ${led.says}` : ''} Stop here.`;
 }
 
 // Notes `line` about ticket `t` with what the run did, `act`, claimed first so that nothing else in the run can act.
@@ -114,7 +117,7 @@ function actOnHeld(repo, cfg, { id, run, runs, action, said, why, now, claim, dr
   const second = { answer: action, why, at: now.toISOString(), agent: run.agent, called: run.called ?? '', make: run.make ?? null };
   if (action === 'agree') {
     if (!second.make || second.make === held.make) throw new SpeckError(`This run isn't on another make than the director's was, so it can't agree with its answer, and nothing changed. Hand it over with speck director hand-over instead.`);
-    return takeAnswer(checkAnswer(repo, cfg, { id, at, t, q, runs, said: held.option, but: held.key }), { why: held.why, now, second, claim, drop, finish });
+    return takeAnswer(repo, cfg, checkAnswer(repo, cfg, { id, at, t, q, runs, said: held.option, but: held.key }), { why: held.why, now, second, again: againKept(held.again), claim, drop, finish });
   }
   const act = { action, why, at: second.at, done: false };
   noted(at, t, act, `- The ${secondCalled(second.called)} argued against the director's choice, so this question waits for you (${second.at.slice(0, 16).replace('T', ' ')} UTC): ${stopped(why)} The director had chosen: ${stopped(held.option)} Its reason: ${held.why}`, { claim, drop });
@@ -134,7 +137,7 @@ function openQuestion(t, key) {
 
 // Runs `speck director <args>` for the run `token`, and returns what it says. Every refusal comes before the first write.
 export function directorAct(repo, args, { token = process.env.SPECK_DIRECTOR_RUN, now = new Date() } = {}) {
-  const all = spaced(args, ['--saw', '--why', '--changes-check']), [action, rawId, ...rest] = all.filter(a => !a.startsWith('--'));
+  const all = spaced(args, ['--saw', '--why', '--changes-check', ...AGAIN_FLAGS]), [action, rawId, ...rest] = all.filter(a => !a.startsWith('--'));
   const why = oneLine((all.find(a => a.startsWith('--why=')) || '').slice('--why='.length)), said = oneLine(rest.join(' '));
   const flags = [...new Set(all.filter(a => /^--changes-check(?:=|$)/.test(a)).map(a => oneLine(a.slice('--changes-check='.length)).toLowerCase()))], changes = flags.length === 1 ? flags[0] : ''; // 0834: two that differ say nothing
   const sort = { drop: dropNote, ticket: ticketNote }[['drop', 'ticket'].includes(action) ? action : '']; // 0832, 0833: a sorting run's
@@ -150,6 +153,7 @@ export function directorAct(repo, args, { token = process.env.SPECK_DIRECTOR_RUN
   if (target !== about) throw new SpeckError(`This run is for ${ask ? askName(ask) : `ticket ${about}`}, not ${target}, so nothing changed.`);
   if (action === 'agree' && !held) throw new SpeckError(`This run isn't the second agent's for an answer of the director's, so nothing changed. ${AGREE_USAGE}`); // 0834
   if (flags.length && (action !== 'answer' || ask || halted || ship || fix || held)) throw new SpeckError('--changes-check is only for an answer to a question a build is blocked on, so nothing changed. Run this again without it.');
+  if (hasAgain(all) && (action !== 'answer' || halted || ship || fix || held)) throw new SpeckError('--same-as and --suggest are only for an answer to a question a build or an initiative\'s owner asked, so nothing changed. Run this again without them.'); // 0835
   const already = () => new SpeckError(`This run has already dealt with ${ship || fix ? `ticket ${about}` : held ? `the director's answer to ${held}'s question` : halted ? `speck's question about ${halted}` : `${run.id}'s question`}, so nothing changed. Stop here.`);
   if (readAct(runs, token)) throw already();
   const claim = act => { try { claimAct(runs, token, act); } catch (e) { throw e.code === 'EEXIST' ? already() : new SpeckError(`Couldn't write in ${path.relative(main, runs)} (${e.message}), so nothing changed.`); } };
@@ -158,7 +162,8 @@ export function directorAct(repo, args, { token = process.env.SPECK_DIRECTOR_RUN
   if (fix) { const at = baseCheckout(repo, cfg) ?? repo; return actOnFix(at, cfg, { id: fix, key: run.key, action, said, why, now, tickets: () => listTickets(at), usage: FIX_USAGE, claim, drop: () => dropAct(runs, token), finish: act => finishAct(runs, token, act) }); } // 0829
   if (action === 'let-ship' || action === 'ready') throw new SpeckError(`This run is for a question, not for whether a ticket ${action === 'ready' ? 'is set ready' : 'ships'}, so nothing changed. ${USAGE}`);
   if (halted) return actOnStuck(repo, cfg, { id: halted, key: run.key, action, said, why, now, usage: USAGE, claim, drop: () => dropAct(runs, token), finish: act => finishAct(runs, token, act) }); // 0828
-  if (ask) return actOnAsk(repo, cfg, { ...ask, key: run.key, action, said, why, now, claim, drop: () => dropAct(runs, token), finish: act => finishAct(runs, token, act) }); // 0811
+  const again = againOf(baseCheckout(repo, cfg) ?? repo, all, run); // 0835
+  if (ask) return actOnAsk(repo, cfg, { ...ask, key: run.key, action, said, why, now, again, runs, claim, drop: () => dropAct(runs, token), finish: act => finishAct(runs, token, act) }); // 0811
   const { at, t } = buildTicket(repo, cfg, run.id), id = run.id, q = openQuestion(t, run.key);
   if (!why) throw new SpeckError(`Say why with --why="<why, in a sentence>", so nothing changed. ${USAGE}`);
   if (action === 'hand-over') {
@@ -170,10 +175,10 @@ export function directorAct(repo, args, { token = process.env.SPECK_DIRECTOR_RUN
   }
   const x = checkAnswer(repo, cfg, { id, at, t, q, runs, said }), named = namesCheck(x.option, goesWithMoreRounds(x.option));
   if (!['yes', 'no'].includes(changes)) throw new SpeckError(`Say whether "${x.option}" changes, skips or removes a test, a check, a limit, an acceptance criterion or a review, with --changes-check=yes or --changes-check=no, so nothing changed. ${USAGE}`); // 0834
-  if (changes === 'no' && !named) return takeAnswer(x, { why, now, claim, drop: () => dropAct(runs, token), finish: act => finishAct(runs, token, act) });
+  if (changes === 'no' && !named) return takeAnswer(repo, cfg, x, { why, now, again, claim, drop: () => dropAct(runs, token), finish: act => finishAct(runs, token, act) });
   const act = { action, option: x.option, why, at: now.toISOString(), done: false, held: true };
   claim(act);
-  try { saveHeld(runs, id, { key: q.key, option: x.option, why, at: act.at, agent: run.agent, called: run.called ?? '', make: run.make ?? null, second: null }); }
+  try { saveHeld(runs, id, { key: q.key, option: x.option, why, at: act.at, agent: run.agent, called: run.called ?? '', make: run.make ?? null, second: null, ...(again ? { again } : {}) }); }
   catch (e) { dropAct(runs, token); throw new SpeckError(`Your answer couldn't be kept for a second agent to look at (${e.message}), so nothing changed. Try again, or hand it over with speck director hand-over.`); }
   finishAct(runs, token, act);
   return `Kept, but not taken yet${changes === 'no' ? `, as the option names "${named}" and so counts as changing how the work is checked` : ''}: ${id} stays blocked until a second agent has looked at "${x.option}". Stop here.`;
@@ -191,7 +196,7 @@ export function cantAnswerAsk(repo, cfg, it, all, q, now = Date.now()) {
 // with the questions, checked again under their lock, so one the user gave first always stands. 0816: the recommended
 // option of a question that names a limit raises it too, or changes nothing at all. 0820: and one that names the
 // initiative's closing marks it done. 0821: and one that names a draft of its owner's sets it ready.
-function actOnAsk(repo, cfg, { initiative, number, key, action, said, why, now, claim, drop, finish }) {
+function actOnAsk(repo, cfg, { initiative, number, key, action, said, why, now, again = null, runs, claim, drop, finish }) {
   const at = baseCheckout(repo, cfg) ?? repo, name = askName({ initiative, number }), Name = `${name[0].toUpperCase()}${name.slice(1)}`, over = 'Hand it over with speck director hand-over instead.';
   const waiting = all => {
     const q = all.find(x => x.number === number);
@@ -230,7 +235,7 @@ function actOnAsk(repo, cfg, { initiative, number, key, action, said, why, now, 
         latest = allQuestions(at, initiative); // a commit can outlast the lock, when the project has slow hooks
         waiting(latest);
       }
-      return changeWaiting(latest, initiative, number, () => ({ state: 'answered', answer: option, answered_at: act.at, answered_by: 'director', answer_why: why, ...(raises ? { raised: true } : {}), ...(shuts ? { closed: true } : {}), ...(builds ? { readied: true } : {}) }));
+      return changeWaiting(latest, initiative, number, () => ({ state: 'answered', answer: option, answered_at: act.at, answered_by: 'director', answer_why: why, ...(raises ? { raised: true } : {}), ...(shuts ? { closed: true } : {}), ...(builds ? { readied: true } : {}), ...(again ? { same_as: sameOf(again) } : {}) }));
     });
   } catch (e) {
     const stuck = undo?.();
@@ -238,8 +243,9 @@ function actOnAsk(repo, cfg, { initiative, number, key, action, said, why, now, 
     throw stuck ? new SpeckError(`${e.message}\n${builds ? `Ticket ${q.sets.ticket} was already set ready` : `${shuts ? 'The initiative was already marked done' : `${setsText(q.sets)} was already raised`} in ${file}`}, and it couldn't be put back (${stuck}). Hand the question over, saying so.`) : e;
   }
   finish(act);
-  if (shuts) return `Answered ${name} with "${option}". Marked the initiative done in ${file}, and committed it, so no more of its owner's rounds start. Stop here.`;
-  return `Answered ${name} with "${option}".${raises ? ` Raised ${setsText(q.sets)} in ${file}, and committed it.` : builds ? ` Set ticket ${q.sets.ticket} ready, and committed it.` : ''} Its owner's next round is due, and starts with your answer and your reason. Stop here.`;
+  const led = again ? ` ${noteAgainAsk(repo, cfg, runs, again, { initiative, number, at: act.at, question: q.question, option, why }, now)}` : ''; // 0835
+  if (shuts) return `Answered ${name} with "${option}". Marked the initiative done in ${file}, and committed it, so no more of its owner's rounds start.${led} Stop here.`;
+  return `Answered ${name} with "${option}".${raises ? ` Raised ${setsText(q.sets)} in ${file}, and committed it.` : builds ? ` Set ticket ${q.sets.ticket} ready, and committed it.` : ''} Its owner's next round is due, and starts with your answer and your reason.${led} Stop here.`;
 }
 
 export function cmdDirectorAct(args) { console.log(directorAct(findRepoRoot(), args)); }

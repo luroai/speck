@@ -22,6 +22,7 @@ const fileOf = (repo, id) => path.join(sharedCacheDir(repo, 'owners'), `${id}.qu
 // draft's fingerprint when it was asked, in place of sets_commit, and readied: true once the director's answer has.
 // 0827: one whose answer from the director the user overruled has the user's answer and answered_at, no answered_by, and
 // overruled, { answer, why, at }, the director's, with put_back, the change put back, or left, why it wasn't.
+// 0835: one the director marked the same as an earlier answer of its has same_as, { ref, at }, and idea_note, the note that led to.
 function readAll(repo, id) {
   const file = fileOf(repo, id);
   let text;
