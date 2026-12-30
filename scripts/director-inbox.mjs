@@ -68,6 +68,9 @@ function oneAtATime(runs, fn) {
   try { return fn(); } finally { try { fs.rmdirSync(lock); } catch { /* already gone */ } }
 }
 
+// The notes a sorting run's record `act` says it dropped, each { note, by, why, at }: none when it has no record, or a damaged one.
+export const dropsOf = act => (Array.isArray(act?.drops) && act.drops.every(d => typeof d?.note === 'string' && typeof d.by === 'string') ? act.drops : []);
+
 const no = (why, then = '') => new SpeckError(`${why}, so nothing changed.${then ? ` ${then}` : ''}`);
 // What `said` names as covering the note in `file`, as the note's line gives it, or a SpeckError when it can't cover it.
 function coverOf(at, said, file) {
@@ -100,7 +103,7 @@ export function dropNote(at, cfg, { args, run, runs, now }) {
   const name = noteName(at, said), rel = name && noteRel(name), mine = (Array.isArray(run.notes) ? run.notes : []).find(n => n?.path === rel);
   if (!mine) throw no(`${said} wasn't given to this run`);
   return oneAtATime(runs, () => {
-    const act = readAct(runs, run.token), drops = Array.isArray(act?.drops) ? act.drops : [], file = path.join(ideasDir(at), name), text = noteText(file);
+    const drops = dropsOf(readAct(runs, run.token)), file = path.join(ideasDir(at), name), text = noteText(file);
     if (drops.some(d => d.note === rel)) throw no(`This run has already dropped ${rel}`);
     if (!directorActs(at, cfg)) throw no('The director isn\'t on with a page that has no problem now');
     const away = notOnBase(at, cfg);

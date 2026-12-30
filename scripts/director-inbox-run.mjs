@@ -8,7 +8,7 @@ import { DIRECTOR_PAGE, committedPage } from './director-page.mjs';
 import { notOnBase } from './owner-ready.mjs';
 import { projectHold } from './weekly-total.mjs';
 import { textKey } from './watch-fix.mjs';
-import { INBOX, committedNotes, noteKey, noteRel, noteText } from './director-inbox.mjs';
+import { INBOX, committedNotes, dropsOf, noteKey, noteRel, noteText } from './director-inbox.mjs';
 import { restoredKeys } from './restore.mjs';
 
 const DAY_MS = 864e5, MOST = 10;
@@ -60,6 +60,6 @@ const count = n => `${n} note${n === 1 ? '' : 's'}`;
 export const sortingSays = (notes, agent, log) => `The director is sorting the ideas inbox on ${agent}: ${count(notes.length)}. Log: ${log}`;
 // What speck run says once the run given `notes` has ended, `act` being its record of what it dropped and `cutShort` why it was stopped, or ''.
 export function sortedSays(notes, act, cutShort) {
-  const drops = Array.isArray(act?.drops) ? act.drops : [];
+  const drops = dropsOf(act);
   return `The director ${cutShort ? `was sorting the ideas inbox when ${cutShort}. It had dropped` : 'sorted the ideas inbox. It dropped'} ${drops.length ? `${drops.length} of ${count(notes.length)}: ${drops.map(d => `${d.note} (covered by ${d.by})`).join(', ')}` : `none of ${count(notes.length)}`}.`;
 }

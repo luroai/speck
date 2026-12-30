@@ -152,6 +152,23 @@ test('0832 AC2: a run past the time limit is stopped, and what it didn\'t drop s
   assert.deepEqual([d.read('csv'), d.read('sheet'), d.r.g('status', '--porcelain', '--', 'speck/ideas')], [NOTES.csv, NOTES.sheet, '']);
 });
 
+test('0832 AC2: a damaged record of what a run dropped counts as none, and holds up neither a drop nor the next run', () => {
+  for (const record of ['{"drops":[null]}', '{"drops":[{"note":1}]}', '{"drops":{}}', '[]', 'null', '{"dro']) {
+    const d = sorting(), act = path.join(d.runs, `run.director-act.${d.starts[0].token}.json`);
+    fs.writeFileSync(act, record);
+    d.end().check();
+    assert.match(d.said.at(-1), /It dropped none of 2 notes/, record);
+    assert.equal(d.state().running, null, record);
+    d.ask(); d.check();
+    assert.equal(d.starts.length, 2, record);
+    const e = sorting();
+    fs.writeFileSync(path.join(e.runs, `run.director-act.${e.starts[0].token}.json`), record);
+    e.drop('sheet', at('csv'));
+    e.end().check();
+    assert.match(e.said.at(-1), /It dropped 1 of 2 notes/, record);
+  }
+});
+
 // ---------- AC4 ----------
 
 test('0832 AC4: speck restore puts the note back word for word, committed alone, and it isn\'t given again', () => {

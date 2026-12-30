@@ -1,7 +1,7 @@
 ---
 id: "0832"
 title: "Let the director drop inbox notes that are already covered"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -25,7 +25,7 @@ started: "2026-12-30T07:30:44.653Z"
 ---
 # 0832 · Let the director drop inbox notes that are already covered
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 Builds and agents leave follow-up notes in the ideas inbox, and only you clear it. Notes that repeat another note, or ask for something a ticket already covers, pile up and hide the ones worth doing.
@@ -81,3 +81,89 @@ With the director on, an inbox note that something else already covers is droppe
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · changes_requested</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "8075c5984662fa0eaf8f54de867255755e535fbc",
+    "session": "fresh",
+    "thread_id": "01a2c610-3979-7703-80d2-ec48519175f3",
+    "builder_response": "- Tests run: test/director-inbox-0832.test.mjs test/director-inbox-refuse-0832.test.mjs, with every existing test file that names a file this branch changed (668 files, as `speck test --related` chose them). `--related` ran past the shell's 10-minute limit on a busy machine, so the files it listed were run with `speck test --files` in ten parts, all on the same commit. Every part exited 0. The output file is the ten parts one after another, so each part has its own totals, and the files in commands.checks are in each.\n- Test results recorded before this build: none, so the ticket's Notes say \"not checked\".\n- The panel's Decided for you list was looked at in a real browser, in both looks, and the pictures are in the review pack.\n",
+    "seconds": 58,
+    "usage": {
+      "input_tokens": 367260,
+      "cached_input_tokens": 292459,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2209,
+      "reasoning_output_tokens": 878
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 74801,
+      "cached": 292459,
+      "write": 0,
+      "output": 2209
+    },
+    "cost_usd": 0.2009379,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-30T08:28:59.490Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "changes_requested",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "fail",
+        "evidence": "The AC1 tests cover scheduling, ordering, eligibility and budget holds. However, director-run.mjs finish() cannot finish a sorting run whose drops array contains null: sortedSays() throws before the cleared running state is saved, preventing all subsequent director runs."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "director-inbox.mjs dropNote() and saveNote() implement individual drops and isolated commits. Passing AC2 tests exercise multiple drops, once-per-note enforcement, command dispatch and unchanged remaining notes."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "The passing AC3 refusal tests exercise run identity, note eligibility, changed text, missing or invalid coverage, self-coverage, cancelled tickets, dropped notes and failed commits."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "restore.mjs restoreNote() reverses the drop annotation and records the restored text's key. Passing AC4 tests cover exact restoration, isolated commits, agent refusal and exclusion from later runs until changed."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "Passing AC5 tests exercise status entries, panel rendering and weekly cost accounting. The director skill explains coverage judgement, and docs/brief.md lists both commands. The supplied test results report no failures."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "scripts/director-inbox-run.mjs",
+        "issue": "Damaged drop records can permanently stall the director queue. sortedSays() checks only that drops is an array, then dereferences every entry. A read-only reproduction with {drops:[null]} throws TypeError. director-run.mjs finish() calls this before saving running=null, so each subsequent check encounters the same record and fails again. dropNote() similarly dereferences unchecked entries in drops.some(). This contradicts the ticket's self-check claim that damaged drop records are read as none.",
+        "suggested_fix": "Validate drop records before either consumer uses them, treating a malformed record as none. Add regression coverage showing that malformed entries neither crash drop commands nor prevent a completed sorting run from being cleared and subsequent director work from starting.",
+        "state": "open"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The main sorting, dropping and restore flows are well covered and appear to work. One recovery bug needs fixing: a damaged saved drop record can leave the director stuck indefinitely, stopping it from handling further work."
+  }
+}
+```
+
+</details>
