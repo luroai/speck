@@ -1,7 +1,7 @@
 ---
 id: "0835"
 title: "Write an idea note when the director meets a question again"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -25,7 +25,7 @@ started: "2026-12-30T09:27:14.125Z"
 ---
 # 0835 · Write an idea note when the director meets a question again
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 The same question can stop one build after another. The director answers each one afresh and never sees that it settled it before, so nothing is done to stop it coming up again.
@@ -69,7 +69,11 @@ When the director answers a question it has settled before, an idea note suggest
 - Self-check: a failed commit now gives git's own error rather than its advice, and records of earlier answers that can't be read no longer stop the director's run.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+When the director answers a question, it now sees the answers it gave in the last 30 days. If it has settled the same question before, it can say so and suggest what would stop it coming up again: a line for the project's agent instructions, or a change to build. speck then puts one note in your ideas inbox with both questions, both answers and the suggestion. Nothing else changes until you, or a later sorting of the inbox, act on it.
+
+To see it, open Decided for you in the panel: an answer that led to a note has an Idea note line naming it. You'll only see one once a question has come back.
+
+Worth keeping an eye on: the director judges whether two questions are the same, so the first few notes are worth reading to see if you agree.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -79,3 +83,81 @@ When the director answers a question it has settled before, an idea note suggest
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+Follow-ups: none.
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "b7ee48ec0f093c69b1c3d699086d1b55bf4be963",
+    "session": "fresh",
+    "thread_id": "01a2c670-0e11-79a2-8dc9-48bc3cf6fda0",
+    "builder_response": "- Tests run: `speck test --related test/director-again-0835.test.mjs`: the ticket's own file, every existing test file naming a file this branch changed, and the commands.checks files. No existing test file was changed.\n- An earlier answer on a ticket the brief lists more than once is named `<ticket id>/2` and so on, since the ticket's id alone can name only one. The id alone names the newest. The Notes say so.\n- The branch started on 0833's approved work, so 0833's changes aren't this ticket's.\n",
+    "seconds": 39,
+    "usage": {
+      "input_tokens": 248755,
+      "cached_input_tokens": 189636,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1220,
+      "reasoning_output_tokens": 337
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 59119,
+      "cached": 189636,
+      "write": 0,
+      "output": 1220
+    },
+    "cost_usd": 0.1494016,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-30T10:13:20.552Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "director-again.mjs settledBefore and settledText collect, order, limit and shorten prior answers. AC1 tests cover both briefs, separate answers on one ticket, missing records, held answers and overruled owner answers; all passed."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "director-answer.mjs validates the options and retains them with held answers. takeAnswer and noteAgainAsk call noteAgain after acceptance. AC2 tests verify both question types, second-agent agreement, note contents and a commit containing only the note; all passed."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "againOf refuses incomplete, unlisted and private suggestions before writes. ledTo follows saved same_as relationships independently of the note file. AC3 tests cover refusals, duplicate suppression, retained metadata and write failures with the answer preserved; all passed."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "callsOf preserves idea_note; directorDecided and directorAsksDecided expose it, and decidedRow displays it. The AC4 test verifies status data, panel rendering and that the note is the only additional committed file; passed."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "The director skill's section 10 defines sameness by decision and reason and restricts suggestions to project instructions or a change to build. docs/brief.md describes both options. AC5 tests verify the option names and director-off behaviour. The reported run passed 6,432 tests with zero failures and five skipped."
+      }
+    ],
+    "findings": [],
+    "escalation_question": "",
+    "summary": "The director can now recognise a previously settled question and record a suggested lasting solution in an idea note. The change covers held answers, prevents duplicate notes, shows the note in the panel, and preserves the answer if writing the note fails. The tests exercise these behaviours, and I found no blocking issues."
+  }
+}
+```
+
+</details>
