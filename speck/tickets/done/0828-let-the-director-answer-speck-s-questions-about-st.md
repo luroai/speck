@@ -1,7 +1,7 @@
 ---
 id: "0828"
 title: "Let the director answer speck's questions about stuck work"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: ["0821"]                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-29T21:53:51.410Z"
 approved: "2026-12-30T00:24:44.629Z"
+finished: "2026-12-30T00:35:59.013Z"
 
 ---
 # 0828 · Let the director answer speck's questions about stuck work
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 When a build stops partway or a ship is refused, speck's watch agent looks into it, and when it's unsure it asks you. The director answers builds' and owners' questions but never these, so with it on, stuck work still waits until you look.
