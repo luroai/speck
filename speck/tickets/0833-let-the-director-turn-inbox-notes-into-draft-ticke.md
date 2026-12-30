@@ -1,7 +1,7 @@
 ---
 id: "0833"
 title: "Let the director turn inbox notes into draft tickets"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -25,7 +25,7 @@ started: "2026-12-30T08:30:33.871Z"
 ---
 # 0833 · Let the director turn inbox notes into draft tickets
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 With the director on, notes that repeat something are dropped from the ideas inbox, but the good ones still sit there until you go through them and have a ticket written for each.
@@ -65,7 +65,13 @@ With the director on, an inbox note worth building becomes a draft ticket that p
 - Self-check: a file whose name reads as a pattern (such as `a*.md`) is committed by its exact name, and the panel keeps the director's line when a draft's ready check is drawn again.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+With the director on, its daily look through the ideas inbox now does more than drop repeats. When a note is worth building by your page, and the director has checked that what it says is still true, it writes a draft ticket from it. The note is then filed away as ticketed.
+
+Nothing gets built from this by itself. The ticket stays a draft until you set it ready, and the director can't do that for you.
+
+To see it, open Plan in the panel: such a draft says it was made by the director, and why. Decided for you lists each one too, and so does the status command.
+
+It makes at most three in one go, and stops while ten of them are still waiting for you, so your drafts don't fill up. A good note it had no room for comes round again later. Worth watching at first: whether the drafts it writes are ones you'd have asked for.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -75,3 +81,82 @@ With the director on, an inbox note worth building becomes a draft ticket that p
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+- Follow-ups: none saved to the inbox.
+- Skipped, as it's already there: `0517 AC3` in `test/panel-0517.test.mjs` failed once under load and passed in every re-run (speck/ideas/2026-11-08-steady-the-0517-ac3-frame-time-test-under-load.md).
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "a7bb8125e7a71d4f3be787ff19cbe0ac5f2160e0",
+    "session": "fresh",
+    "thread_id": "01a2c645-3a00-7d30-8c26-8cd07971572b",
+    "builder_response": "- Tests run: test/director-ticket-0833.test.mjs test/director-ticket-refuse-0833.test.mjs test/panel-0517.test.mjs, with the checks in commands.checks.\n- Before this, `speck test --related` ran once over the 676 related test files: 6412 passed and 1 failed, `0517 AC3` in test/panel-0517.test.mjs, a 50 ms frame-time check in a real browser. It then passed in every re-run of the file. speck/ideas/2026-11-08-steady-the-0517-ac3-frame-time-test-under-load.md already covers its unsteadiness. The two tests named `self-check` were added after that run.\n- This branch is built on 0832's approved work, which hasn't shipped yet.\n- `commitTicketOnly` (scripts/close.mjs) now uses the new `commitPaths`, which the ticket and its note are committed together with. `speck new` and the director's command share `newTicketText` (scripts/core.mjs), and `makeFixTicket` and it share `withFacts` (scripts/watch-fix.mjs). `dropNote`'s refusals moved into `withNote`, which both commands use.\n- A refusal for want of room writes one thing: the note's key in the run's own record, which is how a later run is given it again.\n- Pictures of the draft, its full view and Decided for you are kept with the review pack.\n",
+    "seconds": 57,
+    "usage": {
+      "input_tokens": 327701,
+      "cached_input_tokens": 246159,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1861,
+      "reasoning_output_tokens": 824
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 81542,
+      "cached": 246159,
+      "write": 0,
+      "output": 1861
+    },
+    "cost_usd": 0.2063099,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-30T09:26:51.378Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "director-ticket.mjs ticketNote/save creates the draft and files the note in one restricted commit. Passing AC1 tests cover metadata, repeated flags, unrelated staged files and literal filenames."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "draftText validates the ready check; withNote shares drop refusals. ticketNote enforces both limits, and sortedAfter/inboxRun reschedules limit refusals. Passing AC2 tests cover refusals, retries, private text and commit rollback."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "checkUserReady rejects agent readiness changes; sorting runs reject ready actions. Passing AC3 tests cover readiness restrictions, status output and panel attribution surviving readiness redraws."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "madeDecided supplies the director, note title, ticket and reason. Passing AC4 tests verify one entry in status data and the panel, including after the user sets the ticket ready."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "Skill sections 8–9 explain page-based selection, leaving uncertain notes alone, checking claims and testable criteria. The brief documents the command. AC5 tests cover command documentation and director-off behaviour. The supplied test log confirms 176 passes, zero failures and four skips."
+      }
+    ],
+    "findings": [],
+    "escalation_question": "",
+    "summary": "The director can turn suitable inbox notes into validated draft tickets, within both limits, while leaving readiness to the user. Status and the panel show its reason. The tests exercise the main safeguards and failure paths; no blocking issues found."
+  }
+}
+```
+
+</details>
