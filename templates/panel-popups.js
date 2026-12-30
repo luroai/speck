@@ -878,6 +878,7 @@ const setsSaid = s => `${s.setting} from ${s.from} to ${s.to}`;
 // 0827: the command that overrules a director's answer to an owner, or, once you have, your answer and what became of its change.
 function overruleFacts(d) {
   const o = d.overruled, said = v => typeof v === 'string' && v;
+  if (d.by === 'director' && said(d.note)) return said(d.command) ? [['Bring back', d.command]] : []; // 0832: an inbox note it dropped
   if (d.by !== 'director' || !d.initiative) return [];
   if (o && typeof o === 'object') return [['You said', String(o.answer ?? '')], said(o.put_back) ? ['Put back', o.put_back] : said(o.left) ? ['Not put back', o.left] : null].filter(Boolean);
   return said(d.command) ? [['To overrule', d.command]] : [];
@@ -885,7 +886,7 @@ function overruleFacts(d) {
 function decidedRow(d, can) {
   const id = String(d.id), said = decidedChanged(d), why = typeof d.why === 'string' ? d.why.trim() : '', others = list(d.other_options).filter(o => typeof o === 'string' && o);
   const fact = (label, text) => el('div', 'decided-fact', null, el('span', 'label', label), el('span', 'decided-value', text));
-  const row = el('div', 'decided-row', null, el('div', 'decided-head', null, el('span', 'id', id), el('span', 'decided-title', String(d.title ?? ''))),
+  const row = el('div', 'decided-row', null, el('div', 'decided-head', null, el('span', 'id', typeof d.note === 'string' ? 'Inbox note' : id), el('span', 'decided-title', String(d.title ?? ''))),
     el('div', 'decided-who', decidedBy(d)),
     typeof d.question === 'string' && d.question ? el('div', 'decided-question', d.question) : null,
     fact(d.by === 'owner' ? 'Decision' : 'Went with', String(d.option ?? '')), others.length ? fact('Not chosen', others.join(' · ')) : null, // 0817: an owner chose between no options

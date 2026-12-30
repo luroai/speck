@@ -56,7 +56,7 @@ When the user asks to triage the inbox (for example "triage the inbox"), clear i
 
 It skips step 5: it adds no `Triaged:` line and drops nothing for being triaged before, so a note it didn't pick stays exactly as it was. It commits nothing itself: speck commits the round's tickets and the notes it changed once the round ends. It sets a draft it wrote ready only with `speck owner ready`, when its initiative has a standing approval, and otherwise sets none ready, though it may ask for one to be with `speck owner ask`. It ends the round with its note. The `speck-owner` skill says both.
 
-`dropped` is an idea status only triage sets. Notes with any other status (`idea`, `ticketed (…)`, `dropped`) are left alone.
+`dropped` is an idea status only triage sets, apart from the project's director, which drops an inbox note something else covers with `speck director drop`. The user brings one of those back with `speck restore <note>`. Notes with any other status (`idea`, `ticketed (…)`, `dropped`) are left alone.
 
 ## Rules
 
