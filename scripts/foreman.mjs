@@ -8,6 +8,7 @@ import { setting } from './core.mjs';
 import { failingSays } from './full-suite.mjs';
 import { bareMainNeeds } from './bare-main.mjs';
 import { questionLines } from './owner-questions.mjs'; // 0810
+import { askLines, isDirectorsAsk } from './watch-ask.mjs'; // 0828
 
 // Not <id>.json, so nothing that reads the runs folder's build records takes it for one.
 const FILE = 'run.foreman.json';
@@ -85,7 +86,7 @@ export function stoppedForYou(t, { on, fixing, agent }) {
   if (!on) return true;
   if (!exit) return t.build_wont_resume === true;
   const id = String(t.id), a = agent && typeof agent === 'object' ? agent : {}, has = v => list(v).map(String).includes(id);
-  if ((a.running && String(a.running.id) === id) || has(a.resuming)) return false;
+  if ((a.running && String(a.running.id) === id) || has(a.resuming) || isDirectorsAsk(a, id)) return false; // 0828: nor while the director is to answer speck's question about it
   return !(speckActs(fixing) && has(a.waiting));
 }
 const sentence = v => (/[.!?]$/.test(v) ? v : `${v}.`);
@@ -191,7 +192,8 @@ export function foremanLines(v) {
   for (const w of v.ship ? v.ship.waiting : []) lines.push(`  ${w.id} waiting to ship: ${w.why}`);
   const a = v.agent; // 0287: the Foreman agent
   if (a?.running) lines.push(`  ${name} is looking into ${a.running.id}: ${a.running.what}`);
-  for (const q of a?.asks || []) lines.push(`  ${name} asks you about ${q.id}: ${q.question}`, `    Answer with speck answer ${q.id} "<your answer>", or dismiss it with speck dismiss ${q.id}`); // 0318
+  for (const q of a?.asks || []) lines.push(`  ${name} asks you about ${q.id}: ${q.question}`, ...askLines(q).map(l => `    ${l}`), `    Answer with speck answer ${q.id} "<your answer>", or dismiss it with speck dismiss ${q.id}`); // 0318
+  for (const q of a?.director_asks || []) lines.push(`  The director will answer ${name}'s question about ${q.id}: ${q.question}`, ...askLines(q).map(l => `    ${l}`), `    To answer it first: speck answer ${q.id} "<your answer>"`); // 0828
   for (const r of a?.scheduled || []) lines.push(`  ${name} will resume ${r.id} at ${r.at.slice(0, 16).replace('T', ' ')} UTC: ${r.why}`); // 0625
   // 0328: a question is asked about its ticket, followed by what became of it once it no longer waits for you
   for (const d of a?.did || []) {

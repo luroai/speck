@@ -296,8 +296,13 @@ function leftStopped(t, on, foreman) {
   if (!exit) return t.build_wont_resume === true;
   const f = foreman && typeof foreman === 'object' ? foreman : {}, a = f.agent && typeof f.agent === 'object' ? f.agent : {};
   const id = String(t.id), has = v => (Array.isArray(v) ? v : []).map(String).includes(id);
-  if ((a.running && String(a.running.id) === id) || has(a.resuming)) return false;
+  if ((a.running && String(a.running.id) === id) || has(a.resuming) || directorAsks(foreman).has(id)) return false; // 0828
   return !((f.fixing === 'fix' || f.fixing === 'decide') && has(a.waiting));
+}
+// 0828: the tickets with a question of speck's about stuck work that the project's director is to answer, by id.
+function directorAsks(foreman) {
+  const a = foreman && typeof foreman === 'object' && foreman.agent && typeof foreman.agent === 'object' ? foreman.agent : {};
+  return new Set((Array.isArray(a.director_asks) ? a.director_asks : []).filter(q => q && typeof q === 'object').map(q => String(q.id)));
 }
 function panelModel(state) {
   const every = (state && Array.isArray(state.tickets) ? state.tickets : []).filter(t => t);
@@ -413,7 +418,7 @@ function panelModel(state) {
       const handed_at = auto_failed ? time(t.handed_back) : null;
       const handed = handed_at !== null && (shipEnd === null || handed_at >= shipEnd);
       const others = tickets.some(o => String(o.id) !== String(t.id) && ['ready', 'building', 'reviewing', 'approved'].includes(o.status));
-      const carried_by = !handed || !runOn ? null : t.build_running === true ? 'Handed back to its build, which is working on it'
+      const carried_by = auto_failed && runOn && directorAsks(state.foreman).has(String(t.id)) ? "The director will answer speck's question about it" : !handed || !runOn ? null : t.build_running === true ? 'Handed back to its build, which is working on it'
         : others ? 'It will be shipped again when main or its branch has a new commit' : null;
       // 0709: one built on a ticket that hasn't shipped waits for that one, so its build ending at approved isn't news.
       const after = waitsToShipAfter(t) !== null && !auto_failed;
