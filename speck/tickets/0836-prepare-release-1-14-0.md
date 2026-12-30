@@ -62,6 +62,7 @@ speck is ready to be released as 1.14.0, the first version with the director.
 - `npm run prices` runs `scripts/update-prices.mjs`, and `.github/workflows/release.yml` is the release workflow.
 - Made by the owner of initiative "director" in its round of 2026-12-29 21:52 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-30 10:01 UTC).
+- Failing before this build: not checked
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
