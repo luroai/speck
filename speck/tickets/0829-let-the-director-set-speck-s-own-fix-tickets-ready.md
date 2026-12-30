@@ -60,6 +60,7 @@ With the director on, a complete fix ticket the watch agent wrote is set ready w
 - Examples in tests are made up: this repository is public.
 - Made by the owner of initiative "director" in its round of 2026-12-29 17:03 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-30 06:13 UTC).
+- Failing before this build: none
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
