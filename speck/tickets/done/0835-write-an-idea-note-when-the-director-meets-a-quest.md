@@ -1,7 +1,7 @@
 ---
 id: "0835"
 title: "Write an idea note when the director meets a question again"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -22,11 +22,12 @@ created: 2026-12-29
 built_on: "0833"
 started: "2026-12-30T09:27:14.125Z"
 approved: "2026-12-30T10:13:28.295Z"
+finished: "2026-12-30T10:54:18.983Z"
 
 ---
 # 0835 · Write an idea note when the director meets a question again
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 The same question can stop one build after another. The director answers each one afresh and never sees that it settled it before, so nothing is done to stop it coming up again.
