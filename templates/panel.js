@@ -802,6 +802,12 @@ function queueRow(t) {
   if (!t.inFlight) hoverable(q, t); // tickets in flight are left as they are
   return q;
 }
+// 0834: the director's choice that wasn't taken, with its reason and why not, as `speck status` says it.
+function choiceLeft(t) {
+  const left = t.status === 'blocked' && t.director_left && t.director_left.choice ? t.director_left : null;
+  return left ? el('div', 'question', null, el('div', 'ask-fact', `The director chose: ${left.choice.option}`), el('div', 'ask-fact', `Its reason: ${left.choice.why}`),
+    el('div', 'ask-fact', `It wasn't taken: ${left.handed ? `the second agent${left.called ? ` (${left.called})` : ''} argued against it: ` : 'no second agent has agreed with it: '}${left.why}`)) : null;
+}
 // 0584: what an in-flight ticket says about its build, in its full view.
 // 0317: a blocked ticket says whether the Foreman will take its recommendation or it's waiting for you, and one whose
 // build carries on with a recommendation says who went with it, until it moves on.
@@ -809,6 +815,7 @@ function buildNotes(t) {
   const id = String(t.id), ask = foremanAskOf(id), theirs = directorAskOf(id), facts = t.status === 'blocked' ? questionFacts(t) : null, went = wentWithOf(t);
   return [
     t.status === 'blocked' && (t.blocked_question || facts) ? el('div', 'question', t.blocked_question, facts, checkInApp(t), goWithButton(t), goWithRefusal(t)) : null,
+    choiceLeft(t), // 0834
     ask ? foremanAskBox(id, ask) : null, // 0318
     theirs ? directorAskBox(theirs) : null, // 0828
     t.resume ? resumeLine(t) : null,
@@ -820,6 +827,7 @@ function buildNotes(t) {
     shipsAfter(t) ? el('div', 'act ships-after', `Ships after ${shipsAfter(t)}, which it was built on.`) : null, // 0698
     t.status !== 'blocked' ? null : t.app_checking === true ? el('div', 'act foreman-will', `${speckCalled()} is checking it in the app`) // 0713
       : t.foreman_will === true ? el('div', 'act foreman-will', `${speckCalled()} will take its recommendation: ${t.blocked_recommendation}`)
+      : t.director_choice ? el('div', 'act foreman-will', `A second agent is to look at the director's choice before it's taken: ${t.director_choice.option}`) // 0834
       : t.director_will === true ? el('div', 'act foreman-will', 'The director will answer it') // 0807
       : el('div', 'act', `Waiting for you. Answer the question, then run /speck-build ${t.id}`), // the bar already shows the status
     went ? el('div', 'act went-with', `${went.by === 'director' ? `The director answered ${went.stuck ? `${speckCalled()}'s` : 'its'} question` : went.by === 'foreman' ? `${speckCalled()} went with the recommendation` : 'You went with the recommendation'}: ${went.option} · ${tookAt(went.at)}`) : null,

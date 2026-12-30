@@ -6,6 +6,7 @@ import { directorActs, directorAnswers, readAct, readDirectorState } from './dir
 import { askOptionsOf } from './watch-ask.mjs';
 import { askKey, readReplies } from './foreman-answer.mjs';
 import { callsOf } from './go-with.mjs';
+import { heldCount } from './director-held.mjs'; // 0834
 import { readAgentState } from './foreman-agent.mjs';
 
 export const stuckName = id => `${id}:stuck`;
@@ -45,5 +46,6 @@ export function withDirectorAsks(repo, cfg, runs, view, tickets) {
 export const stuckCalls = (runs, id) => readReplies(runs).filter(r => r.id === id && r.by === 'director' && r.action === 'answer')
   .map(r => ({ question: r.question || null, option: r.text, other_options: askOptionsOf(r).filter(o => o !== r.text), at: r.at, by: 'director' }));
 
-// How many answers it has given on ticket `id`, whose Notes are `notes`: to its build's questions and to these.
-export const givenOn = (runs, id, notes) => Math.max(directorAnswers(notes).length, callsOf(runs, id).filter(c => c.by === 'director').length + stuckCalls(runs, id).length);
+// How many answers it has given on ticket `id`, whose Notes are `notes`: to its build's questions and to these. 0834: and
+// those kept for a second agent and not taken, but for the one to question `but`.
+export const givenOn = (runs, id, notes, but = null) => Math.max(directorAnswers(notes).length, callsOf(runs, id).filter(c => c.by === 'director').length + stuckCalls(runs, id).length) + heldCount(runs, id, but);

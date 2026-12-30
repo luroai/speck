@@ -62,6 +62,7 @@ With the director on, its answer to a build's question that changes how the work
 - Made by the owner of initiative "director" in its round of 2026-12-29 21:52 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-30 06:13 UTC).
 - Failing before this build: not checked
+- Self-check: a second agent held by its usage limit no longer holds up the director's other questions; an answer is refused when the ticket changed while it was being checked; tests added for a record of kept answers that can't be read, a second agent's run that can't start and a director whose make can't be told.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->

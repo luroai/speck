@@ -105,7 +105,7 @@ for (const watch of ['off', 'decide'])
 test('0807 AC5: decided has the answer by the director, with the question, the reason and the options not chosen', () => {
   const at = new Date();
   const d = started();
-  directorAct(d.r.dir, ['answer', '0001', THIRD, '--why', 'It can be undone'], { token: d.a.starts[0].token, now: at });
+  directorAct(d.r.dir, ['answer', '0001', THIRD, '--changes-check=no', '--why', 'It can be undone'], { token: d.a.starts[0].token, now: at });
   const [got, ...rest] = d.board().decided;
   assert.equal(rest.length, 0);
   assert.deepEqual({ ...got, at: '', title: '' }, { id: '0001', title: '', option: THIRD, at: '', criteria_changed: false, by: 'director', question: 'Which layout should the export page have?', why: 'It can be undone', other_options: [REC, OTHER] });
