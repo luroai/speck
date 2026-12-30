@@ -1,7 +1,7 @@
 ---
 id: "0836"
 title: "Prepare release 1.14.0"                # one outcome, no "and"
-status: draft            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -23,7 +23,7 @@ created: 2026-12-29
 ---
 # 0836 · Prepare release 1.14.0
 
-**Status:** 📝 draft
+**Status:** 📋 ready
 
 ## Problem
 Since 1.13.0, speck has gained a director, which answers the questions that builds and initiatives' owners would otherwise leave for you. Until there's a release, anyone installing or updating speck gets a version without it.
@@ -53,10 +53,13 @@ speck is ready to be released as 1.14.0, the first version with the director.
 - Say plainly what changes for a project that uses `watch: decide` and then turns the director on: the director answers blocked questions in its place.
 - Say plainly what needs `watch` set to `fix` or `decide`, as speck's watch agent runs only then and the default is `tell`: the director answering questions about stuck work (0828), and setting ready the fix tickets that agent writes (0829).
 - Say plainly that turning the director on also has it sort the ideas inbox, up to once a day: it drops notes that something else covers (0832) and makes draft tickets from good ones (0833), which stay drafts until the user sets them ready. Say how to bring a dropped note back: `speck restore <note>`, which Decided for you gives with each drop. Say too that it never touches ideas the user captured themselves (status `idea`), and that each sorting run's cost counts towards the weekly total.
+- 0833 has shipped: a sorting run is given up to ten notes and makes at most three draft tickets, and none while ten the director made are still drafts. A draft's Notes, `speck status` and the panel say the director made it and why.
+- Don't promise that every decision can be undone. What the code has: `speck owner answer` overrules the director's answer to an owner and puts back what it changed, unless things have moved on, such as a build that has started (0827); `speck restore` brings back a dropped note (0832); and a fix ticket it set ready can be put back to draft before its build starts. No command takes back its answer to a build's question or a ticket it let ship: Decided for you shows those with the reason. Check each against the code, and say what can't be taken back.
 - Some changes since 1.13.0 can be noticed with the director off, such as an owner asking a question in its round (0810) and room kept for small test runs (0813).
-- The exam's figures are in `evals/director/results/`, and v9 is the version in the skill. Its cases are made up or come from speck's own tickets, so don't present the score as a promise about anyone's project. Take nothing from `outputs/director-evals/`, the private set, and don't open it.
+- The exam's figures are in `evals/director/results/`, and v9 is the version in the skill. Its cases are made up or come from speck's own tickets, so don't present the score as a promise about anyone's project. v9 got 141 of 150 calls right with no blocking mistake, but its totals also say `leads_control_by: -0.02`: a one-line brief with no guidance scored 2 points higher. So don't say or suggest that the exam shows its instructions beat a plain brief, and say how the two compared wherever the score is given. Read the totals only, never the cases in `evals/director/exam/`. Take nothing from `outputs/director-evals/`, the private set, and don't open it.
 - `npm run prices` runs `scripts/update-prices.mjs`, and `.github/workflows/release.yml` is the release workflow.
 - Made by the owner of initiative "director" in its round of 2026-12-29 21:52 UTC.
+- Set ready by the owner of initiative "director" under its standing approval (2026-12-30 10:01 UTC).
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
