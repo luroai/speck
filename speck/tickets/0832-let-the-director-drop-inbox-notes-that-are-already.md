@@ -68,6 +68,7 @@ With the director on, an inbox note that something else already covers is droppe
 - Made by the owner of initiative "director" in its round of 2026-12-29 20:08 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-30 06:56 UTC).
 - Failing before this build: not checked
+- Self-check: a damaged record of a run's drops is read as none, rather than ending in a stack trace.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->

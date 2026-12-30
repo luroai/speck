@@ -100,7 +100,7 @@ export function dropNote(at, cfg, { args, run, runs, now }) {
   const name = noteName(at, said), rel = name && noteRel(name), mine = (Array.isArray(run.notes) ? run.notes : []).find(n => n?.path === rel);
   if (!mine) throw no(`${said} wasn't given to this run`);
   return oneAtATime(runs, () => {
-    const drops = readAct(runs, run.token)?.drops ?? [], file = path.join(ideasDir(at), name), text = noteText(file);
+    const act = readAct(runs, run.token), drops = Array.isArray(act?.drops) ? act.drops : [], file = path.join(ideasDir(at), name), text = noteText(file);
     if (drops.some(d => d.note === rel)) throw no(`This run has already dropped ${rel}`);
     if (!directorActs(at, cfg)) throw no('The director isn\'t on with a page that has no problem now');
     const away = notOnBase(at, cfg);
