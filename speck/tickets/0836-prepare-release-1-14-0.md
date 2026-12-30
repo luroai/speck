@@ -68,7 +68,11 @@ speck is ready to be released as 1.14.0, the first version with the director.
 - Pictures: none, because the change alters no view: only the README's text, status line and figures.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+speck is ready to be released as 1.14.0. When this ships, the release is tagged and published by itself, and anyone installing or updating speck gets it. It's the first version with the director: an agent that answers the questions that would otherwise wait for you, going by a page you write. It stays off until you turn it on.
+
+To see it, read the 1.14.0 section at the top of the changelog, or the release page on GitHub once this has shipped. The release page says how to turn the director on, what it decides, what it never does and how to overrule it. Running the install command in a project then says 1.14.0.
+
+Worth knowing before you turn it on: it answers questions on high-risk tickets too, it takes over from speck's own calls on blocked questions, and some of its decisions can't be taken back. The release page lists them. It also gives the exam result as it was: right 141 times out of 150, with no serious mistake, but a one-line brief with no guidance scored 2 points higher overall.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -78,6 +82,9 @@ speck is ready to be released as 1.14.0, the first version with the director.
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+- Follow-ups, none saved to the inbox, as nobody using speck would notice them:
+  - The first paragraph of the brief's section on the director still says that so far it only answers questions and holds the project to its weekly total. The paragraphs below it describe the rest.
+  - `speck test --related` chose 628 test files for a release, too many for one run within a shell's 10-minute limit.
 
 ## Review rounds
 <!-- Written by speck after each review round. Don't edit it by hand. -->
@@ -159,6 +166,89 @@ speck is ready to be released as 1.14.0, the first version with the director.
     ],
     "escalation_question": "",
     "summary": "The version, release notes, refreshed prices and README figures are consistent, and the reported tests pass. Correct one misleading statement about the director's limits in the changelog before merging."
+  }
+}
+```
+
+</details>
+
+<details><summary>Round 2 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 2,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "f1aaee6a08a65646ec362554dce77821e14822d6",
+    "session": "continued",
+    "thread_id": "01a2c6b2-cb58-7dd0-a96b-9ee101d4fb99",
+    "builder_response": "- Tests run: test/release-0836.test.mjs test/release-0803.test.mjs test/docs-0491.test.mjs test/docs-0267.test.mjs\n- F1: fixed. CHANGELOG.md's 1.14.0 section now says all three limits are capped at twice their lowest value in the last seven days, and that the budget also never goes above the project's weekly total. The release notes only ever applied the weekly total to the budget, so they're unchanged.\n",
+    "seconds": 22,
+    "usage": {
+      "input_tokens": 430969,
+      "cached_input_tokens": 362490,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2653,
+      "reasoning_output_tokens": 403
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 4747,
+      "cached": 129552,
+      "write": 0,
+      "output": 697
+    },
+    "cost_usd": 0.0294192,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-30T11:39:27.131Z"
+  },
+  "verdict": {
+    "round": 2,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "package.json remains at 1.14.0. Both AC1 tests passed, including running init and checking that it prints speck 1.14.0."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "CHANGELOG.md places 1.14.0 above the unchanged earlier sections and describes the user-visible commits since v1.13.0. Its corrected limit description now matches scripts/director-raise.mjs:cantRaise. All AC2 tests passed."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "The README and brief status lines name 1.14.0. The README explains the director, its default and activation. The latest-release setup prompt remains intact, and the refreshed price table is dated 2026-12-30. All AC3 tests passed."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "The unchanged docs/releases/v1.14.0.md covers updating each project, activation, decisions, restrictions, overruling and the exam's mistakes. Exam figures match the saved totals and explicitly compare the higher-scoring plain brief. All AC4 tests passed."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "The README figures remain consistent with the independently recalculated done tickets: 812 shipped, 22 cancelled, 17 median minutes, 2 median rounds and 397 first-round approvals. Both AC5 tests passed; the supplied run reports 181 passes, no failures and 4 skips."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "CHANGELOG.md:22",
+        "issue": "The previous wording incorrectly applied the dollar-valued weekly total to ticket-count limits.",
+        "suggested_fix": "Completed: the text now applies the doubling limit to all three settings and the weekly-total ceiling only to the budget, matching cantRaise.",
+        "state": "resolved"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The misleading limit description is corrected. The release files, figures and passing checks meet all five criteria, with no blocking findings remaining."
   }
 }
 ```
