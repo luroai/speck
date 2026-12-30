@@ -1,7 +1,7 @@
 ---
 id: "0828"
 title: "Let the director answer speck's questions about stuck work"                # one outcome, no "and"
-status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -24,7 +24,7 @@ started: "2026-12-29T21:53:51.410Z"
 ---
 # 0828 · Let the director answer speck's questions about stuck work
 
-**Status:** 🔨 building
+**Status:** 🔍 reviewing
 
 ## Problem
 When a build stops partway or a ship is refused, speck's watch agent looks into it, and when it's unsure it asks you. The director answers builds' and owners' questions but never these, so with it on, stuck work still waits until you look.
@@ -74,3 +74,89 @@ With the director on, a question speck asks about stuck work is answered by the 
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+
+## Review rounds
+<!-- Written by speck after each review round. Don't edit it by hand. -->
+
+<details><summary>Round 1 · codex · changes_requested</summary>
+
+```json
+{
+  "meta": {
+    "round": 1,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "5eeaa956d50d858e0588bdf7e6ec9a5a1a4fa9f6",
+    "session": "fresh",
+    "thread_id": "01a2c450-7e7e-7632-816d-8f5ae3381773",
+    "builder_response": "- Tests run: test/director-stuck-0828.test.mjs test/director-stuck-answer-0828.test.mjs test/panel-0434.test.mjs (this output, with the repo-wide checks).\n- Before that, the 636 files `speck test --related` chooses for this branch ran as `speck test --files` in parts, as one run would have outlasted the shell's time limit. All passed but one, 0434 AC5 in test/panel-0434.test.mjs, broken by this change: the panel draws the question of a ticket that hasn't started in a second place, which I had missed. It's fixed, has a test of its own, and passes in this output. main was merged in twice (0830 and then 0827) while they ran, so some parts ran before the second merge.\n- docs/brief.md is unchanged on purpose: AGENTS.md rule 5 allows a change only for a command or setting added or removed, or a change to the workflow, and this adds flags to an existing agent-only command. The two skills, the `director` setting's explanation and templates/config.yml are updated.\n- A question recording an option but marked as needing a person still gets its one run, as criterion 2 says each such question does: the brief says speck would refuse any answer, so the director hands it over with a reason.\n",
+    "seconds": 62,
+    "usage": {
+      "input_tokens": 500966,
+      "cached_input_tokens": 406407,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2000,
+      "reasoning_output_tokens": 820
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 94559,
+      "cached": 406407,
+      "write": 0,
+      "output": 2000
+    },
+    "cost_usd": 0.2497587,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-30T00:20:00.709Z"
+  },
+  "verdict": {
+    "round": 1,
+    "verdict": "changes_requested",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "watch-ask.mjs parses and formats the flags; foremanAction saves them. Passing AC1 tests exercise Notes, status, panel display and questions without flags."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "directorQueue places stuckRun between blocked-build and owner questions. stuckBrief supplies the required context; withDirectorAsks handles waiting and handover. Passing AC2 tests cover priority, one run, timeout and Needs you."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "actOnStuck validates the option and uses settleAsk; foremanAgentQueue carries out the reply once. Passing AC3 tests cover resume and the restricted reship option."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "cantAnswerStuck checks person requirements, movement and combined answer counts; actOnStuck checks size limits. settleAsk shares the user's claim file. Passing AC4 tests exercise refusals and unchanged state."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "stuckCalls feeds directorDecided through statusData, preserving attribution and options for the panel's existing Decided rendering. Section 5 of speck-director documents the commands. All reported tests passed."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "docs/brief.md",
+        "issue": "The brief still describes the director as answering only blocked builds' and owners' questions. This change adds a workflow in which watch questions go to the director, disappear from Needs you temporarily, and can cause another ship attempt. AGENTS.md rule 5 requires updating the brief when a ticket changes the workflow; the builder's explanation considers only whether commands or settings were added.",
+        "suggested_fix": "Update the director workflow passage to describe stuck-work questions, their queue priority, handover behaviour, shared three-answer limit and restricted reship choice. Keep the update factual and within this ticket's scope.",
+        "state": "open"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The implementation and reported tests support the requested behaviour, including safeguards against duplicate and stale answers. Before merge, update the product brief so it accurately explains this new automated decision workflow, as the repository instructions require."
+  }
+}
+```
+
+</details>
