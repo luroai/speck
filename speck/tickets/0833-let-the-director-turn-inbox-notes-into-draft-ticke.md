@@ -1,7 +1,7 @@
 ---
 id: "0833"
 title: "Let the director turn inbox notes into draft tickets"                # one outcome, no "and"
-status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -19,11 +19,13 @@ reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low 
 source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: ["0832"]                # ticket ids that must be done first
 created: 2026-12-29
+built_on: "0832"
+started: "2026-12-30T08:30:33.871Z"
 
 ---
 # 0833 · Let the director turn inbox notes into draft tickets
 
-**Status:** 📋 ready
+**Status:** 🔨 building
 
 ## Problem
 With the director on, notes that repeat something are dropped from the ideas inbox, but the good ones still sit there until you go through them and have a ticket written for each.
