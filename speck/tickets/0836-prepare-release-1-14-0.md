@@ -1,7 +1,7 @@
 ---
 id: "0836"
 title: "Prepare release 1.14.0"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: S                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: ["0827", "0829", "0830", "0831", "0832", "0833", "0834", "0835"]         
 created: 2026-12-29
 built_on: "0835"
 started: "2026-12-30T10:13:40.608Z"
+approved: "2026-12-30T11:39:36.589Z"
 
 ---
 # 0836 · Prepare release 1.14.0
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 Since 1.13.0, speck has gained a director, which answers the questions that builds and initiatives' owners would otherwise leave for you. Until there's a release, anyone installing or updating speck gets a version without it.
@@ -78,9 +79,15 @@ Worth knowing before you turn it on: it answers questions on high-risk tickets t
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): changes requested: F1 The changelog says the director can raise an initiative's 'budget or ticket limits, never above the weekly total'.
+Round 2 (codex): approve.
 
 ## Delivery log
+- Review rounds: 2
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 433,622
+- Elapsed since build started: 86 min
+- Changed lines: 205 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 - Follow-ups, none saved to the inbox, as nobody using speck would notice them:
   - The first paragraph of the brief's section on the director still says that so far it only answers questions and holds the project to its weekly total. The paragraphs below it describe the rest.
