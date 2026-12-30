@@ -64,7 +64,11 @@ With the director on, a question speck asks about stuck work is answered by the 
 - speck (2026-12-29 22:43 UTC) told you: I found nothing broken: the change is written and committed, and the build is mostly waiting for a turn to run its tests. About 39 of its 49 minutes went on four rounds of test runs, each cut off or finished at about 10 minutes. In the last round, none of its eight parts got to start. The machine shares 7 test workers and each part needs at least 3, but the full test run on main held 2 and ticket 0827's tests held 3, with a ship in the carbon project also in line. Earlier, carbon's tests held 4 to 6. Splitting the tests into smaller parts hasn't helped, as each part still needs 3 workers. The build is still going and should get its turn as those runs finish, but it could take a while yet, and it still has its review to come. Why: The build's log shows the four rounds from 22:03 to 22:42 UTC and which runs held the test workers, the parts that did finish had no failed tests, and the output of the full run on main and of another test run was still growing at 22:42 UTC.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+When work stops and speck can't tell what to do about it, it asks a question. Until now that always waited for you. With the project's director on, the director now answers it when the question comes with options, and the work carries on. It either resumes the build with the option it chose or, for an approved ticket speck may ship by itself, tries the ship once more.
+
+To see it, open Decided for you in the panel: each answer is listed as the director's, with the question, its reason and the options it didn't choose. While the director is working on a question, the ticket says so and it isn't under Needs you. If the director hands it over, or ends without answering, it comes to you with the reason, and you can answer or dismiss it as before.
+
+Worth knowing: some questions still always come to you, such as one that needs a payment, a password or signing in, or any on a ticket where the director has already given three answers. If you answer first, your answer is the one that counts.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -74,6 +78,8 @@ With the director on, a question speck asks about stuck work is answered by the 
 
 ## Delivery log
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+- Follow-ups:
+  - Saved to the inbox: `speck/ideas/2026-12-30-don-t-ship-a-ticket-when-your-answer-says-to-wait.md`. Your own answer about an approved ticket ships it again whatever it says, even "leave it for now".
 
 ## Review rounds
 <!-- Written by speck after each review round. Don't edit it by hand. -->
@@ -155,6 +161,89 @@ With the director on, a question speck asks about stuck work is answered by the 
     ],
     "escalation_question": "",
     "summary": "The implementation and reported tests support the requested behaviour, including safeguards against duplicate and stale answers. Before merge, update the product brief so it accurately explains this new automated decision workflow, as the repository instructions require."
+  }
+}
+```
+
+</details>
+
+<details><summary>Round 2 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 2,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "0063bc1a6af00172dcf7b702bfc477e5e81564fe",
+    "session": "continued",
+    "thread_id": "01a2c450-7e7e-7632-816d-8f5ae3381773",
+    "builder_response": "- Tests run: test/director-stuck-0828.test.mjs test/director-stuck-answer-0828.test.mjs test/panel-0434.test.mjs and every test file that names docs/brief.md, with the repo-wide checks.\n- F1: fixed. docs/brief.md has a new paragraph in \"The director\", between the one on a blocked build's question and the one on an owner's. It covers questions about stuck work, their options, where they come in the queue, Needs you, handing over, the shared three-answer limit and the one option allowed on an approved ticket. No commands-table row was changed, as no command was added.\n",
+    "seconds": 17,
+    "usage": {
+      "input_tokens": 697880,
+      "cached_input_tokens": 598782,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2612,
+      "reasoning_output_tokens": 820
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 4539,
+      "cached": 192375,
+      "write": 0,
+      "output": 612
+    },
+    "cost_usd": 0.0344355,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-30T00:23:40.643Z"
+  },
+  "verdict": {
+    "round": 2,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "takeAskFacts, foremanAction and the panel question rendering retain and display the flags. Passing AC1 tests cover Notes, status, panel display and legacy questions; speck-watch documents the flags."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "directorQueue prioritises stuckRun after blocked-build questions and before owners'. stuckBrief supplies the required evidence; withDirectorAsks handles Needs you and handover reasons. Passing AC2 tests cover these paths, single runs and timeout."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "actOnStuck validates options and records the reason through settleAsk. foremanAgentQueue resumes or requests reshipping once. Passing AC3 tests cover both actions and rejection of other options for approved tickets."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "openAsk, cantAnswerStuck and actOnStuck enforce settled-question, movement, person, size and combined answer-limit checks. settleAsk shares the user's claim file. Passing AC4 tests verify refusals change nothing and that user commands remain unavailable to the director."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "stuckCalls supplies question and options to directorDecided; status and panel rendering preserve director attribution. The director skill documents both commands. All 28 ticket tests passed; the reported broader run has 2075 passes and no failures."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "docs/brief.md",
+        "issue": "The brief previously omitted the new workflow for director answers to stuck-work questions.",
+        "suggested_fix": "Completed: the new paragraph under The director describes routing, queue priority, Needs you, handover, shared answer limits and the restricted reship option.",
+        "state": "resolved"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The director can answer eligible stuck-work questions or return them to you with a reason. The safeguards and reported tests pass, and the brief now explains the workflow. No blocking findings remain."
   }
 }
 ```
