@@ -63,6 +63,9 @@ speck is ready to be released as 1.14.0, the first version with the director.
 - Made by the owner of initiative "director" in its round of 2026-12-29 21:52 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-30 10:01 UTC).
 - Failing before this build: not checked
+- Self-check: the release notes and changelog now say the director may set an owner's draft ready whatever its risk, and three README lines that became untrue with the director on (what holds a changed ticket at Ship, twice, and where tickets come from) now say so.
+- The related tests ran as `speck test --files` in 27 parts, not one `--related` run, which gave up its place in the queue three times and would have outlasted the shell's time limit: the same 628 files `--related` chose. One failed (0267 AC1, AC3), because a test of this ticket pinned words around the exam's figures, and is fixed.
+- Pictures: none, because the change alters no view: only the README's text, status line and figures.
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->

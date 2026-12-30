@@ -1,5 +1,68 @@
 # Changelog
 
+## 1.14.0 · 30 December 2026
+
+What's new since 1.13.0. A minor release that gives a project a director: an agent that answers the questions that would otherwise wait for you, going by a page you write. It's off until you turn it on. With it off, an initiative's owner can now ask you a question, Decided for you says who made each call, and a build's quick test check no longer waits behind whole suites on a machine with few cores. Costs speck works out itself are still estimates at API list prices.
+
+### Getting started
+
+- Install this release with `npx github:luroai/speck#v1.14.0 init`.
+
+### The director
+
+- `speck config set director on` turns it on and makes `speck/director.md` from a template. Write in it your priorities, what must never happen and `weekly_total`, the most the whole project may cost in any seven days, in US dollars. Then commit it with `speck/config.yml`. Only the page as committed on your base branch counts, and the director decides nothing until all three are there. Only you can turn it on, and it's off by default.
+- `speck director` shows what the page says, what the project has cost against the total and anything wrong with the page.
+- `speck run` starts the director, one run at a time, on the watch agent's agent, model and effort. What each run costs counts towards the weekly total.
+- Once the project has cost its weekly total, speck starts no new builds and no owners' rounds until enough of that cost is over seven days old. Builds already started carry on, and approved tickets still ship. `speck status` says when work can start again.
+- A ticket that changes `speck/director.md` or turns the director on never ships by itself: it waits for you to ship it.
+
+### What the director decides
+
+- It answers blocked builds' questions, whatever the ticket's risk, with any of the options, up to 3 times on one ticket. It does this in place of `watch`, so a project on `watch: decide` no longer has speck take each recommendation once the director is on. A question that needs a look at the running app stays with `watch`.
+- It answers the questions initiatives' owners ask, up to 5 for one initiative in seven days. When an owner asks for it, its answer can raise that initiative's budget or ticket limits, never above the weekly total or to more than twice their lowest value in the last seven days. It can also mark the initiative done, or set one of that owner's drafts ready, whatever that draft's risk.
+- With `watch` set to `fix` or `decide`, it answers the questions speck asks about stuck work, and can set ready the complete fix tickets speck writes, up to 5 in seven days and never a high-risk one. With `watch` on `tell`, the default, speck asks and writes none of these.
+- With `auto_ship` on, an approved ticket held back only because its acceptance criteria changed ships once a second agent and the director have both let it.
+- An answer that changes how the work is checked, such as dropping a test or relaxing a limit, counts only once a second agent agrees.
+- The second agent has to be of another make than the director, such as Codex beside Claude. Without one set up on your machine, those two wait for you.
+- At most once a day it sorts the ideas inbox, up to ten notes at a time. It drops notes that a ticket or another note already covers, and makes up to three draft tickets from ones worth building, with none while ten it made are still drafts. Only you set those drafts ready. It never touches ideas you captured yourself.
+- When it answers a question it has settled before, it can leave one idea note suggesting what would stop it coming up again.
+- It leaves with you any question marked as needing a payment, a password or signing in as you, and any it hands over or doesn't answer, with the reason in `speck status`.
+
+### Overruling it
+
+- Each decision is in the panel's Decided for you for seven days, with its reason.
+- `speck owner answer <initiative> <number> "<answer>"` replaces its answer to an owner with yours, and puts back what its answer changed unless things have moved on, such as a build that has started.
+- `speck restore <note>` brings back an inbox note it dropped.
+- No command takes back its answer to a build's question or about stuck work, or a ticket it let ship. While such a ticket is approved and waiting to ship, you can still ask for changes.
+
+### Questions from initiatives' owners
+
+- With the director off too, an initiative's owner can ask you a question when its work waits on a decision that's yours. It counts under Needs you in `speck status`, the panel and All projects, with its options, the owner's recommendation and why. Answer with `speck owner answer <initiative> <number> "<answer>"`, giving an option or your own words, and the owner's next round starts with it, within its hours and budget.
+- An owner can have three questions waiting at once. Your answer changes no setting or ticket: you still do that yourself. Questions and answers are committed with the initiative, so put nothing private in one in a public repository.
+
+### Decided for you
+
+- Each call says who made it: the director, an initiative's owner or speck. The words at the top of the list no longer claim every call as speck's when some weren't.
+
+### Test runs
+
+- On a machine that shares 5 to 9 test workers, such as one with 8 cores, speck now keeps 2 of them back for small test runs, so a build's check of its own test files can start while whole suites run. Before, it could wait 8 minutes and give up. A whole suite there may get one worker fewer. Other machines work as before.
+
+### speck's watch agent
+
+- With `watch` set to `fix` or `decide`, speck's questions about stuck work now give options and a recommendation, shown in `speck status`, the panel and the ticket's Notes. You can still answer in your own words.
+- The draft fix tickets it writes now come with an outcome and acceptance criteria that pass the ready check. Without the director they still wait for you to set them ready.
+
+### What agents may change
+
+- speck now refuses `speck set <id> status ready` from a build `speck run` started and from the watch agent, as it did from an owner's round. A build may still set ready the fix ticket for a broken base branch.
+- It also refuses them raising or clearing an initiative's budget, or marking an initiative done or dropped.
+
+### Prices
+
+- The shipped price table has been refreshed with this release's rates, taken on 30 December 2026.
+
+
 ## 1.13.0 · 28 December 2026
 
 What's new since 1.12.0. A minor release about speck leaving you alone when it doesn't need you. The full suite can keep to set hours, such as overnight, so daytime ships don't share the machine with it. A private word can apply to only some of your projects. With `watch: decide`, speck settles two more kinds of low-risk question itself, so a project already on `decide` behaves differently after updating. `speck status` no longer asks you to ship a ticket speck is already handling. Costs speck works out itself are still estimates at API list prices.
