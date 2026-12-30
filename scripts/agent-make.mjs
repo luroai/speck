@@ -29,9 +29,10 @@ export const directorMake = (cfg, providers) => makeOf(foremanAgentOf(cfg, provi
 // The second agent: { agent, make, cfg }, cfg being `cfg` with that agent in the watch agent's place, or { why } when
 // there's none. It's the reviewer setting's agent, on its model and effort, when that's another make than the
 // director's, and otherwise Codex or Claude, whichever the director isn't. `ready` lists the agents set up on this
-// machine, and cant(cfg) says why one can't start.
-export function secondAgent(cfg, { providers, ready, cant = () => '' }) {
-  const own = foremanAgentOf(cfg, providers), mine = directorMake(cfg, providers);
+// machine, and cant(cfg) says why one can't start. 0834: `first` is { agent, make } of the run that gave the answer, when
+// that's already known, as the settings can have changed since.
+export function secondAgent(cfg, { providers, ready, cant = () => '', first = null }) {
+  const own = first ? first.agent : foremanAgentOf(cfg, providers), mine = first ? first.make : directorMake(cfg, providers);
   if (!mine) return { why: `speck can't tell which make of model the director runs on on ${agentCalled(own, providers)}, so it can't tell that a second agent is of another make` };
   const reviewer = cfg.reviewer === 'claude-subagent' ? 'claude' : cfg.reviewer;
   for (const [agent, model, effort] of [[reviewer, cfg.reviewer_model, cfg.reviewer_effort], ['codex'], ['claude']]) {
@@ -39,5 +40,5 @@ export function secondAgent(cfg, { providers, ready, cant = () => '' }) {
     const make = makeOf(agent, model, providers), on = { ...cfg, watch_agent: agent, watch_model: model ?? '', watch_effort: effort ?? '' };
     if (make && make !== mine && ready.includes(agent) && !cant(on)) return { agent, make, cfg: on };
   }
-  return { why: 'no agent of another make than the director\'s is set up on this machine, to argue against shipping it first' };
+  return { why: 'no agent of another make than the director\'s is set up on this machine, to argue against it first' };
 }

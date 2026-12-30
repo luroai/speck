@@ -20,8 +20,8 @@ export function takeAt(args) {
 }
 
 // 0679: `--saw "<text>"` and `--why "<text>"` read as `--saw=<text>` and `--why=<text>`.
-export const spaced = args => args.flatMap((a, i) => (['--saw', '--why'].includes(a) && args[i + 1] !== undefined && !String(args[i + 1]).startsWith('--') ? [`${a}=${args[i + 1]}`]
-  : i > 0 && ['--saw', '--why'].includes(args[i - 1]) && args[i - 1] !== a && !String(a).startsWith('--') ? [] : [a]));
+export const spaced = (args, names = ['--saw', '--why']) => args.flatMap((a, i) => (names.includes(a) && args[i + 1] !== undefined && !String(args[i + 1]).startsWith('--') ? [`${a}=${args[i + 1]}`]
+  : i > 0 && names.includes(args[i - 1]) && args[i - 1] !== a && !String(a).startsWith('--') ? [] : [a]));
 
 // The time `text` means at `now` (a Date), in ms, or throws a SpeckError saying why not.
 export function resumeTime(text, now) {

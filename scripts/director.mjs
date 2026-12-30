@@ -53,9 +53,9 @@ export function setDirector(repo, value, write, env = process.env) {
 
 const indent = text => (text === null ? '  (nothing)' : text.split('\n').map(l => (l.trim() ? `  ${l}` : '')).join('\n'));
 
-// speck director answer|hand-over: what the director may do about a blocked question, or one an owner asked (0811), let-ship|hand-over about changed criteria (0830), and ready|hand-over about a fix ticket speck wrote (0829). speck director: whether it's on, what the page says, what the project has cost against its total and what's wrong.
+// speck director answer|hand-over: what the director may do about a blocked question, or one an owner asked (0811), agree|hand-over about an answer of its that changes a check (0834), let-ship|hand-over about changed criteria (0830), and ready|hand-over about a fix ticket speck wrote (0829). speck director: whether it's on, what the page says, what the project has cost against its total and what's wrong.
 export function cmdDirector(args) {
-  if (['answer', 'let-ship', 'ready', 'hand-over'].includes(args[0])) return cmdDirectorAct(args); // 0807: the director's own
+  if (['answer', 'agree', 'let-ship', 'ready', 'hand-over'].includes(args[0])) return cmdDirectorAct(args); // 0807: the director's own
   if (args.length) throw new SpeckError('Usage: speck director');
   const repo = findRepoRoot(), cfg = loadConfig(repo), v = directorView(repo, cfg), odd = isSet(cfg.director) && !DIRECTOR.includes(cfg.director);
   const at = baseCheckout(repo, cfg) ?? repo, now = Date.now(), week = projectWeek(at, cfg, now), hold = projectHold(at, cfg, now); // 0809
