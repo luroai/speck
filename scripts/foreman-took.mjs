@@ -6,6 +6,7 @@ import { contentLines } from './core.mjs';
 import { questionFacts } from './question-facts.mjs';
 import { appChecking } from './app-check.mjs';
 import { directorAnswers } from './director-board.mjs';
+import { leftSays, secondSays } from './director-held.mjs'; // 0834
 
 // Each "Went with the recommendation" line in a ticket's Notes, oldest first: { option, by, at }, `by` being 'foreman'
 // when the Foreman chose it and 'user' when you pressed the panel's button, and `at` its time as an ISO string.
@@ -90,8 +91,8 @@ export function foremanTicketLines(b, q, name = 'speck') {
   const lines = [];
   if (b?.status === 'blocked' && q) lines.push(`        ? ${q}`);
   if (b?.status === 'blocked') lines.push(b.app_checking === true ? `        → ${name} is checking it in the app: ${b.blocked_check_in_app}`
-    : b.foreman_will ? `        → ${name} will take its recommendation: ${b.blocked_recommendation}` : b.director_will ? '        → The director will answer it'
-      : b.director_left ? `        → The director ${b.director_left.handed ? 'left it to you' : 'didn\'t answer it, so it waits for you'}: ${b.director_left.why}` : '        → Waiting for you'); // 0807
+    : b.foreman_will ? `        → ${name} will take its recommendation: ${b.blocked_recommendation}` : b.director_choice ? `        → ${secondSays(b.director_choice)}` : b.director_will ? '        → The director will answer it'
+      : b.director_left ? `        → ${leftSays(b.director_left)}` : '        → Waiting for you'); // 0807
   if (b?.went_with) lines.push(`        ✓ ${whoWent(b.went_with, name)}: ${b.went_with.option} (${tookAt(b.went_with.at)})`);
   return lines;
 }

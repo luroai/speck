@@ -44,7 +44,7 @@ export function directed({ question = ASKED, watch = 'decide', director = 'on', 
   a.check = (tickets = board().tickets) => { a.q.check(tickets); return tickets; };
   a.end = (log = '') => { if (log) fs.writeFileSync(a.starts.at(-1).log, log); a.live.clear(); };
   a.act = (...args) => directorAct(r.dir, args, { token: a.starts.at(-1)?.token, now: NOW });
-  a.answer = (option = REC, id = '0001') => a.act('answer', id, option, '--why=The page puts the import tool first');
+  a.answer = (option = REC, id = '0001') => a.act('answer', id, option, '--changes-check=no', '--why=The page puts the import tool first'); // 0834: its options change no check
   a.handOver = (why = 'Only the user can pay for it') => a.act('hand-over', '0001', `--why=${why}`);
   return { r, a, board, t: () => board().tickets.find(x => x.id === '0001'), rec: () => JSON.parse(fs.readFileSync(r.record, 'utf8')) };
 }

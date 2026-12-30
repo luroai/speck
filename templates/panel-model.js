@@ -62,7 +62,7 @@ function workerOf(t, d) {
 const willTake = name => `Blocked · ${name} will take its recommendation`;
 // 0713: one whose question speck's watch agent is checking, or will check, in the running app (app_checking) waits for speck.
 const checkingInApp = name => `Blocked · ${name} is checking it in the app`;
-// 0807: and one the project's director is to answer (director_will).
+// 0807: and one the project's director is to answer (director_will). 0834: or has, for a second agent to look at (director_choice).
 const waitsForSpeck = t => t.foreman_will === true || t.app_checking === true || t.director_will === true;
 // 0709: the ticket an approved one was built on and waits to ship after (speck status --json's ships_after), or null.
 const waitsToShipAfter = t => (t.status === 'approved' && typeof t.ships_after === 'string' && t.ships_after ? t.ships_after : null);
@@ -75,7 +75,7 @@ function doingNow(t, shipping, called) {
   const autoShips = t.status === 'approved' && t.auto_ship === true && !t.red && !t.to_ship;
   const tone = t.red ? 'bad' : t.to_ship || (approved && !autoShips) ? 'to-ship' : '';
   const at = sentence => ({ sentence, tone, moving: false });
-  if (t.status === 'blocked') return at(t.app_checking === true ? checkingInApp(called) : t.foreman_will === true ? willTake(called) : t.director_will === true ? 'Blocked · the director will answer it' : 'Blocked · it has a question for you'); // 0317. 0713
+  if (t.status === 'blocked') return at(t.app_checking === true ? checkingInApp(called) : t.foreman_will === true ? willTake(called) : t.director_choice ? "Blocked · a second agent is to look at the director's choice" : t.director_will === true ? 'Blocked · the director will answer it' : 'Blocked · it has a question for you'); // 0317. 0713
   if (t.red && (t.status === 'building' || t.status === 'reviewing')) return at('The build stopped');
   if (t.paused) return at('Paused');
   if (t.run_waiting) return at('Approved · turn on Auto-build to ship it');

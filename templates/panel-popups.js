@@ -890,7 +890,7 @@ function decidedRow(d, can) {
     typeof d.question === 'string' && d.question ? el('div', 'decided-question', d.question) : null,
     fact(d.by === 'owner' ? 'Decision' : 'Went with', String(d.option ?? '')), others.length ? fact('Not chosen', others.join(' · ')) : null, // 0817: an owner chose between no options
     why ? fact('Why', why) : null,
-    d.let_ship === true && d.second && typeof d.second.why === 'string' ? fact('2nd agent', `${d.second.called ? `${d.second.called}: ` : ''}${d.second.why}`) : null, // 0830
+    d.second && typeof d.second.why === 'string' ? fact('2nd agent', `${d.second.called ? `${d.second.called}: ` : ''}${d.second.why}`) : null, // 0830, 0834
     d.sets && typeof d.sets === 'object' ? (setsCloses(d.sets) ? fact('Closing', `${d.sets.made === true ? 'Marked' : "Didn't mark"} the initiative done`) : setsReady(d.sets) ? fact(d.sets.made === true ? 'Set ready' : 'Not set ready', `Ticket ${d.sets.ticket}`) : fact(d.sets.made === true ? 'Raised' : 'Not raised', setsSaid(d.sets))) : null,
     ...overruleFacts(d).map(([label, text]) => fact(label, text)), // 0827
     el('div', 'decided-when', tookAt(d.at)),
