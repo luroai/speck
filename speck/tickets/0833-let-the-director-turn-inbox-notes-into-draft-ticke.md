@@ -47,7 +47,7 @@ With the director on, an inbox note worth building becomes a draft ticket that p
 ## Notes
 - The user asked for this on 29 December 2026: the director sorts the ideas inbox, and turns the good notes into draft tickets.
 - After 0832, which starts the sorting run, gives it its notes and has the refusals to share.
-- 0829 has the watch agent's command take an outcome and criteria and write them in a draft that must pass the ready check. Share that code rather than copy it. `cmdNew` in `scripts/speck.mjs` files a note and sets its status when a ticket is made from it.
+- 0829 has the watch agent's command take an outcome and criteria and write them in a draft that must pass the ready check. Share that code rather than copy it: `takeFixFacts` and `makeFixTicket` in `scripts/watch-fix.mjs`. That one makes a fix ticket at priority 0, and this must not: a build may set a ticket of type `fix` ready (`checkUserReady` in `scripts/owner-ready.mjs`), and these drafts are only the user's to set ready. `cmdNew` in `scripts/speck.mjs` files a note and sets its status when a ticket is made from it.
 - The limit of ten drafts stops the inbox moving to your list of drafts instead. Three in a run matches what triage does today.
 - The run can read the code but not change it, so the skill should have it check what a note claims before it writes a criterion, and leave the note alone when it can't tell what would be built.
 - Section 3 of the director's skill is word for word the version that passed the exam, and a test fails when they differ (0831). Put this ticket's guidance in another section.
