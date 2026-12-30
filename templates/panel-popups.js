@@ -615,9 +615,9 @@ function liveNow(t, d) {
 function liveParts(t) {
   const id = String(t.id);
   if (!t.inFlight) {
-    const ask = foremanAskOf(id);
+    const ask = foremanAskOf(id), theirs = directorAskOf(id); // 0828: theirs, the director's
     const on = startsOn(t), clash = startClash(t); // 0698. 0737
-    return [ask ? foremanAskBox(id, ask.question) : null, on ? el('div', 'act starts-on', `Can start on ${on}'s approved work, and ships once ${on} has.`) : null,
+    return [ask ? foremanAskBox(id, ask) : null, theirs ? directorAskBox(theirs) : null, on ? el('div', 'act starts-on', `Can start on ${on}'s approved work, and ships once ${on} has.`) : null,
       clash ? el('div', 'act start-clash', `Waits for ${clash.id} to ship, as its approved work clashes with ${clash.base}. It starts from ${clash.base} once ${clash.id} has shipped.`) : null, backToPlanButton(t), planRefused.has(id) ? el('div', 'plan-refused', planRefused.get(id)) : null].filter(Boolean);
   }
   return [liveNow(t, doing(t, t.shipping || shippingId === id, speckCalled())), ...buildNotes(t),

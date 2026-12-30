@@ -59,6 +59,14 @@ test('0828 AC1: the watch agent\'s brief and skill have it give them', () => {
   for (const flag of ['--recommended', '--options', '--needs-person', '`Ship it again`']) assert.ok(skill.includes(flag), flag);
 });
 
+test('0828 AC1: a ticket whose build ended before it started shows its question the same way', async () => {
+  const d = stuck({ status: 'ready' }), text = async () => (await fullViewOf(await pageOf(d), '0001')).textContent;
+  for (const s of [Q, `Recommended: ${REC}`, 'The director will answer it']) assert.ok((await text()).includes(s), s);
+  d.check().end();
+  const yours = await text();
+  for (const s of [`speck asks you: ${Q}`, `Other options: ${OTHER}; ${THIRD}`, 'waits for you: its run ended', 'Dismiss']) assert.ok(yours.includes(s), s);
+});
+
 // ---------- AC2 ----------
 
 test('0828 AC2: each question with options gets one run, whose brief has what the director needs', () => {
