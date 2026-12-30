@@ -1,7 +1,7 @@
 ---
 id: "0835"
 title: "Write an idea note when the director meets a question again"                # one outcome, no "and"
-status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: building            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -19,11 +19,13 @@ reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low 
 source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: ["0827", "0833", "0834"]                # ticket ids that must be done first
 created: 2026-12-29
+built_on: "0833"
+started: "2026-12-30T09:27:14.125Z"
 
 ---
 # 0835 · Write an idea note when the director meets a question again
 
-**Status:** 📋 ready
+**Status:** 🔨 building
 
 ## Problem
 The same question can stop one build after another. The director answers each one afresh and never sees that it settled it before, so nothing is done to stop it coming up again.
