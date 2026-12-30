@@ -71,7 +71,11 @@ With the director on, an inbox note that something else already covers is droppe
 - Self-check: a damaged record of a run's drops is read as none, rather than ending in a stack trace.
 
 ## In plain words
-<!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
+With the director on, speck now tidies the ideas inbox. At most once a day, when the director has nothing else to do, it looks at up to ten inbox notes, oldest first, and drops the ones that a ticket or another note already covers. Ideas you captured yourself are never touched, and a note is never dropped for being old or small.
+
+To see it, open Decided for you in the panel. Each dropped note is listed with what covers it, why, and the command that brings it back just as it was. Once you've brought a note back, the director won't look at it again unless its text changes.
+
+Worth keeping an eye on: the first few days of drops, to see that you agree with what it counts as covered. Each daily run costs a little, which counts towards the project's weekly total.
 
 ## Blocked question
 <!-- Filled in by speck only when status is blocked. -->
@@ -80,7 +84,8 @@ With the director on, an inbox note that something else already covers is droppe
 <!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
 
 ## Delivery log
-<!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
+- Follow-ups, none saved to the inbox:
+  - `speck test --related` chose 668 test files here, and ran past the builder's 10-minute shell limit, so its files were run in ten parts. Already covered by speck/ideas/2026-10-15-let-a-build-s-full-suite-run-past-ten-minutes.md and speck/ideas/done/2026-11-26-keep-related-tests-from-following-a-template-through-panel-support.md.
 
 ## Review rounds
 <!-- Written by speck after each review round. Don't edit it by hand. -->
@@ -162,6 +167,89 @@ With the director on, an inbox note that something else already covers is droppe
     ],
     "escalation_question": "",
     "summary": "The main sorting, dropping and restore flows are well covered and appear to work. One recovery bug needs fixing: a damaged saved drop record can leave the director stuck indefinitely, stopping it from handling further work."
+  }
+}
+```
+
+</details>
+
+<details><summary>Round 2 · codex · approve</summary>
+
+```json
+{
+  "meta": {
+    "round": 2,
+    "reviewer": "codex",
+    "reviewer_model": "gpt-6.1-sol",
+    "reviewer_effort": "default",
+    "reviewed_sha": "8ce576bdceb26cf2c732a8d1f9d9c1d9009f038e",
+    "session": "continued",
+    "thread_id": "01a2c610-3979-7703-80d2-ec48519175f3",
+    "builder_response": "- Tests run: test/director-inbox-0832.test.mjs test/director-inbox-refuse-0832.test.mjs\n- F1: fixed. dropsOf() in scripts/director-inbox.mjs now reads a run's record, and gives no drops unless every entry is whole. Both dropNote() and sortedSays() use it. The new test \"0832 AC2: a damaged record of what a run dropped…\" writes six damaged records, `{\"drops\":[null]}` among them, and checks that the ended run is cleared, that the director's next run starts, and that a drop in such a run still works.\n",
+    "seconds": 25,
+    "usage": {
+      "input_tokens": 525346,
+      "cached_input_tokens": 445632,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2971,
+      "reasoning_output_tokens": 878
+    },
+    "model": "gpt-6.1-sol",
+    "tokens": {
+      "input": 4913,
+      "cached": 153173,
+      "write": 0,
+      "output": 762
+    },
+    "cost_usd": 0.0327633,
+    "tests": {
+      "failing": 0,
+      "second_try": []
+    },
+    "saved_at": "2026-12-30T08:30:07.728Z"
+  },
+  "verdict": {
+    "round": 2,
+    "verdict": "approve",
+    "criteria": [
+      {
+        "id": 1,
+        "status": "pass",
+        "evidence": "directorQueue() and inboxRun() implement queue priority, daily throttling, weekly holds and selection of up to ten eligible committed notes, oldest first. Passing AC1 tests cover these behaviours. The new damaged-record regression also verifies that subsequent director work starts."
+      },
+      {
+        "id": 2,
+        "status": "pass",
+        "evidence": "dropNote() and saveNote() update and commit each note alone. Passing AC2 tests cover multiple drops, once-per-note enforcement, unchanged remaining notes, command dispatch and damaged-record recovery."
+      },
+      {
+        "id": 3,
+        "status": "pass",
+        "evidence": "Passing AC3 tests exercise run identity, notes not given to the run, changed or missing notes, self-coverage, missing coverage, cancelled tickets, dropped notes and commit failure without changes."
+      },
+      {
+        "id": 4,
+        "status": "pass",
+        "evidence": "restoreNote() reverses the drop annotation and records the restored text's key. Passing AC4 tests cover restoration, isolated commits, refusal for other notes and agents, and exclusion from subsequent sorting until text changes."
+      },
+      {
+        "id": 5,
+        "status": "pass",
+        "evidence": "Passing AC5 tests cover unique status entries, panel display and weekly cost accounting. The director skill explains coverage judgement, and the brief lists both commands. The supplied round results report 170 passed, four skipped and no failures."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "blocking",
+        "file": "scripts/director-inbox-run.mjs",
+        "issue": "Malformed drop entries previously threw during run completion, leaving the director queue stuck.",
+        "suggested_fix": "Implemented: both consumers use dropsOf() to reject malformed entries. The passing regression test checks six damaged records, successful run clearance, subsequent work starting and successful drops. A direct read-only check also confirmed that the previous null-entry reproduction no longer throws.",
+        "state": "resolved"
+      }
+    ],
+    "escalation_question": "",
+    "summary": "The recovery bug is fixed and covered by a meaningful regression test. Sorting, dropping, restoring, reporting and cost accounting meet the ticket’s criteria. No blocking findings remain."
   }
 }
 ```
