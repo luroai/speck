@@ -1,7 +1,7 @@
 ---
 id: "0834"
 title: "Have a second agent check answers that change a check"                # one outcome, no "and"
-status: draft            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -17,13 +17,13 @@ reviewer: ""             # blank: the reviewer your settings give when each revi
 reviewer_model: ""       # blank: your settings' reviewer_model (blank there too: the reviewer's default)
 reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low | medium | high | xhigh | max
 source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
-after: ["0828", "0830"]                # ticket ids that must be done first
+after: ["0828", "0829", "0830"]                # ticket ids that must be done first
 created: 2026-12-29
 
 ---
 # 0834 · Have a second agent check answers that change a check
 
-**Status:** 📝 draft
+**Status:** 📋 ready
 
 ## Problem
 A build can stop to ask whether to drop a failing test or relax a limit. With the director on, its answer alone settles that, and the reviewer then takes the change as your decision. Only a change to the ticket's own criteria gets a second agent's look.
@@ -51,9 +51,14 @@ With the director on, its answer to a build's question that changes how the work
 - `directorAct` in `scripts/director-answer.mjs` checks and takes an answer in one go. Split it, so that `agree` runs every check again and then takes the answer with the director's option and reason. `goesWithMoreRounds` there tells an option that allows more review rounds.
 - Keep the held answer in the main checkout's run records, never only in the Notes, as a build writes its own ticket's Notes. `directorAnswers` in `scripts/director-board.mjs` counts Notes lines, so check that a held answer is counted once, and that `decided` doesn't list one that was never taken. 0828 puts the count of three in one place, `givenOn` in `scripts/director-stuck.mjs`, which a held answer must be in too.
 - The second agent's run mustn't pass for the director's, nor the director's for it, as in 0830.
+- While an answer is held for the second agent, the question isn't waiting for you yet. `directorBoard` in `scripts/director-board.mjs` makes a question yours as soon as the director's run has ended without settling it (`over`), so a held answer needs a case there, and `speck status` should say that a second agent is looking at the director's choice.
+- In `scripts/director-run.mjs`, give the second agent's run a name of its own. `check` applies the time limit only to the kinds of run it names, `finish` puts the cost on the ticket it works out from the run's name and logs any finished `answer` as "The director answered", which isn't true of a held one, and `named` words the log lines. The run goes straight after builds' questions in the queue, as a build waits for it. `directorBrief` there gives the director its command, so it needs `--changes-check` too.
+- `--changes-check` is only for a build's question. Given with an owner's question or one about stuck work, it's refused.
+- After 0829, which adds a kind of run to the same queue and a command to `directorAct`, and changes the skill's description and Rules. Read what it built first.
 - Section 3 of the director's skill is word for word the version that passed the exam, and a test fails when they differ (0831). Put this ticket's guidance in another section.
 - Examples in tests are made up: this repository is public.
 - Made by the owner of initiative "director" in its round of 2026-12-29 21:52 UTC.
+- Set ready by the owner of initiative "director" under its standing approval (2026-12-30 06:13 UTC).
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
