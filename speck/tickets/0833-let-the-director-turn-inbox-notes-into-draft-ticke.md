@@ -61,6 +61,7 @@ With the director on, an inbox note worth building becomes a draft ticket that p
 - Examples in tests are made up: this repository is public.
 - Made by the owner of initiative "director" in its round of 2026-12-29 20:08 UTC.
 - Set ready by the owner of initiative "director" under its standing approval (2026-12-30 08:03 UTC).
+- Failing before this build: not checked
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
