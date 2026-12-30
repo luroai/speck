@@ -1,7 +1,7 @@
 ---
 id: "0835"
 title: "Write an idea note when the director meets a question again"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: ["0827", "0833", "0834"]                # ticket ids that must be done fi
 created: 2026-12-29
 built_on: "0833"
 started: "2026-12-30T09:27:14.125Z"
+approved: "2026-12-30T10:13:28.295Z"
 
 ---
 # 0835 · Write an idea note when the director meets a question again
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 The same question can stop one build after another. The director answers each one afresh and never sees that it settled it before, so nothing is done to stop it coming up again.
@@ -79,9 +80,14 @@ Worth keeping an eye on: the director judges whether two questions are the same,
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 249,975
+- Elapsed since build started: 46 min
+- Changed lines: 278 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 Follow-ups: none.
 
