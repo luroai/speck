@@ -1,7 +1,7 @@
 ---
 id: "0835"
 title: "Write an idea note when the director meets a question again"                # one outcome, no "and"
-status: draft            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -23,7 +23,7 @@ created: 2026-12-29
 ---
 # 0835 · Write an idea note when the director meets a question again
 
-**Status:** 📝 draft
+**Status:** 📋 ready
 
 ## Problem
 The same question can stop one build after another. The director answers each one afresh and never sees that it settled it before, so nothing is done to stop it coming up again.
@@ -50,6 +50,10 @@ When the director answers a question it has settled before, an idea note suggest
 - 0834 has shipped. A held answer is kept by `saveHeld` in `scripts/director-held.mjs`, and the second agent's `speck director agree` takes it later, in another run, through `takeAnswer` in `scripts/director-answer.mjs`. So keep `--same-as` and `--suggest` with the held answer, and have `takeAnswer` write the note for both ways an answer is taken. Checking them comes before the answer is held.
 - An answer that was held and never taken isn't in `calls`, and mustn't be in the list: it settled nothing.
 - A build's answers are in its run record's `calls`, which `callsOf` in `scripts/go-with.mjs` reads. Don't take the reason from there: `callsOf` leaves it out, and `withCall` saves the earlier answers through it, so only the latest one still has its reason. The ticket's Notes have every answer's reason, which `directorAnswers` in `scripts/director-board.mjs` reads, and `directorDecided` there pairs each with its question from `calls`, for the last seven days only. An owner's are in the initiative's questions (`allQuestions` in `scripts/owner-questions.mjs`), found by `answered_by`.
+- `callsOf` keeps only the fields it names, so what criteria 3 and 4 need from a build's answer (the note's path, and which answer it was the same as) must be added there, or the next answer on that ticket loses it. The entry that names the note is built by `directorDecided` in `scripts/director-board.mjs` for a build's answer, and by `directorAsksDecided` in `scripts/director-asks.mjs` for an owner's.
+- 0832 has shipped. `saveNote` in `scripts/director-inbox.mjs` changes a note that's already there, and puts its old text back if the commit fails. A new note has no old text, so a failed commit must leave no file behind. `notOnBase` in `scripts/owner-ready.mjs` tells when the base checkout is on another branch: then the note can't be written, and the answer still stands. Check what 0833 added for writing files in the inbox before adding more.
+- Check `--suggest` for private words as `dropNote` in `scripts/director-inbox.mjs` checks its reason (`privateHit` in `scripts/private-words.mjs`), before the answer is held or taken, so a refusal changes nothing.
+- A note this makes has status `inbox`, so a later sorting run is given it like any other, and may drop it (0832) or make a draft from it (0833). That's meant to happen. Criterion 3 says neither leads to a second note, so go by what's kept with the earlier answer, not by whether the note is still there.
 - Leave out of the list an answer you've overruled (0827), so the director doesn't take it as settled.
 - The brief is one argument of a command, so it has a size limit (`TICKET_BYTES` in `scripts/director-run.mjs`). Shorten long questions and reasons in the list.
 - An idea note is committed, and is public in a public repository. The questions and answers it repeats already are.
@@ -57,6 +61,7 @@ When the director answers a question it has settled before, an idea note suggest
 - Section 3 of the director's skill is word for word the version that passed the exam, and a test fails when they differ (0831). Put this ticket's guidance in another section.
 - Examples in tests are made up: this repository is public.
 - Made by the owner of initiative "director" in its round of 2026-12-29 21:52 UTC.
+- Set ready by the owner of initiative "director" under its standing approval (2026-12-30 09:02 UTC).
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
