@@ -1,7 +1,7 @@
 ---
 id: "0834"
 title: "Have a second agent check answers that change a check"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: ["0828", "0829", "0830"]                # ticket ids that must be done fi
 created: 2026-12-29
 built_on: "0829"
 started: "2026-12-30T06:43:39.561Z"
+approved: "2026-12-30T07:30:33.644Z"
 
 ---
 # 0834 · Have a second agent check answers that change a check
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 A build can stop to ask whether to drop a failing test or relax a limit. With the director on, its answer alone settles that, and the reviewer then takes the change as your decision. Only a change to the ticket's own criteria gets a second agent's look.
@@ -75,14 +76,18 @@ Worth watching: the director says itself whether its answer changes a check. spe
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 245,665
+- Elapsed since build started: 47 min
+- Changed lines: 389 (limit 5000)
 <!-- Filled in by speck: attempts, review rounds, wall time, cost. -->
 Follow-ups:
 - `speck panel --help` starts the panel instead of printing help: saved to the inbox as `speck/ideas/2026-12-30-help-for-one-command.md`.
 - `speck test --related` chose 724 test files for this change and couldn't finish within the shell's 10-minute limit, so the rest were run in parts. Most came in through `docs/brief.md`, `scripts/speck.mjs` and `test/support/panel.mjs`. Not saved to the inbox, as nobody using speck would notice it.
-
 
 ## Review rounds
 <!-- Written by speck after each review round. Don't edit it by hand. -->
