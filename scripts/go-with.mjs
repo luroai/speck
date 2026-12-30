@@ -64,7 +64,7 @@ const usableCall = c => c && typeof c === 'object' && typeof c.option === 'strin
 // The calls kept for a ticket, oldest first, leaving out anything in its record that isn't one.
 export function callsOf(runs, id) {
   const calls = readRecord(runs, id)?.calls;
-  return (Array.isArray(calls) ? calls : []).filter(usableCall).map(c => ({ question: typeof c.question === 'string' && c.question ? c.question : null, option: c.option, other_options: Array.isArray(c.other_options) ? c.other_options.filter(o => typeof o === 'string') : [], at: c.at, ...(c.by === 'director' ? { by: c.by } : {}), ...(typeof c.second?.why === 'string' ? { second: c.second } : {}) })); // 0807: by, the director's. 0834: and the second agent that agreed
+  return (Array.isArray(calls) ? calls : []).filter(usableCall).map(c => ({ question: typeof c.question === 'string' && c.question ? c.question : null, option: c.option, other_options: Array.isArray(c.other_options) ? c.other_options.filter(o => typeof o === 'string') : [], at: c.at, ...(c.by === 'director' ? { by: c.by } : {}), ...(typeof c.second?.why === 'string' ? { second: c.second } : {}), ...(typeof c.same_as?.ref === 'string' && typeof c.same_as.at === 'string' ? { same_as: c.same_as } : {}), ...(typeof c.idea_note === 'string' ? { idea_note: c.idea_note } : {}) })); // 0807: by, the director's. 0834: and the second agent that agreed. 0835: the earlier answer it was the same as, and the note that led to
 }
 export const withCall = (runs, id, rec, call) => ({ ...rec, calls: [...callsOf(runs, id), call] });
 // What a new build of a ticket keeps from the record it replaces. 0523: what earlier builds spent. 0589: its calls.

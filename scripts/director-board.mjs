@@ -106,7 +106,7 @@ export function directorDecided(entries, changed, callsOf, now = Date.now()) {
     const criteria_changed = changed(e) === true, calls = callsOf(e.id).filter(c => c.by === 'director');
     return recent.map(w => {
       const i = calls.findIndex(c => c.option === w.option && c.at.slice(0, 16) === w.at.slice(0, 16)), call = i < 0 ? null : calls.splice(i, 1)[0];
-      return { id: e.id, title: e.title, option: w.option, at: w.at, criteria_changed, by: 'director', question: call?.question ?? null, why: w.why, other_options: call?.other_options ?? [], ...(call?.second ? { second: call.second } : {}) }; // 0834: the second agent that agreed with it
+      return { id: e.id, title: e.title, option: w.option, at: w.at, criteria_changed, by: 'director', question: call?.question ?? null, why: w.why, other_options: call?.other_options ?? [], ...(call?.second ? { second: call.second } : {}), ...(call?.idea_note ? { idea_note: call.idea_note } : {}) }; // 0834: the second agent that agreed with it. 0835: the idea note it led to
     });
   });
 }
