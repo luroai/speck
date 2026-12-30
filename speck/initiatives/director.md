@@ -10,7 +10,7 @@ measure:
   target: 90
   unit: '%'
 budget:
-  weekly_cost: 150
+  weekly_cost: 200
   hold_above: 85
 owner:
   max_open: 2
