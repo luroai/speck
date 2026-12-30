@@ -1,7 +1,7 @@
 ---
 id: "0832"
 title: "Let the director drop inbox notes that are already covered"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: ["0829", "0830", "0834"]                # ticket ids that must be done fi
 created: 2026-12-29
 built_on: "0834"
 started: "2026-12-30T07:30:44.653Z"
+approved: "2026-12-30T08:30:22.710Z"
 
 ---
 # 0832 · Let the director drop inbox notes that are already covered
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 Builds and agents leave follow-up notes in the ideas inbox, and only you clear it. Notes that repeat another note, or ask for something a ticket already covers, pile up and hide the ones worth doing.
@@ -81,9 +82,15 @@ Worth keeping an eye on: the first few days of drops, to see that you agree with
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): changes requested: F1 Damaged drop records can permanently stall the director queue.
+Round 2 (codex): approve.
 
 ## Delivery log
+- Review rounds: 2
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 528,317
+- Elapsed since build started: 60 min
+- Changed lines: 343 (limit 5000)
 - Follow-ups, none saved to the inbox:
   - `speck test --related` chose 668 test files here, and ran past the builder's 10-minute shell limit, so its files were run in ten parts. Already covered by speck/ideas/2026-10-15-let-a-build-s-full-suite-run-past-ten-minutes.md and speck/ideas/done/2026-11-26-keep-related-tests-from-following-a-template-through-panel-support.md.
 
