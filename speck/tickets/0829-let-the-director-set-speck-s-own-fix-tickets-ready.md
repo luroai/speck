@@ -1,7 +1,7 @@
 ---
 id: "0829"
 title: "Let the director set speck's own fix tickets ready"                # one outcome, no "and"
-status: draft            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -23,7 +23,7 @@ created: 2026-12-29
 ---
 # 0829 · Let the director set speck's own fix tickets ready
 
-**Status:** 📝 draft
+**Status:** 📋 ready
 
 ## Problem
 When speck's watch agent finds something broken outside the ticket it's looking into, it writes a draft fix ticket with only the problem filled in. You have to write the rest and set it ready. Until you do, the fault goes on slowing other builds, as 0813's did.
@@ -58,6 +58,7 @@ With the director on, a complete fix ticket the watch agent wrote is set ready w
 - Section 3 of the director's skill is word for word the version that passed the exam, and a test fails when they differ (0831). Put this ticket's guidance in another section. The skill's description says what the director is started for, so it needs this too, as do its Rules, which say it never sets a ticket ready apart from a draft a question names, and the `director` setting's explanation in `templates/config.yml`.
 - Examples in tests are made up: this repository is public.
 - Made by the owner of initiative "director" in its round of 2026-12-29 17:03 UTC.
+- Set ready by the owner of initiative "director" under its standing approval (2026-12-30 06:13 UTC).
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
