@@ -75,5 +75,5 @@ export function directorAsksDecided(repo, initiatives, now = Date.now()) {
   return initiatives.flatMap(it => byDirector(allQuestions(repo, it.id), now).map(q => [q, directorsAnswer(q)]).map(([q, a]) => ({ id: askRef({ initiative: it.id, number: q.number }), title: it.title, option: a.answer, at: a.at, criteria_changed: false, by: 'director',
     initiative: it.id, number: q.number, question: q.question, why: a.why ?? '', other_options: askOptions(q).filter(o => o !== a.answer),
     ...(q.overruled ? { overruled: { answer: q.answer, at: q.answered_at, put_back: a.put_back ?? null, left: a.left ?? null } } : { command: answerCommand(it.id, q.number) }),
-    ...(q.sets ? { sets: { ...q.sets, made: q.raised === true || q.closed === true || q.readied === true } } : {}) })));
+    ...(q.sets ? { sets: { ...q.sets, made: q.raised === true || q.closed === true || q.readied === true } } : {}), ...(typeof q.idea_note === 'string' ? { idea_note: q.idea_note } : {}) }))); // 0835: the idea note it led to
 }

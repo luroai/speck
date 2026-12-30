@@ -35,6 +35,7 @@ import { cantAnswer, cantAnswerAsk, goesWithMoreRounds, optionsOf, raisesSizeLim
 import { fixOf } from './director-fix.mjs'; import { fixRun, stillDraft } from './director-fix-run.mjs'; // 0829
 import { agreeOf, heldFor, secondCalled } from './director-held.mjs'; import { agreeRun, stillBlocked } from './director-held-run.mjs'; // 0834
 import { INBOX, INBOX_COSTS } from './director-inbox.mjs'; import { inboxRun, sortedAfter, sortedSays, sortingSays } from './director-inbox-run.mjs'; // 0832
+import { AGAIN_LINE, listedAs, settledBefore, settledText } from './director-again.mjs'; // 0835
 import { agentCalled, directorMake } from './agent-make.mjs';
 import { shipName, shipOf, shipWho } from './director-ship.mjs'; import { shipRun, stillAsked } from './director-ship-run.mjs'; // 0830
 
@@ -45,8 +46,8 @@ export const directorSkill = agent => `${agent === 'codex' ? '.agents' : '.claud
 const cut = (text, file, most = TICKET_BYTES) => (Buffer.byteLength(text) <= most ? text : `${Buffer.from(text).subarray(0, most).toString('utf8').replace(/\uFFFD$/, '')}\n(cut here: read the rest in ${file})`);
 
 // What a run starts with: the question with its options and facts, the ticket and the page as committed on the base
-// branch. `cant` is why no answer would be taken, or null.
-export function directorBrief({ id, q, ticket, page, base, agent = 'claude', cant = null }) {
+// branch. `cant` is why no answer would be taken, or null. 0835: `earlier` is the answers it gave before (settledBefore).
+export function directorBrief({ id, q, ticket, page, base, agent = 'claude', cant = null, earlier = [] }) {
   const cli = 'node .speck/scripts/speck.mjs director', limit = q.facts.reviewLimit === true;
   const said = o => `- ${o}${raisesSizeLimit(q.facts, o) ? '   (speck refuses this one: only the user may let a ticket past the size limit)' : limit && goesWithMoreRounds(o) ? '   (allows it 2 more review rounds)' : ''}`;
   return [
@@ -56,9 +57,10 @@ export function directorBrief({ id, q, ticket, page, base, agent = 'claude', can
     `Its options:\n${optionsOf(q.facts).map(said).join('\n') || '(it records none)'}`, '',
     `What the user wants, from ${DIRECTOR_PAGE} as committed on ${base}:\n${page.trim()}`, '',
     `The ticket:\n${ticket.trim()}`, '',
+    ...(earlier.length ? [settledText(earlier), ''] : []), // 0835
     cant ? `speck would refuse any answer, because ${cant}. So hand it over, with --why saying what the user needs to do or decide:` : 'Then do exactly one of these, once, with --why saying why in a sentence the user can read:',
     ...(cant ? [] : [`- ${cli} answer ${id} "<the option, as it's written>" --changes-check=<yes or no> --why="..."   choose any one of the options above: speck run resumes the build with it`,
-      '  Give --changes-check=yes when the option changes, skips or removes a test, a check, a limit, an acceptance criterion or a review, and no when it does none of those. After a yes, the answer is only taken once a second agent, asked to argue against it, agrees.']), // 0834
+      '  Give --changes-check=yes when the option changes, skips or removes a test, a check, a limit, an acceptance criterion or a review, and no when it does none of those. After a yes, the answer is only taken once a second agent, asked to argue against it, agrees.', ...(earlier.length ? [AGAIN_LINE] : [])]), // 0834, 0835
     `- ${cli} hand-over ${id} --why="..."   leave it with the user${cant ? '' : ', only when nobody but them can do what it needs'}`,
     'Do nothing else: never set a ticket ready, approve, ship, merge, push, or change any setting, code or file.',
   ].join('\n');
@@ -75,12 +77,12 @@ export function stopRun(r) {
 
 // 0811: what a run for question `q` of initiative `it`'s owner starts with, from the checkout `at`: the question, the
 // initiative's file, its budget and limits, and the page as committed on the base branch. 0821: and the draft it asks to have set ready. `cant` as directorBrief's.
-export function askBrief(at, cfg, it, q, { agent = 'claude', cant = null, now = Date.now() } = {}) {
+export function askBrief(at, cfg, it, q, { agent = 'claude', cant = null, now = Date.now(), earlier = [] } = {}) {
   const cli = 'node .speck/scripts/speck.mjs director', ref = askRef(q), file = `${FOLDER}/${it.id}.md`, page = committedPage(at, cfg) ?? '', total = directorView(at, cfg).weekly_total;
   let text = '';
   try { text = fs.readFileSync(path.join(at, file), 'utf8').trim(); } catch { /* said below */ }
   const refusesIt = q.sets ? cantChange(at, cfg, it.id, allQuestions(at, it.id).find(x => x.number === q.number) ?? q, now) : null; // 0816
-  const draft = readies(q) ? draftOf(at, q) : null, room = readies(q) ? TICKET_BYTES / 2 : TICKET_BYTES; // 0821: the two share the room one has
+  const draft = readies(q) ? draftOf(at, q) : null, all = TICKET_BYTES - Buffer.byteLength(settledText(earlier)), room = readies(q) ? Math.floor(all / 2) : all; // 0821: the two share the room one has, 0835: less what the earlier answers take
   const says = o => `- ${o}${q.sets && o === q.recommendation ? `   (${setsSays(q)}${refusesIt ? `; speck refuses this one now: ${refusesIt}` : ''})` : ''}`;
   const limit = (key, v) => `${key} is ${v ?? 'blank, so there is no limit'}`;
   return [
@@ -94,8 +96,9 @@ export function askBrief(at, cfg, it, q, { agent = 'claude', cant = null, now = 
     ...(total === null ? [] : [`The whole project has cost ${weekCost(projectWeek(at, cfg, now))} in the last seven days, of its weekly total of ${money(total)}.`]), '',
     `The initiative's file, ${file}:\n${cut(text, file, room) || '(it can\'t be read)'}`, '',
     ...(readies(q) ? [`The draft the recommended option sets ready${draft ? `, ${draft.rel}` : ''}:\n${draft ? cut(draft.raw.trim(), draft.rel, room) : '(it can\'t be read)'}`, ''] : []), // 0821
+    ...(earlier.length ? [settledText(earlier), ''] : []), // 0835
     cant ? `speck would refuse any answer, because ${cant}. So hand it over, with --why saying what the user needs to do or decide:` : 'Then do exactly one of these, once, with --why saying why in a sentence the user can read:',
-    ...(cant ? [] : [`- ${cli} answer ${ref} "<the option, as it's written>" --why="..."   choose any one of the options above: the owner's next round starts with it and your reason${closes(q) ? ', apart from the recommended one, after which it has no more rounds' : ''}`]),
+    ...(cant ? [] : [`- ${cli} answer ${ref} "<the option, as it's written>" --why="..."   choose any one of the options above: the owner's next round starts with it and your reason${closes(q) ? ', apart from the recommended one, after which it has no more rounds' : ''}`, ...(earlier.length ? [AGAIN_LINE] : [])]),
     `- ${cli} hand-over ${ref} --why="..."   leave it with the user${cant ? '' : ', only when nobody but them can do what it needs'}`,
     `An answer only tells the owner what to go by${q.sets ? `, apart from the recommended one here, which also ${closes(q) ? 'marks the initiative done' : readies(q) ? `sets ticket ${q.sets.ticket} ready` : `raises ${q.sets.setting} to ${q.sets.to}`}` : ''}: it changes no ${q.sets ? 'other ' : ''}setting, limit, ticket or initiative. Put nothing private in your reason.`,
     `Do nothing else: never set a ticket ready${readies(q) ? ' any other way' : ''}, approve, ship, merge, push, or change any setting, code or file.`,
@@ -208,9 +211,13 @@ export function directorQueue({ repo, runs, readConfig, running = new Set(), say
 
   // 0834: which make the director runs on now, for an answer of its that needs a second agent of another.
   const whose = c => { const known = providers ?? knownProviders(repo); return { make: directorMake(c, known), called: agentCalled(foremanAgentOf(c, known), known) }; };
-  const ofTicket = (c, t) => ({ id: t.id, key: t.blocked_question_key, cannot: t.blocked_resumable === true ? '' : 'speck run can\'t resume its build', about: whose(c), briefOf: agent => {
+  // 0835: `about` keeps which earlier answers the brief lists, for the run's command to go by, once the brief is written.
+  const ofTicket = (c, t, about = whose(c)) => ({ id: t.id, key: t.blocked_question_key, cannot: t.blocked_resumable === true ? '' : 'speck run can\'t resume its build', about, briefOf: agent => {
     const { t: ticket } = buildTicket(repo, c, t.id), q = questionOf(ticket);
-    return q?.key !== t.blocked_question_key ? null : directorBrief({ id: t.id, q, ticket: cut(stripRounds(ticket.raw), path.relative(repo, ticket.file)), page: committedPage(repo, c) ?? '', base: c.base_branch, agent, cant: cantAnswer(repo, c, ticket, q, runs()) });
+    if (q?.key !== t.blocked_question_key) return null;
+    const earlier = settledBefore(repo, c, runs(), now());
+    about.earlier = listedAs(earlier);
+    return directorBrief({ id: t.id, q, earlier, ticket: cut(stripRounds(ticket.raw), path.relative(repo, ticket.file), TICKET_BYTES - Buffer.byteLength(settledText(earlier))), page: committedPage(repo, c) ?? '', base: c.base_branch, agent, cant: cantAnswer(repo, c, ticket, q, runs()) });
   } });
   // 0811: the longest waiting question of an active initiative's owner that's the director's and hasn't had a run, or null.
   const nextAsk = (c, s) => {
@@ -218,7 +225,12 @@ export function directorQueue({ repo, runs, readConfig, running = new Set(), say
     const mine = readInitiatives(at).filter(i => i.status === 'active').flatMap(it => withDirector(at, c, runs(), it, waitingQuestions(at, it)).filter(q => q.director_will === true && s.tried[askRef(q)] !== askKeyOf(q) && !(readies(q) && roundGoing(at, allQuestions(at, it.id).find(x => x.number === q.number) ?? q))).map(q => ({ it, q }))); // 0821: nor while the round that asked about a draft is running
     const { it, q } = mine.sort((a, b) => Date.parse(a.q.asked_at) - Date.parse(b.q.asked_at))[0] ?? {};
     if (!q || projectHold(at, c, now())) return null;
-    return { id: askRef(q), key: askKeyOf(q), briefOf: agent => askBrief(at, c, it, q, { agent, cant: cantAnswerAsk(at, c, it, allQuestions(at, it.id), q) }) };
+    const about = {};
+    return { id: askRef(q), key: askKeyOf(q), about, briefOf: agent => {
+      const earlier = settledBefore(repo, c, runs(), now());
+      about.earlier = listedAs(earlier);
+      return askBrief(at, c, it, q, { agent, cant: cantAnswerAsk(at, c, it, allQuestions(at, it.id), q), earlier });
+    } };
   };
 
   // 0830: the first approved ticket whose changed criteria are the second agent's or the director's to decide on, or null.
