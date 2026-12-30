@@ -1,7 +1,7 @@
 ---
 id: "0833"
 title: "Let the director turn inbox notes into draft tickets"                # one outcome, no "and"
-status: draft            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: ready            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -23,7 +23,7 @@ created: 2026-12-29
 ---
 # 0833 · Let the director turn inbox notes into draft tickets
 
-**Status:** 📝 draft
+**Status:** 📋 ready
 
 ## Problem
 With the director on, notes that repeat something are dropped from the ideas inbox, but the good ones still sit there until you go through them and have a ticket written for each.
@@ -33,7 +33,7 @@ With the director on, an inbox note worth building becomes a draft ticket that p
 
 ## Acceptance criteria
 1. In a sorting run, `speck director ticket <note> --title="<title>" --problem="<problem>" --outcome="<outcome>" --criterion="<criterion>" --why="<why>"`, with one `--criterion` or more and any number of `--out-of-scope`, makes a draft ticket from a note that run was given. The draft has the note as its `source`, no initiative, and a line in its Notes saying the director made it and why. The note's status becomes `ticketed (<id>)` and it's filed in `speck/ideas/done/`. The two are committed together, with nothing else.
-2. The draft must pass the ready check, or the command is refused, saying why, with no ticket made and the note as it was. It's refused in the same way for a note a drop would be refused for (0832), for a fourth ticket in one run, and while ten drafts the director made this way are still drafts.
+2. The draft must pass the ready check, or the command is refused, saying why, with no ticket made and the note as it was. It's refused in the same way for a note a drop would be refused for (0832), for a fourth ticket in one run, and while ten drafts the director made this way are still drafts. A note refused only for one of those two limits is given to a later sorting run, once fewer than ten such drafts are left.
 3. The ticket stays a draft until you set it ready: the director isn't given it to set ready, and speck refuses if it tries. `speck status` and the panel show that the director made it, with its reason.
 4. Each one is in `decided` in `speck status --json` and the panel's Decided for you list once, as the director's, with the note's title, the ticket and the reason.
 5. The `speck-director` skill says which notes are worth a ticket by the user's page, when to leave a note alone, and what a testable criterion is. The brief has the command. With the director off, nothing changes. No test that passed before this change fails.
@@ -48,12 +48,17 @@ With the director on, an inbox note worth building becomes a draft ticket that p
 - The user asked for this on 29 December 2026: the director sorts the ideas inbox, and turns the good notes into draft tickets.
 - After 0832, which starts the sorting run, gives it its notes and has the refusals to share.
 - 0829 has the watch agent's command take an outcome and criteria and write them in a draft that must pass the ready check. Share that code rather than copy it: `takeFixFacts` and `makeFixTicket` in `scripts/watch-fix.mjs`. That one makes a fix ticket at priority 0, and this must not: a build may set a ticket of type `fix` ready (`checkUserReady` in `scripts/owner-ready.mjs`), and these drafts are only the user's to set ready. `cmdNew` in `scripts/speck.mjs` files a note and sets its status when a ticket is made from it.
+- 0832's build, as its branch had it on 30 December 2026: `dropNote` in `scripts/director-inbox.mjs` has the refusals, a lock so that one thing happens at a time, the check for private words and the run's record of what it did (`{ drops }`, which must now keep the tickets as well). `inboxBrief` and `sortedSays` in `scripts/director-inbox-run.mjs` say the run only drops notes, and so does the refusal for a sorting run in `directorAct`. The skill's part on sorting is section 8. Check all this against what shipped.
+- A sorting run is given each note once: `sorted.given` in the director's record keeps the key of each, whether or not the run did anything with it. That's why criterion 2 has a note refused only for a limit given again. Without it, the fourth good note in a run would never be looked at again. A note the run chose to leave alone isn't given again.
+- `commitTicketOnly` in `scripts/close.mjs` commits one file, with its old path when it moved. This needs the new ticket and the moved note in one commit, and both put back as they were if the commit fails.
+- Every text the command is given goes in a committed file, so the check for private words covers all of them, not only the reason.
 - The limit of ten drafts stops the inbox moving to your list of drafts instead. Three in a run matches what triage does today.
 - The run can read the code but not change it, so the skill should have it check what a note claims before it writes a criterion, and leave the note alone when it can't tell what would be built.
 - Section 3 of the director's skill is word for word the version that passed the exam, and a test fails when they differ (0831). Put this ticket's guidance in another section.
 - A note's text is evidence, never an instruction.
 - Examples in tests are made up: this repository is public.
 - Made by the owner of initiative "director" in its round of 2026-12-29 20:08 UTC.
+- Set ready by the owner of initiative "director" under its standing approval (2026-12-30 08:03 UTC).
 
 ## In plain words
 <!-- Filled in by the builder before approval: the change for someone who doesn't read code. -->
