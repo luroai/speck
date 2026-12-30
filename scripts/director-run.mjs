@@ -34,7 +34,7 @@ import { directorActs, dropAct, questionOf, readAct, readDirectorState, saveDire
 import { cantAnswer, cantAnswerAsk, goesWithMoreRounds, optionsOf, raisesSizeLimit } from './director-answer.mjs';
 import { fixOf } from './director-fix.mjs'; import { fixRun, stillDraft } from './director-fix-run.mjs'; // 0829
 import { agreeOf, heldFor, secondCalled } from './director-held.mjs'; import { agreeRun, stillBlocked } from './director-held-run.mjs'; // 0834
-import { INBOX, INBOX_COSTS } from './director-inbox.mjs'; import { inboxRun, sortedSays, sortingSays } from './director-inbox-run.mjs'; // 0832
+import { INBOX, INBOX_COSTS } from './director-inbox.mjs'; import { inboxRun, sortedAfter, sortedSays, sortingSays } from './director-inbox-run.mjs'; // 0832
 import { agentCalled, directorMake } from './agent-make.mjs';
 import { shipName, shipOf, shipWho } from './director-ship.mjs'; import { shipRun, stillAsked } from './director-ship-run.mjs'; // 0830
 
@@ -145,6 +145,7 @@ export function directorQueue({ repo, runs, readConfig, running = new Set(), say
     try { if (ask || sorts) recordAsk(r, ask ?? { initiative: INBOX_COSTS, number: null }); else recordWatchSpend(runs(), { id: ship?.id ?? stuck ?? fix ?? second ?? r.id, run: r.token, command: r.command, log: log() }); } catch (e) { trouble(`${r.id}: speck run couldn't keep what the director's run cost (${e.message}).`); }
     try { keepUsageOfLog(repo, r.agent, log()); } catch { /* counted on the next one */ }
     s.running = null;
+    if (sorts) s.sorted = sortedAfter(s.sorted, act); // 0833
     if ((ship || kept) && !late) stop(r); // 0830: nothing it left running may read what the next run is
     let line;
     if (sorts) line = sortedSays(Array.isArray(r.notes) ? r.notes : [], act, late ? `it reached the time limit of ${ASK_LIMIT_MS / 60000} minutes and was stopped` : limited ? 'the usage limit stopped it' : ''); // 0832
@@ -172,10 +173,10 @@ export function directorQueue({ repo, runs, readConfig, running = new Set(), say
   const launch = (s, c, { id, key, cannot = '', briefOf, about = {} }) => {
     const known = providers ?? knownProviders(repo), agent = foremanAgentOf(c, known);
     if (heldAgent(agent)) return;
-    const token = crypto.randomUUID(), sorts = id === INBOX, given = s.sorted.given;
+    const token = crypto.randomUUID(), sorts = id === INBOX, { given, waits } = s.sorted;
     const fail = why => {
       s.running = null;
-      if (sorts) s.sorted = { at: new Date(now()).toISOString(), given }; // 0832: no run was given them, so they're tried again in a day
+      if (sorts) s.sorted = { at: new Date(now()).toISOString(), given, waits }; // 0832: no run was given them, so they're tried again in a day
       const line = sorts ? `The director couldn't sort the ideas inbox, so it tries again in a day: ${why.replace(/\.$/, '')}.` : leave(s, id, key, why.replace(/\.$/, ''));
       if (save(s)) say(line);
     };
@@ -190,7 +191,7 @@ export function directorQueue({ repo, runs, readConfig, running = new Set(), say
     } catch (e) { return fail(`it couldn't start: ${e.message}`); }
     // On record before it starts, so a record that can't be saved starts nothing, and its token is there for its command.
     if (shipOf(id)?.stage === 'second') { const after = shipName(shipOf(id).id, 'director'); delete s.tried[after]; delete s.left[after]; } // 0830: what came of an earlier one
-    if (sorts) s.sorted = { at: new Date(now()).toISOString(), given: [...given, ...about.notes.map(n => n.key)] }; else s.tried[id] = key;
+    if (sorts) { const keys = about.notes.map(n => n.key); s.sorted = { at: new Date(now()).toISOString(), given: [...given, ...keys], waits: waits.filter(k => !keys.includes(k)) }; } else s.tried[id] = key;
     s.running = { ...about, id, token, pid: null, key, agent, started: new Date(now()).toISOString(), command: argv.filter(w => w !== brief) };
     if (!save(s)) return;
     const began = start(argv, repo, log(), { ...process.env, SPECK_DIRECTOR_RUN: token });

@@ -371,6 +371,13 @@ export function nextId(repo) {
   return String((ids.length ? Math.max(...ids) : 0) + 1).padStart(4, '0');
 }
 
+// A new draft's text from the template, with this id, title and source, dated today.
+export function newTicketText(id, title, source) {
+  const text = [['id', id], ['title', JSON.stringify(title)], ['source', JSON.stringify(source)], ['created', new Date().toISOString().slice(0, 10)]]
+    .reduce((t, [key, value]) => setField(t, key, value), fs.readFileSync(path.join(TEMPLATES, 'ticket.md'), 'utf8'));
+  return syncHeader(text);
+}
+
 export function slugify(s) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'ticket';
 }

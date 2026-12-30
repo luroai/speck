@@ -41,6 +41,18 @@ export const fixReadies = tickets => tickets.flatMap(t => (Array.isArray(t.secti
   return Number.isFinite(at) ? [{ id: padId(t.fm.id), title: String(t.fm.title ?? ''), at: new Date(at).toISOString(), why: m[3].trim() }] : [];
 }));
 
+// 0833: the line in a draft the project's director made from the inbox note `note`, and what reads it back from parsed ticket
+// `t`: { at, why, note }, or null. Only the user ever sets one ready.
+export const madeLine = (note, why, now) => `- Made by the project's director from the inbox note ${note} (${utc(now)}). Why: ${why}`;
+const MADE_LINE = /^\s*[-*]\s+Made by the project's director from the inbox note (speck\/ideas\/done\/.+?\.md) \((\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC\)\. Why: (.*)$/;
+export function directorMade(t) {
+  for (const line of Array.isArray(t.sections?.notes) ? t.sections.notes : []) {
+    const m = typeof line === 'string' ? line.match(MADE_LINE) : null, at = m ? Date.parse(`${m[2]}T${m[3]}:00Z`) : NaN;
+    if (Number.isFinite(at)) return { at: new Date(at).toISOString(), why: m[4].trim(), note: m[1] };
+  }
+  return null;
+}
+
 // 0827: and for one put back to a draft, as the user overruled that answer. From then on only the user sets it ready.
 export const overruledLine = (initiative, number, now) => `- You overruled the project's director, which had set this ticket ready in answer to question ${number} of initiative "${initiative}" (${utc(now)}). It's a draft again, and only you can set it ready.`;
 const OVERRULED_LINE = /^\s*[-*]\s+You overruled the project's director, which had set this ticket ready /;
@@ -90,10 +102,10 @@ export function checkWidening(was, key, value, env = process.env) {
 
 // 0821: `speck set <id> status ready` is only the user's, for ticket `t`. A round is refused by checkRoundSet (owner.mjs). A
 // build may still set a fix ticket ready, so mending a broken base branch waits for nobody (0116), unless the user overruled
-// the director's answer that set it ready (0827).
+// the director's answer that set it ready (0827) or the director made it from an inbox note (0833).
 export function checkUserReady(repo, t, env = process.env) {
   const who = notTheUser(env), id = t.fm.id;
-  if (who && !(who === BUILD && ticketType(t) === 'fix' && !overruledReady(repo, ticketInitiative(t.fm), t))) throw new SpeckError(`Only you can set a ticket ready with speck set, and this is ${who}, so nothing changed: ${padId(id)} waits for the user.`);
+  if (who && !(who === BUILD && ticketType(t) === 'fix' && !directorMade(t) && !overruledReady(repo, ticketInitiative(t.fm), t))) throw new SpeckError(`Only you can set a ticket ready with speck set, and this is ${who}, so nothing changed: ${padId(id)} waits for the user.`);
 }
 
 // Why ticket `t` isn't a draft, and why it fails the ready check, or null: shared by all that may set one ready but the user.

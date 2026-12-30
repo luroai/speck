@@ -19,7 +19,7 @@ import { askKeyOf, askName, askOptions, fullUp, refOf } from './director-asks.mj
 import { sentence } from './director-raise.mjs'; // 0816
 import { cantChange, makeChange } from './director-close.mjs'; // 0820
 import { givenOn, stuckOf } from './director-stuck.mjs'; import { actOnStuck } from './director-stuck-act.mjs'; // 0828
-import { actOnFix, fixOf } from './director-fix.mjs'; import { INBOX, dropNote } from './director-inbox.mjs'; // 0829, 0832
+import { actOnFix, fixOf } from './director-fix.mjs'; import { INBOX, dropNote } from './director-inbox.mjs'; import { ticketNote } from './director-ticket.mjs'; // 0829, 0832, 0833
 import { shipOf } from './director-ship.mjs'; import { actOnShip } from './director-ship-act.mjs'; // 0830
 import { agreeOf, heldFor, namesCheck, saveHeld, secondCalled, stopped } from './director-held.mjs'; // 0834
 import { MAX_ANSWERS, answeredLine, claimAct, directorActs, dropAct, finishAct, questionOf, readAct, readDirectorState } from './director-board.mjs';
@@ -137,14 +137,15 @@ export function directorAct(repo, args, { token = process.env.SPECK_DIRECTOR_RUN
   const all = spaced(args, ['--saw', '--why', '--changes-check']), [action, rawId, ...rest] = all.filter(a => !a.startsWith('--'));
   const why = oneLine((all.find(a => a.startsWith('--why=')) || '').slice('--why='.length)), said = oneLine(rest.join(' '));
   const flags = [...new Set(all.filter(a => /^--changes-check(?:=|$)/.test(a)).map(a => oneLine(a.slice('--changes-check='.length)).toLowerCase()))], changes = flags.length === 1 ? flags[0] : ''; // 0834: two that differ say nothing
-  if (action !== 'drop' && (!['answer', 'agree', 'let-ship', 'ready', 'hand-over'].includes(action) || !rawId)) throw new SpeckError(action === 'agree' ? AGREE_USAGE : action === 'let-ship' ? SHIP_USAGE : action === 'ready' ? FIX_USAGE : USAGE);
+  const sort = { drop: dropNote, ticket: ticketNote }[['drop', 'ticket'].includes(action) ? action : '']; // 0832, 0833: a sorting run's
+  if (!sort && (!['answer', 'agree', 'let-ship', 'ready', 'hand-over'].includes(action) || !rawId)) throw new SpeckError(action === 'agree' ? AGREE_USAGE : action === 'let-ship' ? SHIP_USAGE : action === 'ready' ? FIX_USAGE : USAGE);
   const cfg = loadConfig(repo);
   let main = repo;
   try { main = worktreeList(repo)[0]?.path || repo; } catch { /* not a git checkout: this one */ }
   const runs = path.join(main, 'speck', '.cache', 'runs'), run = readDirectorState(runs).running;
-  if (action === 'drop') return dropNote(baseCheckout(repo, cfg) ?? repo, cfg, { args: args.slice(args.indexOf('drop') + 1), run: token && run?.token === token ? run : null, runs, now }); // 0832
+  if (sort) return sort(baseCheckout(repo, cfg) ?? repo, cfg, { args: args.slice(args.indexOf(action) + 1), run: token && run?.token === token ? run : null, runs, now });
   if (!token || !run || run.token !== token) throw new SpeckError(action === 'agree' ? `Only the second agent speck run starts for an answer of the director's may agree with it, and none is running as this one, so nothing changed. ${AGREE_USAGE}` : action === 'let-ship' ? `Only a run speck run started for that ticket may let it ship, and none is running as this one, so nothing changed. ${SHIP_USAGE}` : action === 'ready' ? `Only the director speck run starts for a fix ticket speck wrote may set it ready, and none is running as this one, so nothing changed. ${FIX_USAGE}` : `Only the director speck run starts for a question may answer it or hand it over, and none is running as this one, so nothing changed. ${USAGE}`);
-  if (run.id === INBOX) throw new SpeckError('This run only sorts the ideas inbox, with speck director drop, so nothing changed.'); // 0832
+  if (run.id === INBOX) throw new SpeckError('This run only sorts the ideas inbox, with speck director drop and speck director ticket, so nothing changed.'); // 0832
   const target = rawId.includes('#') ? rawId : padId(rawId), ask = refOf(run.id), ship = shipOf(run.id), halted = stuckOf(run.id), fix = fixOf(run.id), held = agreeOf(run.id), about = ship?.id ?? halted ?? fix ?? held ?? run.id;
   if (target !== about) throw new SpeckError(`This run is for ${ask ? askName(ask) : `ticket ${about}`}, not ${target}, so nothing changed.`);
   if (action === 'agree' && !held) throw new SpeckError(`This run isn't the second agent's for an answer of the director's, so nothing changed. ${AGREE_USAGE}`); // 0834

@@ -496,7 +496,7 @@ function fullTicket(t, draft, steps, barShown) {
   back.setAttribute('aria-label', toFloor ? 'Back to the factory floor' : `Back to ${lane}`);
   back.addEventListener('click', toFloor ? () => location.assign('../floor') : closeFull);
   back.addEventListener('keydown', pressWithKeys);
-  const body = el('div', null, null, draft ? paneReadiness(t) : null);
+  const body = el('div', null, null, draft ? paneReadiness(t) : null, madeNote(t)); // 0833: madeNote, after the list renderFull draws again
   liveBox = liveShows(t) ? liveSection(t) : null;
   if (liveBox) steps.appendChild(liveBox); // 0584
   mdPart(body, 'Outcome', t.outcome);
@@ -724,7 +724,7 @@ function mdPart(body, heading, text) {
 const paneReadiness = t => readiness(t, list(t.acceptance_criteria), false); // 0617: its Set ready is in the bar
 // What the pane shows apart from its readiness list and its track and table, and what that list shows, with the view
 // state it depends on.
-const fullText = t => [t.id, t.title, t.problem, t.outcome, t.acceptance_criteria, t.out_of_scope, t.notes, t.criteria_passed ?? null, t.criteria_changes ?? null, hasPack(t), hasLog(t), backList()];
+const fullText = t => [t.id, t.title, t.problem, t.outcome, t.acceptance_criteria, t.out_of_scope, t.notes, t.criteria_passed ?? null, t.criteria_changes ?? null, t.director_made ?? null, hasPack(t), hasLog(t), backList()];
 const readyData = t => [ownData(t), settingReady.has(t.id), refused.get(t.id) ?? null];
 // Shows the ticket whose id is in fullId wherever it shows: in the Tickets list, the queue or the Shipped list, the
 // first one in that order when ids repeat. It closes the pane when the ticket shows in none of them. The pane keeps
@@ -878,6 +878,7 @@ const setsSaid = s => `${s.setting} from ${s.from} to ${s.to}`;
 // 0827: the command that overrules a director's answer to an owner, or, once you have, your answer and what became of its change.
 function overruleFacts(d) {
   const o = d.overruled, said = v => typeof v === 'string' && v;
+  if (d.by === 'director' && said(d.ticket)) return [['Ticket', `${d.ticket} · ${String(d.ticket_title ?? '')}`]]; // 0833: the draft it made from a note
   if (d.by === 'director' && said(d.note)) return said(d.command) ? [['Bring back', d.command]] : []; // 0832: an inbox note it dropped
   if (d.by !== 'director' || !d.initiative) return [];
   if (o && typeof o === 'object') return [['You said', String(o.answer ?? '')], said(o.put_back) ? ['Put back', o.put_back] : said(o.left) ? ['Not put back', o.left] : null].filter(Boolean);
