@@ -14,7 +14,7 @@ budget:
   hold_above: 85
 owner:
   max_open: 2
-  max_per_week: 20
+  max_per_week: ""
   after_ship: 'true'
   every: 6h
   model: claude-opus-5-6
