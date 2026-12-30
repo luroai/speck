@@ -1,7 +1,7 @@
 ---
 id: "0829"
 title: "Let the director set speck's own fix tickets ready"                # one outcome, no "and"
-status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: done            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -21,11 +21,12 @@ after: ["0828"]                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-30T06:14:05.901Z"
 approved: "2026-12-30T06:43:22.379Z"
+finished: "2026-12-30T06:55:02.652Z"
 
 ---
 # 0829 · Let the director set speck's own fix tickets ready
 
-**Status:** 👍 approved
+**Status:** ✅ done
 
 ## Problem
 When speck's watch agent finds something broken outside the ticket it's looking into, it writes a draft fix ticket with only the problem filled in. You have to write the rest and set it ready. Until you do, the fault goes on slowing other builds, as 0813's did.
