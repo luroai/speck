@@ -1,7 +1,7 @@
 ---
 id: "0829"
 title: "Let the director set speck's own fix tickets ready"                # one outcome, no "and"
-status: reviewing            # draft | ready | building | reviewing | blocked | approved | done | cancelled
+status: approved            # draft | ready | building | reviewing | blocked | approved | done | cancelled
 priority: 3              # 1 (highest) to 5, or 0 on a fix ticket
 size: M                  # S | M  (L is never ready; split it)
 risk: low                # low | high (auth, payments, data deletion, migrations, infra, secrets)
@@ -20,11 +20,12 @@ source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
 after: ["0828"]                # ticket ids that must be done first
 created: 2026-12-29
 started: "2026-12-30T06:14:05.901Z"
+approved: "2026-12-30T06:43:22.379Z"
 
 ---
 # 0829 · Let the director set speck's own fix tickets ready
 
-**Status:** 🔍 reviewing
+**Status:** 👍 approved
 
 ## Problem
 When speck's watch agent finds something broken outside the ticket it's looking into, it writes a draft fix ticket with only the problem filled in. You have to write the rest and set it ready. Until you do, the fault goes on slowing other builds, as 0813's did.
@@ -75,13 +76,17 @@ Worth watching: these fixes are built before all other work. The director can se
 <!-- Filled in by speck only when status is blocked. -->
 
 ## Review log
-<!-- Filled in by speck: one line per round, with the verdict and the key findings. -->
+Round 1 (codex): approve.
 
 ## Delivery log
+- Review rounds: 1
+- Reviewer: codex, model gpt-6.1-sol, effort default
+- Reviewer tokens: 465,732
+- Elapsed since build started: 29 min
+- Changed lines: 409 (limit 5000)
 Follow-ups:
 - Steady "0384 AC2: a round that finished before the wait command ran is printed then, and only once", which failed once under load in this build's related run: saved to the inbox as `speck/ideas/2026-12-30-steady-the-0384-finished-round-test.md`.
 - The panel's Plan doesn't show the director's reason on a draft it handed over; `speck status` does. Not saved, as this ticket asked only for `speck status`.
-
 
 ## Review rounds
 <!-- Written by speck after each review round. Don't edit it by hand. -->
