@@ -17,7 +17,7 @@ reviewer: ""             # blank: the reviewer your settings give when each revi
 reviewer_model: ""       # blank: your settings' reviewer_model (blank there too: the reviewer's default)
 reviewer_effort: ""      # blank: your settings' reviewer_effort. Otherwise low | medium | high | xhigh | max
 source: ""               # e.g. speck/ideas/2026-10-08-csv-export.md
-after: ["0829", "0830"]                # ticket ids that must be done first
+after: ["0829", "0830", "0834"]                # ticket ids that must be done first
 created: 2026-12-29
 
 ---
@@ -47,7 +47,7 @@ With the director on, an inbox note that something else already covers is droppe
 
 ## Notes
 - The user asked for this on 29 December 2026, as the third of three things to add before the release: drop notes that duplicate another note or a ticket, saying which, and keep a dropped note where they can bring it back.
-- After 0829 and 0830, which change the same queue and commands. Read what they built first. This is the last in the queue: blocked questions, stuck work, owners' questions, fix tickets and changed criteria all go before it.
+- After 0829, 0830 and 0834, which change the same queue and commands. Read what they built first. This is the last in the queue: blocked questions, the second agent's look at an answer (0834), stuck work, owners' questions, fix tickets and changed criteria all go before it.
 - Unlike the director's other runs, this one may do several things. `claimAct` in `scripts/director-board.mjs` allows one act for each run, so drops need a claim for each note.
 - A sorting run has no ticket and no initiative, so neither `recordWatchSpend` nor `addDirectorRun` fits its cost as they are, and `costsOf` in `scripts/weekly-total.mjs` must count it. Give it the time limit an owner's question has (`ASK_LIMIT_MS`).
 - `STATUS_LINE` and `ideaStatus` in `scripts/core.mjs` read a note's status. Dropped notes stay in `speck/ideas/`, and `ideaCounts` already leaves them out.
