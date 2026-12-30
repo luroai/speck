@@ -17,7 +17,7 @@ You don't need to read the code to check the work. Every ticket comes with a one
 
 Use the agents you already have: Claude Code, Codex or Cursor, or a model provider you have an API key for, such as DeepSeek. speck doesn't let a model review its own work unless you allow it.
 
-> Status: 1.13.0. It works end to end on your own machine.
+> Status: 1.14.0. It works end to end on your own machine.
 
 ## Get started
 
@@ -60,6 +60,8 @@ Usage limits don't stop the line either. You set up your team once, in Settings:
 
 speck takes the obvious calls once you choose `decide` for `watch`, on your engineering manager's card under Your team in the panel's Settings, or with `speck config set watch decide`. Until then `watch` is `tell`, and every question waits for you. `fix` sits between the two: speck takes only clear-cut calls that change nothing you'd notice, and looks into stops and long builds.
 
+A project can also have a **director**, an agent that answers questions that would otherwise wait for you, going by a page you write: what matters most, what must never happen and the most the project may cost in a week. It's off by default: turn it on with `speck config set director on`, then fill in and commit the page it makes, `speck/director.md`.
+
 To give it a name of your own, set `speck_name` in the same group, or run `speck config set speck_name "<name>"`. Wherever it speaks or acts for you, in the panel, `speck status` and `speck run`'s log, it then goes by that name.
 
 ### Shipping: yours, until you trust it
@@ -69,7 +71,7 @@ Every approved ticket has a one-page **review pack**, written for someone who do
 Once you trust the work, turn on auto-ship, in the panel's Settings or with `speck config set auto_ship true`, and `speck run` ships each approved ticket one at a time, while you're away. Auto-ship stays off until you turn it on, and even then some tickets wait for you at Ship:
 
 - a high-risk ticket, unless you add high to `auto_ship_risk`
-- a ticket whose acceptance criteria changed after you set it ready, with its review pack showing what changed, unless it's low risk and the change followed a decision speck or you made with `watch: decide`
+- a ticket whose acceptance criteria changed after you set it ready, with its review pack showing what changed, unless it's low risk and the change followed a decision speck or you made with `watch: decide`, or the director and a second agent both let it ship
 - a task, as reading its result is its review, unless you set `auto_ship_tasks` to true in `speck/config.yml`
 - a ticket whose approving review speck didn't run itself, or whose review record has changed since, so only a review speck saw for itself can ship work unseen
 
@@ -82,11 +84,11 @@ The review pack is still there whenever you want to check the work.
 - **speck checks the running app itself.** When a build asks how something looks or works, speck starts your app, signs in with your test logins and looks, and keeps the screenshots in the review pack.
 - **speck picks the crew for each ticket.** Build a quick fix at low effort and a hard one at a deep level, or give a ticket a model of its own, without changing your settings in between.
 - **speck works round usage limits.** When Claude, Codex or Cursor hits its usage limit, speck hands the work to the next agent on your team's bench, or picks it up again once the limit resets, so a limit overnight doesn't leave the queue stuck until morning.
-- **speck holds back a ticket whose criteria changed.** If a ticket's acceptance criteria changed after you set it ready, it waits for you at Ship, showing what each criterion was and is now. The one exception is with `watch: decide`: a low-risk ticket still ships by itself when every change came after a recommendation speck or you went with.
+- **speck holds back a ticket whose criteria changed.** If a ticket's acceptance criteria changed after you set it ready, it waits for you at Ship, showing what each criterion was and is now. There are two exceptions. With `watch: decide`, a low-risk ticket still ships by itself when every change came after a recommendation speck or you went with. With the director on, one ships when it and a second agent both agree.
 - **speck raises its own fix tickets.** If `main` breaks, speck has the build that finds it write a priority-0 fix ticket and send it to the front of the queue, instead of patching it inside someone else's work.
 - **speck sorts out its own merge conflicts.** When `main` has moved on, speck has the build merge it in, keep what both sides meant and have the merge reviewed again.
 - **speck files its own follow-ups.** When a build spots a bug or a better idea, speck has it save the idea to your inbox, after checking it isn't there already.
-- **Ideas only become tickets in conversation.** Your agent saves an idea when you ask it to, and turns it into tickets only when you talk it through.
+- **Ideas only become tickets in conversation.** Your agent saves an idea when you ask it to, and turns it into tickets only when you talk it through. The director, if you turn it on, can also draft tickets from notes agents left in the inbox, for you to set ready.
 - **speck shows where everything stands at a glance.** The panel's black bar says what speck is doing in a word or two, such as Building, Shipping or Needs you.
 - **speck fits in your pocket.** Put the panel behind a private tunnel and add it to your phone's home screen (see [The panel](#the-panel)).
 - **speck keeps the receipts.** Every ticket keeps its review rounds, how long it took and what it cost, and the tickets and tests say what the product does, so there's no separate spec to keep up to date.
@@ -175,9 +177,9 @@ Claude Code, Cursor and model providers such as DeepSeek need no setup: set `rev
 
 speck is built with speck. Since 8 October 2026, its features have gone through its own tickets, builds and independent reviews:
 
-- **783 tickets shipped** and 19 cancelled, each with its review rounds and delivery log in [`speck/tickets/done/`](speck/tickets/done/).
-- **16 minutes** median from a build starting to its ticket shipping, leaving out time it waited for you or the machine was asleep.
-- **2 review rounds** median. 381 tickets were approved in the first round.
+- **812 tickets shipped** and 22 cancelled, each with its review rounds and delivery log in [`speck/tickets/done/`](speck/tickets/done/).
+- **17 minutes** median from a build starting to its ticket shipping, leaving out time it waited for you or the machine was asleep.
+- **2 review rounds** median. 397 tickets were approved in the first round.
 
 That's why the commit history is long: each ticket leaves a trail of small, automatic commits as it moves from ready to shipped. The count isn't the point. Behind every ticket is a decision about what to build, and another about whether it was good enough to ship. In practice the agents keep up with you, not the other way round: by the time you've written the next ticket, the last one has often shipped.
 
